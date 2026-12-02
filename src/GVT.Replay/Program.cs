@@ -133,6 +133,13 @@ try
             return await AsrAb.RunAsync(cfg, Glossary.Load(cfg.ResolveGlossaryPath()), SecretStore.GetApiKey()!, args[1],
                 Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "100000")),
                 int.Parse(Opt("--realtime", "0")), Opt("--out", "asr-ab.tsv"), int.Parse(Opt("--par", "8")));
+        case "spec-probe" when args.Length > 1:
+            return await SpecProbe.RunAsync(cfg, Glossary.Load(cfg.ResolveGlossaryPath()), SecretStore.GetApiKey()!, args[1],
+                Opt("--prefix", ""), int.Parse(Opt("--limit", "100000")), int.Parse(Opt("--pause", "200")), int.Parse(Opt("--par", "8")));
+        case "lang-probe" when args.Length > 1:
+            return await LangProbe.RunAsync(cfg, SecretStore.GetApiKey()!, args[1], Opt("--prefix", ""), Opt("--out", "lang-probe.tsv"), int.Parse(Opt("--par", "8")));
+        case "lang-judge" when args.Length > 1:
+            return await LangJudge.RunAsync(cfg, SecretStore.GetApiKey()!, args[1]);
         case "env-check":
         {
             var issues = GVT.Core.Setup.EnvironmentCheck.Run(cfg, SecretStore.HasApiKey);
@@ -161,7 +168,7 @@ try
             // 用新的语气词规则重新统计历史日志里接收方向的句子
             var srcs = args.Skip(1).SelectMany(File.ReadAllLines).Where(l => l.Contains(",接收,") && l.Contains(",done,"))
                 .Select(l => { var q = l.Split('"'); return q.Length > 1 ? q[1] : ""; }).Where(s => s != "").ToList();
-            var skipped = srcs.Where(GVT.Core.Pipeline.TranslationChannel.IsBackchannel).ToList();
+            var skipped = srcs.Where(s => GVT.Core.Pipeline.TranslationChannel.IsBackchannel(s)).ToList();
             Console.WriteLine($"接收方向共 {srcs.Count} 句，新规则下不再播报 {skipped.Count} 句（{100.0 * skipped.Count / Math.Max(1, srcs.Count):F0}%）");
             foreach (var g in skipped.GroupBy(s => s.ToLowerInvariant().Trim('.', '。', '!', '?', ',')).OrderByDescending(g => g.Count()).Take(25))
                 Console.Write($"{g.Key}×{g.Count()}  ");
@@ -321,6 +328,8 @@ async Task<int> RunPipeline(string wavDir, bool fast)
         LowConfidencePrefix = isSend ? "" : cfg.Receive.LowConfidencePrefix,
         Tts = isSend ? cfg.Send.ToTts(cfg.DashScope.TtsModel) : cfg.Receive.ToTts(cfg.DashScope.TtsModel),
         SkipIfAlreadyTarget = !isSend,
+        KeepSingleWords = isSend ? null : glossary.SingleWordTerms(Direction.EnToZh),
+        AsrEnglishCheck = !isSend && cfg.Receive.AsrEnglishCheck && Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel),
     }, svc, player, usage);
     if (cfg.DashScope.UseAsrHotwords && (isSend ? cfg.Send.AsrModel : cfg.Receive.AsrModel).StartsWith("fun-asr"))
         ch.Options.AsrVocabularyId = await svc.EnsureVocabularyAsync(glossary.HotwordsFor(direction), isSend ? "zh" : "en");

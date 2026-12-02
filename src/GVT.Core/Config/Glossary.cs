@@ -63,6 +63,19 @@ public sealed class Glossary
         return d;
     }
 
+    /// <summary>术语里本身就是一个单词的说法（contract、chopper、claymore…），小写。队友单独喊出这个词时也要播报。</summary>
+    public IReadOnlySet<string> SingleWordTerms(Direction direction)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in Entries)
+        {
+            var forms = direction == Direction.EnToZh ? new[] { e.En }.Concat(e.EnAliases) : new[] { e.Zh }.Concat(e.ZhAliases);
+            foreach (var w in forms.Select(f => f.Trim().ToLowerInvariant()))
+                if (w.Length >= 3 && w.All(c => char.IsLetter(c) || c == '\'')) set.Add(w);
+        }
+        return set;
+    }
+
     /// <summary>
     /// 英译中时译文里“凭空多出来”的游戏词：译文含某个术语的中文（如 撤离点），但原句里没有它的任何英文说法的关键词。
     /// 只查三个字以上的专有词和“撤离”（两个字的常用词如 物资、背包 太容易误报）。返回第一个这样的中文词，没有返回 null。

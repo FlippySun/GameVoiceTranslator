@@ -118,6 +118,9 @@ public sealed class Engine : IDisposable
             LeadInMs = c.LeadInMs,
             LeadInLevel = c.LeadInLevel,
             SaveAudioDir = _cfg.Debug.SaveUtteranceAudio ? Path.Combine(Log.LogDirectory, "utterances") : null,
+            AsrBackupAfterMs = _cfg.DashScope.AsrBackupAfterMs,
+            MtBackupAfterMs = _cfg.DashScope.MtBackupAfterMs,
+            TtsBackupAfterMs = _cfg.DashScope.TtsBackupAfterMs,
         }, _services, player, _usage) { Enabled = c.Enabled };
         Wire(Send);
         AttachVocabulary(Send, Direction.ZhToEn, "zh", c.AsrModel);
@@ -171,6 +174,7 @@ public sealed class Engine : IDisposable
             AsrModel = c.AsrModel,
             // qwen3-asr 不指定语种：让它自己判断，队友说中文时原样识别成中文
             AsrLanguageHint = Qwen3AsrRealtimeSession.Handles(c.AsrModel) || Qwen3AsrFlashSession.Handles(c.AsrModel) ? null : c.AsrLanguageHint,
+            AsrEnglishCheck = c.AsrEnglishCheck && (Qwen3AsrRealtimeSession.Handles(c.AsrModel) || Qwen3AsrFlashSession.Handles(c.AsrModel)),
             AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(Direction.EnToZh) : null,
             Tts = c.ToTts(_cfg.DashScope.TtsModel),
             FollowPan = c.FollowSourcePan,
@@ -178,6 +182,10 @@ public sealed class Engine : IDisposable
             FilterBackchannel = c.SkipBackchannel,
             SaveAudioDir = _cfg.Debug.SaveUtteranceAudio ? Path.Combine(Log.LogDirectory, "utterances") : null,
             LowConfidencePrefix = c.LowConfidencePrefix,
+            AsrBackupAfterMs = _cfg.DashScope.AsrBackupAfterMs,
+            MtBackupAfterMs = _cfg.DashScope.MtBackupAfterMs,
+            TtsBackupAfterMs = _cfg.DashScope.TtsBackupAfterMs,
+            KeepSingleWords = _glossary.SingleWordTerms(Direction.EnToZh),
         }, _services, player, _usage) { Enabled = c.Enabled };
         Wire(Receive);
         AttachVocabulary(Receive, Direction.EnToZh, "en", c.AsrModel);

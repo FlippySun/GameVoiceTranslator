@@ -92,6 +92,13 @@ public sealed class DashScopeConfig
     public int RequestTimeoutMs { get; set; } = 8000;
     /// <summary>音频推完后等识别结果的上限。正常 0.3 秒内返回；超时就换新连接重试一次。</summary>
     public int AsrFinishTimeoutMs { get; set; } = 3500;
+    /// <summary>
+    /// 备用请求：识别结果、翻译、合成的第一段声音迟迟不来时，不干等超时，并行再发一份，谁先到用谁（0 = 不用）。
+    /// 实测正常耗时：识别收尾 P95 约 0.3 秒，翻译 P95 约 1 秒，合成首包 P95 约 0.5 秒；偶尔一次会卡住好几秒。
+    /// </summary>
+    public int AsrBackupAfterMs { get; set; } = 1200;
+    public int MtBackupAfterMs { get; set; } = 1800;
+    public int TtsBackupAfterMs { get; set; } = 1200;
     /// <summary>把术语表作为识别上下文传给识别服务。实测听不清时模型会把术语表原样吐出来（“撤离，跑路，撤离点……”），默认关闭。</summary>
     public bool UseGlossaryAsAsrContext { get; set; } = false;
     /// <summary>把术语表里标了 Hotword 的游戏词做成识别热词表（只让发音相近时偏向正确写法，不会被吐出来）。</summary>
@@ -178,6 +185,11 @@ public sealed class ReceiveConfig
     /// 用它时不指定语种、由模型自动判断，队友里有人说中文时会原样识别成中文（只显示不播报），不会被硬转成英文乱码。
     /// </summary>
     public string AsrModel { get; set; } = "qwen3-asr-flash-realtime";
+    /// <summary>
+    /// 自动判断语种常把口音重的英文认成中文或别的语言（2026-11-28 一天约 14% 的队友发言因此被当成“说中文”丢掉，包括 Three、Two、Ambush 这类报点）。
+    /// 打开时同时开一路指定英文的识别，判断不是英文时用它核对。只对不指定语种的 qwen3-asr 有效。
+    /// </summary>
+    public bool AsrEnglishCheck { get; set; } = true;
     public string Voice { get; set; } = "longanyang_v3.1";
     public VoiceStyle Style { get; set; } = VoiceStyle.Casual;
     public string CustomInstruction { get; set; } = "";

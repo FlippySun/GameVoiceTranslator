@@ -8,12 +8,15 @@ namespace GVT.Tests;
 /// <summary>用假服务验证调度逻辑：顺序、取消、迟到结果、回声过滤。不需要网络和声卡。</summary>
 public class ChannelTests
 {
-    private sealed class FakeAsr(Func<Task<string>> result) : IAsrSession
+    private sealed class FakeAsr(Func<Task<string>> result, string? language = null, bool keepAudio = false) : IAsrSession
     {
+        private readonly List<float> _audio = new();
+        public string? Language => language;
+        public float[] CapturedAudio => keepAudio ? _audio.ToArray() : [];
         public event Action<string>? Partial;
         public double AudioSeconds { get; private set; }
         public bool Aborted { get; private set; }
-        public void Push(ReadOnlySpan<float> s) { AudioSeconds += s.Length / 16000.0; Partial?.Invoke("..."); }
+        public void Push(ReadOnlySpan<float> s) { AudioSeconds += s.Length / 16000.0; if (keepAudio) _audio.AddRange(s.ToArray()); Partial?.Invoke("..."); }
         public async Task<string> FinishAsync(CancellationToken ct) => await result().WaitAsync(ct);
         public void Abort() => Aborted = true;
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -53,24 +56,32 @@ public class ChannelTests
         /// <summary>按译文指定合成的样本值（句子并发处理时，谁先开始合成不确定，按文本对应才稳定）。</summary>
         public readonly Dictionary<string, float> TtsByText = new();
         public readonly List<FakeAsr> Asrs = new();
+        /// <summary>优先使用的识别 / 合成会话（模拟卡住、出错、带语种）。</summary>
+        public readonly Queue<FakeAsr> AsrSessions = new();
+        public readonly Queue<ITtsSession> TtsSessions = new();
         public FakeTranslator Fake { get; } = new();
         public ITranslator Translator => Fake;
         public int TtsSampleRate => 16000;
         public IAsrSession StartAsr(AsrRequest r)
         {
-            var a = new FakeAsr(AsrResults.Dequeue());
+            var a = AsrSessions.TryDequeue(out var s) ? s : new FakeAsr(AsrResults.Dequeue());
             Asrs.Add(a);
             return a;
         }
-        public ITtsSession PrepareTts(GVT.Core.Config.TtsVoice v) => new FakeTts(TtsValues.TryDequeue(out var x) ? x : 0f, 3, TtsByText);
+        public ITtsSession PrepareTts(GVT.Core.Config.TtsVoice v) => TtsSessions.TryDequeue(out var t) ? t : new FakeTts(TtsValues.TryDequeue(out var x) ? x : 0f, 3, TtsByText);
     }
 
     private static (TranslationChannel ch, SpeechQueuePlayer player, FakeServices svc, List<LatencyRecord> done) Make(
-        Direction dir = Direction.ZhToEn, bool skipIfTarget = false)
+        Direction dir = Direction.ZhToEn, bool skipIfTarget = false, int backupMs = 1200, bool englishCheck = false)
     {
         var svc = new FakeServices();
         var player = new SpeechQueuePlayer(16000, 1, 16000) { SynchronousEvents = true };
-        var ch = new TranslationChannel(new ChannelOptions { Name = "t", Direction = dir, SkipIfAlreadyTarget = skipIfTarget },
+        var ch = new TranslationChannel(new ChannelOptions
+            {
+                Name = "t", Direction = dir, SkipIfAlreadyTarget = skipIfTarget,
+                AsrBackupAfterMs = backupMs, MtBackupAfterMs = backupMs, TtsBackupAfterMs = backupMs,
+                AsrEnglishCheck = englishCheck,
+            },
             svc, player, new UsageMeter(new BudgetConfig()));
         var done = new List<LatencyRecord>();
         ch.Completed += r => { lock (done) done.Add(r); };
@@ -163,8 +174,9 @@ public class ChannelTests
         var slowAsr = new TaskCompletionSource<string>();
         svc.AsrResults.Enqueue(() => slowAsr.Task);
         svc.AsrResults.Enqueue(() => Task.FromResult("第二句"));
-        svc.TtsValues.Enqueue(0.1f);
-        svc.TtsValues.Enqueue(0.2f);
+        // 按译文对应样本值：两句并行处理，哪句先拿到合成会话不确定
+        svc.TtsByText["T:第一句"] = 0.1f;
+        svc.TtsByText["T:第二句"] = 0.2f;
 
         ch.BeginUtterance(new float[160]);
         ch.EndUtterance();
@@ -228,6 +240,124 @@ public class ChannelTests
         ch.BeginUtterance(new float[160]);
         Assert.Empty(svc.Asrs);
         Assert.Equal(ChannelStage.Off, ch.Stage);
+    }
+
+    /// <summary>合成服务卡住不出声：用新连接并行再合成，播出的是后备那份的声音，两份不会混在一起。</summary>
+    [Fact]
+    public async Task TtsStuck_BackupSessionIsPlayed()
+    {
+        var (ch, player, svc, done) = Make(backupMs: 100);
+        svc.AsrResults.Enqueue(() => Task.FromResult("左边"));
+        svc.TtsSessions.Enqueue(new HangingTts());
+        svc.TtsSessions.Enqueue(new FakeTts(0.4f, 3));
+
+        ch.BeginUtterance(new float[160]);
+        ch.EndUtterance();
+
+        var audio = await DrainAsync(player);
+        Assert.Equal(480, audio.Count);
+        Assert.All(audio, v => Assert.Equal(0.4f, v));
+        await WaitFor(() => done.Count == 1, player);
+        Assert.Equal("done", done[0].Outcome);
+    }
+
+    /// <summary>识别结果迟迟不来：用缓存音频换新连接再识别，不用等满超时。</summary>
+    [Fact]
+    public async Task AsrSlow_BackupRecognitionIsUsed()
+    {
+        var (ch, player, svc, done) = Make(backupMs: 100);
+        svc.AsrSessions.Enqueue(new FakeAsr(() => new TaskCompletionSource<string>().Task, keepAudio: true));
+        svc.AsrResults.Enqueue(() => Task.FromResult("右边"));
+        string? translated = null;
+        ch.Translated += t => translated = t;
+
+        ch.BeginUtterance(new float[1600]);
+        ch.EndUtterance();
+
+        await WaitFor(() => done.Count == 1, player);
+        Assert.Equal("T:右边", translated);
+        Assert.Equal("done", done[0].Outcome);
+    }
+
+    /// <summary>重试识别出的语种以重试为准（原会话说是英文，重试认出是瑞典语 → 不播报）。</summary>
+    [Fact]
+    public async Task AsrRetry_UsesTheRetrysLanguage()
+    {
+        var (ch, player, svc, done) = Make(Direction.EnToZh, backupMs: 100);
+        svc.AsrSessions.Enqueue(new FakeAsr(() => Task.FromException<string>(new DashScopeException("断开")), "en", keepAudio: true));
+        svc.AsrSessions.Enqueue(new FakeAsr(() => Task.FromResult("Hej hej, vad gör du?"), "sv"));
+
+        ch.BeginUtterance(new float[1600]);
+        ch.EndUtterance();
+
+        await WaitFor(() => done.Count == 1, player);
+        Assert.Equal("other-language", done[0].Outcome);
+    }
+
+    /// <summary>翻译请求卡住：并行再发一次，用先回来的那份。</summary>
+    [Fact]
+    public async Task TranslationSlow_BackupRequestIsUsed()
+    {
+        var (ch, player, svc, done) = Make(backupMs: 100);
+        int calls = 0;
+        svc.Fake.Gate = _ => Interlocked.Increment(ref calls) == 1 ? Task.Delay(Timeout.Infinite) : Task.CompletedTask;
+        svc.AsrResults.Enqueue(() => Task.FromResult("上楼"));
+        svc.TtsValues.Enqueue(0.2f);
+
+        ch.BeginUtterance(new float[160]);
+        ch.EndUtterance();
+
+        var audio = await DrainAsync(player);
+        Assert.Equal(480, audio.Count);
+        await WaitFor(() => done.Count == 1, player);
+        Assert.Equal("done", done[0].Outcome);
+        Assert.Equal(2, calls);
+    }
+
+    /// <summary>自动判断把英文的 Three 认成了中文“对”：用指定英文那一路的结果翻译播报，而不是当成“对方说中文”丢掉。</summary>
+    [Fact]
+    public async Task EnglishMisheardAsChinese_UsesTheEnglishReading()
+    {
+        var (ch, player, svc, done) = Make(Direction.EnToZh, skipIfTarget: true, englishCheck: true);
+        svc.AsrSessions.Enqueue(new FakeAsr(() => Task.FromResult("对。"), "zh"));
+        svc.AsrSessions.Enqueue(new FakeAsr(() => Task.FromResult("Three."), "en"));
+        string? translated = null;
+        ch.Translated += t => translated = t;
+
+        ch.BeginUtterance(new float[1600]);
+        ch.EndUtterance();
+
+        await WaitFor(() => done.Count == 1, player);
+        Assert.Equal("T:Three.", translated);
+        Assert.Equal("done", done[0].Outcome);
+    }
+
+    /// <summary>自动判断就是英文时直接用，不等英文那一路（那一路卡住也不影响）。</summary>
+    [Fact]
+    public async Task AutoSaysEnglish_DoesNotWaitForTheEnglishSession()
+    {
+        var (ch, player, svc, done) = Make(Direction.EnToZh, skipIfTarget: true, englishCheck: true);
+        svc.AsrSessions.Enqueue(new FakeAsr(() => Task.FromResult("Push left."), "en"));
+        svc.AsrSessions.Enqueue(new FakeAsr(() => new TaskCompletionSource<string>().Task, "en"));
+
+        ch.BeginUtterance(new float[1600]);
+        ch.EndUtterance();
+
+        await WaitFor(() => done.Count == 1, player, 1000);
+        Assert.Equal("done", done[0].Outcome);
+        Assert.Equal("Push left.", done[0].Source);
+    }
+
+    private sealed class HangingTts : ITtsSession
+    {
+        public int SampleRate => 16000;
+        public async Task<int> SpeakAsync(string text, Action<float[]> onAudio, CancellationToken ct)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+        public Task CancelAsync() => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     /// <summary>等待条件成立；期间像真实音频线程一样持续读取播放队列。</summary>

@@ -87,6 +87,27 @@ public sealed class QwenTranslator : ITranslator
         }
     }
 
+    public const string LanguageJudgePrompt =
+        "You check speech recognition for team voice chat in Call of Duty DMZ. Teammates are usually English speakers (often Australian, " +
+        "over a compressed game voice channel); occasionally someone speaks Chinese. The same short audio clip was transcribed twice: " +
+        "once as Chinese, once as English. When the speaker actually used one language, the transcription in the other language is " +
+        "a garbled sound-alike: words that don't fit together, an odd phrase, or meaning that doesn't make sense here. " +
+        "Decide which language was really spoken. Reply JSON only: {\"lang\": \"en\"} or {\"lang\": \"zh\"}.";
+
+    /// <summary>同一段语音的中文读法和英文读法，哪个才是对方真正说的（用通用模型判断哪种读法通顺、合场景）。</summary>
+    public async Task<bool> SpokeEnglishAsync(string chineseReading, string englishReading, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(_cfg.RequestTimeoutMs);
+        var messages = new List<object>
+        {
+            new { role = "system", content = LanguageJudgePrompt },
+            new { role = "user", content = $"Chinese transcription: {chineseReading}\nEnglish transcription: {englishReading}" },
+        };
+        var (content, _, _) = await CompleteAsync(LlmBody(messages), timeout.Token).ConfigureAwait(false);
+        return content.Contains("\"en\"", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>重翻后仍不合格时的兜底：英文里的中文去掉；只剩数字的当没听清；中文里剩几个英文词可以接受。</summary>
     private static TranslationResult Finish(string source, string t, TranslationConfidence conf, Direction d, int inTok, int outTok)
     {

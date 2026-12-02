@@ -49,6 +49,12 @@ public sealed record TranslationResult(string Text, int InputTokens, int OutputT
 public interface ITranslator
 {
     Task<TranslationResult> TranslateAsync(string text, Direction direction, IReadOnlyList<string> recentContext, CancellationToken ct);
+
+    /// <summary>
+    /// 同一段队友语音被识别成了两种读法（自动判断语种得到中文，指定英文得到英文）：判断对方实际说的是不是英文。
+    /// 默认认为是中文（保持原判断）。
+    /// </summary>
+    Task<bool> SpokeEnglishAsync(string chineseReading, string englishReading, CancellationToken ct) => Task.FromResult(false);
 }
 
 public interface ISpeechServices

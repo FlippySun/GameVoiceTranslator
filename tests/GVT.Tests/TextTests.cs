@@ -264,11 +264,12 @@ public class DriverPackageTests
         var setup = GVT.Core.Setup.DriverPackages.SetupPath(GVT.Core.Setup.DriverPackages.DownloadDir, GVT.Core.Setup.DriverPackages.All[0]);
         if (!File.Exists(setup)) return; // 没下载过就跳过（需要联网，见 Replay driver-download）
         Assert.True(GVT.Core.Setup.DriverPackages.IsTrusted(setup));
-        var copy = Path.Combine(Path.GetTempPath(), "gvt-tampered.exe");
-        File.Copy(setup, copy, true);
-        var bytes = File.ReadAllBytes(copy);
+        // 每次用新文件名直接写出改过的字节：杀毒软件扫描刚写出的 exe 时会短暂占用它
+        var copy = Path.Combine(Path.GetTempPath(), $"gvt-tampered-{Guid.NewGuid():N}.exe");
+        var bytes = File.ReadAllBytes(setup);
         bytes[bytes.Length / 2] ^= 0xFF;
         File.WriteAllBytes(copy, bytes);
-        Assert.False(GVT.Core.Setup.DriverPackages.IsTrusted(copy));
+        try { Assert.False(GVT.Core.Setup.DriverPackages.IsTrusted(copy)); }
+        finally { try { File.Delete(copy); } catch { } }
     }
 }

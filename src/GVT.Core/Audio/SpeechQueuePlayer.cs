@@ -30,7 +30,7 @@ public sealed class SpeechSlot
 }
 
 /// <summary>
-/// 按顺序播放译音的队列。每句话一个 slot，严格按创建顺序播放（后面的句子即使先合成好也要等前一句）。
+/// 按顺序播放译音的队列。每句话一个 slot，按创建顺序播放（后面的句子即使先合成好也要等前一句；前一句卡住超过 HeadOfLineSeconds 时例外）。
 /// 取消通过 epoch 实现：小于当前 epoch 的 slot 一律丢弃，迟到的音频也会被丢弃。
 /// </summary>
 public sealed class SpeechQueuePlayer : ISampleProvider
@@ -45,6 +45,11 @@ public sealed class SpeechQueuePlayer : ISampleProvider
     public volatile bool Paused;
     public double MaxSlotAgeSeconds { get; set; } = 10;
     public double StallTimeoutSeconds { get; set; } = 8;
+    /// <summary>
+    /// 队首句子从说完起超过这么久还没出声、而后面的句子已经合成好时，跳过队首（0 = 一直按顺序等）。
+    /// 正常从说完到开播 P95 约 1.5 秒；超过 3 秒基本是某个请求卡住了，再等下去后面的报点也过时了。
+    /// </summary>
+    public double HeadOfLineSeconds { get; set; } = 3;
     public Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
     /// <summary>为真时同步触发事件（测试用）；否则投递到线程池，避免阻塞音频线程。</summary>
@@ -166,6 +171,13 @@ public sealed class SpeechQueuePlayer : ISampleProvider
                             End(s, "stalled", now, ref ended);
                             continue;
                         }
+                        // 队首还没出声就卡了很久，而后面的句子已经能播：跳过它，免得一句卡住把后面的全堵住
+                        if (!s.Started && HeadOfLineSeconds > 0 && (now - s.CreatedUtc).TotalSeconds > HeadOfLineSeconds && LaterSlotReady())
+                        {
+                            s.Cancelled = true;
+                            End(s, "skipped", now, ref ended);
+                            continue;
+                        }
                         break; // 等待当前句的数据，保持顺序
                     }
                 }
@@ -196,6 +208,13 @@ public sealed class SpeechQueuePlayer : ISampleProvider
         if (started != null) foreach (var s in started) Raise(SlotStarted, s);
         if (ended != null) foreach (var s in ended) Raise(SlotEnded, s);
         return count;
+    }
+
+    private bool LaterSlotReady()
+    {
+        for (int i = 1; i < _slots.Count; i++)
+            if (!_slots[i].Cancelled && !_slots[i].Chunks.IsEmpty) return true;
+        return false;
     }
 
     private void End(SpeechSlot s, string reason, DateTime now, ref List<SpeechSlot>? ended)
