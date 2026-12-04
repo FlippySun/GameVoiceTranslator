@@ -121,7 +121,9 @@ try
             var samples = new float[n / 2];
             for (int i = 0; i < samples.Length; i++) samples[i] = BitConverter.ToInt16(bytes, i * 2) / 32768f;
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            await using var s = DashScopeServices.StartAsr(cfg.DashScope, SecretStore.GetApiKey()!, new AsrRequest(Opt("--lang", "") is { Length: > 0 } l ? l : null) { Model = model });
+            var silence = Opt("--silence", "") is { Length: > 0 } sil ? int.Parse(sil) : (int?)null;
+            await using var s = DashScopeServices.StartAsr(cfg.DashScope, SecretStore.GetApiKey()!, new AsrRequest(Opt("--lang", "") is { Length: > 0 } l ? l : null) { Model = model, MaxSentenceSilenceMs = silence });
+            if (s is ISentenceAsr sa) sa.SentenceFinal += (id, t) => Console.WriteLine($"  {sw.ElapsedMilliseconds,5} ms  分句终稿 #{id}：{t}");
             s.Partial += t => Console.WriteLine($"  {sw.ElapsedMilliseconds,5} ms  中间结果：{t}");
             for (int off = 0; off < samples.Length; off += 1600) { s.Push(samples.AsSpan(off, Math.Min(1600, samples.Length - off))); await Task.Delay(100); }
             Console.WriteLine($"  {sw.ElapsedMilliseconds,5} ms  音频推完（{samples.Length / 16000.0:F2} 秒）");

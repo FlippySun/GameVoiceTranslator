@@ -40,6 +40,10 @@ public sealed class ChannelOptions
     public IReadOnlySet<string>? KeepSingleWords { get; init; }
     /// <summary>识别不指定语种时，另开一路指定英文的识别，纠正把英文认成中文 / 别的语言的情况（接收方向，见 ResolveReceiveLanguageAsync）。</summary>
     public bool AsrEnglishCheck { get; init; }
+    /// <summary>边说边翻：按住说话期间每识别出一个完整分句就先翻译播出（只对能给出分句终稿的识别有效，即 fun-asr）。</summary>
+    public bool StreamSentences { get; init; }
+    /// <summary>边说边翻时服务端断句的静音时长（毫秒）。</summary>
+    public int StreamSentenceSilenceMs { get; init; } = 700;
 }
 
 public enum ChannelStage { Off, Idle, Listening, Processing, Speaking, Error }
@@ -125,7 +129,15 @@ public sealed class TranslationChannel
                 Emit(u.Id, SubtitleKind.Error, "无法开始识别：" + ex.Message);
                 return;
             }
-            u.Asr.Partial += t => { u.LastPartial = t; Emit(u.Id, SubtitleKind.Partial, t); };
+            u.Asr.Partial += t =>
+            {
+                u.LastPartial = t;
+                string shown;
+                long id;
+                lock (_lock) { shown = RemoveSpokenPrefix(t, u.ConsumedText); id = u.Id; }
+                if (shown.Length > 0) Emit(id, SubtitleKind.Partial, shown);
+            };
+            if (_opt.StreamSentences && u.Asr is ISentenceAsr sentences) sentences.SentenceFinal += (sid, text) => OnSentenceFinal(u, sid, text);
             u.Asr.Push(preRoll16k);
             u.Recorded?.AddRange(preRoll16k.ToArray());
             _current = u;
@@ -246,6 +258,7 @@ public sealed class TranslationChannel
         Hotwords = _opt.AsrHotwords,
         VocabularyId = _opt.AsrVocabularyId,
         DisfluencyRemoval = _opt.AsrDisfluencyRemoval,
+        MaxSentenceSilenceMs = _opt.StreamSentences ? _opt.StreamSentenceSilenceMs : null,
     };
 
     /// <summary>
@@ -294,7 +307,59 @@ public sealed class TranslationChannel
 
     private double MsSinceEnd(Utterance u) => Stopwatch.GetElapsedTime(u.EndTicks).TotalMilliseconds;
 
-    private async Task ProcessAsync(Utterance u, LatencyRecord rec)
+    private Task ProcessAsync(Utterance u, LatencyRecord rec) => RunGuardedAsync(u, rec, async tts =>
+    {
+        var asr = u.Asr ?? throw new InvalidOperationException("没有识别会话");
+        // 边说边翻：按着键时已经单独翻译播出的分句，松键后不再重复
+        HashSet<long> consumed;
+        string consumedText;
+        lock (_lock) { consumed = u.ConsumedSentences.ToHashSet(); consumedText = u.ConsumedText; }
+        string source;
+        string? language, english;
+        try
+        {
+            // 识别结果迟迟不来或连接出错：用缓存的整句音频换一条新连接再识别一次（整句一次推完，通常几百毫秒），谁先到用谁
+            (source, language, english) = await Hedge.RunAsync<(string, string?, string?)>(
+                async ct =>
+                {
+                    var text = (await asr.FinishAsync(ct).ConfigureAwait(false)).Trim();
+                    if (consumed.Count > 0 && asr is ISentenceAsr sa) text = sa.FinalTextExcept(consumed);
+                    return (text, asr.Language, (asr as DualLanguageAsr)?.EnglishText);
+                },
+                async ct =>
+                {
+                    var r = await RetryAsrAsync(asr.CapturedAudio, ct).ConfigureAwait(false);
+                    return consumed.Count > 0 ? (RemoveSpokenPrefix(r.Text, consumedText), r.Language, r.English) : r;
+                },
+                TimeSpan.FromMilliseconds(_opt.AsrBackupAfterMs), u.Token,
+                why => Log.Warn($"{_opt.Name}#{u.Id} 识别{why}，用新连接再识别一次")).ConfigureAwait(false);
+        }
+        finally
+        {
+            rec.AudioSeconds = asr.AudioSeconds;
+            ChargeAsr(asr);
+            _ = asr.DisposeAsync().AsTask();
+        }
+        rec.EndToAsrMs = MsSinceEnd(u);
+        if (_opt.AsrEnglishCheck && !IsStale(u))
+        {
+            var r = await ResolveReceiveLanguageAsync(source, language, english, _services.Translator, u.Token).ConfigureAwait(false);
+            if (r.How != "auto-en") Log.Info($"{_opt.Name}#{u.Id} 语种 {language}：{source} / 英文读法：{english} → {r.How}");
+            (source, language) = (r.Text, r.Language);
+        }
+        if (u.Recorded != null && _opt.SaveAudioDir != null) SaveRecording(u, consumedText + source);
+        await TranslateAndSpeakAsync(u, rec, source, language, tts).ConfigureAwait(false);
+    });
+
+    /// <summary>边说边翻：按着键时识别出的一个完整分句，单独翻译、播出（不经过识别收尾）。</summary>
+    private Task ProcessSegmentAsync(Utterance seg, LatencyRecord rec, string text) => RunGuardedAsync(seg, rec, tts =>
+    {
+        rec.EndToAsrMs = 0;
+        return TranslateAndSpeakAsync(seg, rec, text, null, tts);
+    });
+
+    /// <summary>一句话的处理：合成连接先预热；出错、取消、超时统一收尾。</summary>
+    private async Task RunGuardedAsync(Utterance u, LatencyRecord rec, Func<ITtsSession, Task> body)
     {
         var slot = u.Slot!;
         ITtsSession? tts = null;
@@ -302,117 +367,7 @@ public sealed class TranslationChannel
         {
             // 合成连接与识别收尾、翻译并行预热
             tts = _services.PrepareTts(_opt.Tts);
-
-            var asr = u.Asr ?? throw new InvalidOperationException("没有识别会话");
-            string source;
-            string? language, english;
-            try
-            {
-                // 识别结果迟迟不来或连接出错：用缓存的整句音频换一条新连接再识别一次（整句一次推完，通常几百毫秒），谁先到用谁
-                (source, language, english) = await Hedge.RunAsync<(string, string?, string?)>(
-                    async ct => ((await asr.FinishAsync(ct).ConfigureAwait(false)).Trim(), asr.Language, (asr as DualLanguageAsr)?.EnglishText),
-                    ct => RetryAsrAsync(asr.CapturedAudio, ct),
-                    TimeSpan.FromMilliseconds(_opt.AsrBackupAfterMs), u.Token,
-                    why => Log.Warn($"{_opt.Name}#{u.Id} 识别{why}，用新连接再识别一次")).ConfigureAwait(false);
-            }
-            finally
-            {
-                rec.AudioSeconds = asr.AudioSeconds;
-                ChargeAsr(asr);
-                _ = asr.DisposeAsync().AsTask();
-            }
-            rec.EndToAsrMs = MsSinceEnd(u);
-            if (_opt.AsrEnglishCheck && !IsStale(u))
-            {
-                var r = await ResolveReceiveLanguageAsync(source, language, english, _services.Translator, u.Token).ConfigureAwait(false);
-                if (r.How != "auto-en") Log.Info($"{_opt.Name}#{u.Id} 语种 {language}：{source} / 英文读法：{english} → {r.How}");
-                (source, language) = (r.Text, r.Language);
-            }
-            rec.Source = source;
-            if (u.Recorded != null && _opt.SaveAudioDir != null) SaveRecording(u, source);
-            if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
-
-            if (IsNoise(source)) { Drop(slot, rec, "empty"); return; }
-            Emit(u.Id, SubtitleKind.Source, source);
-
-            if (ShouldDropSource?.Invoke(source) == true)
-            {
-                Emit(u.Id, SubtitleKind.Dropped, "疑似回声（与刚发出的译音相同），已忽略");
-                Drop(slot, rec, "echo");
-                return;
-            }
-            if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(source))
-            {
-                Emit(u.Id, SubtitleKind.Info, _opt.Direction == Direction.EnToZh ? "对方说的是中文，不播报" : "已是英文，不翻译");
-                Drop(slot, rec, "already-target");
-                return;
-            }
-            if (_opt.Direction == Direction.EnToZh && IsOtherLanguage(language))
-            {
-                Emit(u.Id, SubtitleKind.Info, $"对方说的不是英文（{language}），不播报");
-                Drop(slot, rec, "other-language");
-                return;
-            }
-            if (_opt.FilterBackchannel && IsBackchannel(source, _opt.KeepSingleWords))
-            {
-                Emit(u.Id, SubtitleKind.Info, "语气词，不播报");
-                Drop(slot, rec, "backchannel");
-                return;
-            }
-            if (_opt.FilterBackchannel && IsDanglingFragment(source))
-            {
-                Emit(u.Id, SubtitleKind.Info, "半句话，不播报");
-                Drop(slot, rec, "fragment");
-                return;
-            }
-
-            var context = RecentContext(source);
-            var tr = await Hedge.RunAsync(
-                ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
-                ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
-                TimeSpan.FromMilliseconds(_opt.MtBackupAfterMs), u.Token,
-                why => Log.Warn($"{_opt.Name}#{u.Id} 翻译{why}，再发一次")).ConfigureAwait(false);
-            _usage.AddMt(tr.InputTokens, tr.OutputTokens);
-            rec.EndToMtMs = MsSinceEnd(u);
-            rec.Translation = tr.Text;
-            if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
-            if (tr.Confidence == TranslationConfidence.Blocked)
-            {
-                Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "内容被平台审核拦截，未播报" : "内容被平台审核拦截，未发送");
-                Drop(slot, rec, "blocked");
-                return;
-            }
-            if (tr.Confidence == TranslationConfidence.Garbled)
-            {
-                Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "没听清，未播报" : "没听清，未发送，请再说一遍");
-                Drop(slot, rec, "garbled");
-                return;
-            }
-            if (tr.Confidence == TranslationConfidence.Low && IsTooShortToGuess(source))
-            {
-                // 一两个词还没把握：多半是噪音或听错的碎片，硬翻只会编出一句话
-                Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "没听清，未播报" : "没听清，未发送，请再说一遍");
-                Drop(slot, rec, "garbled");
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(tr.Text)) { Drop(slot, rec, "empty-translation"); return; }
-            var spoken = tr.Confidence == TranslationConfidence.Low && !string.IsNullOrEmpty(_opt.LowConfidencePrefix)
-                ? _opt.LowConfidencePrefix + tr.Text : tr.Text;
-
-            slot.Text = spoken;
-            if (_opt.FollowPan && u.EnergySum > 1e-6f) slot.Pan = Math.Clamp(u.PanSum / u.EnergySum, -0.8f, 0.8f);
-            Emit(u.Id, SubtitleKind.Translation, spoken);
-            Translated?.Invoke(tr.Text);
-
-            if (_opt.LeadInMs > 0) _player.Append(slot, LeadIn(_services.TtsSampleRate));
-
-            // 前一句卡住太久时播放器会先跳过它、播后面的；已经跳过就不必再合成
-            if (slot.Cancelled) { Drop(slot, rec, slot.EndReason ?? "cancelled"); return; }
-            int chars = await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
-            _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken));
-
-            if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
-            _player.Complete(slot);
+            await body(tts).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -434,6 +389,157 @@ public sealed class TranslationChannel
             if (Interlocked.Decrement(ref _processing) == 0 && Stage == ChannelStage.Processing)
                 SetStage(_player.IsActive ? ChannelStage.Speaking : ChannelStage.Idle);
         }
+    }
+
+    /// <summary>识别出的原文 → 过滤 → 翻译 → 合成播放。</summary>
+    private async Task TranslateAndSpeakAsync(Utterance u, LatencyRecord rec, string source, string? language, ITtsSession tts)
+    {
+        var slot = u.Slot!;
+        rec.Source = source;
+        if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
+
+        if (IsNoise(source)) { Drop(slot, rec, "empty"); return; }
+        Emit(u.Id, SubtitleKind.Source, source);
+
+        if (ShouldDropSource?.Invoke(source) == true)
+        {
+            Emit(u.Id, SubtitleKind.Dropped, "疑似回声（与刚发出的译音相同），已忽略");
+            Drop(slot, rec, "echo");
+            return;
+        }
+        if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(source))
+        {
+            Emit(u.Id, SubtitleKind.Info, _opt.Direction == Direction.EnToZh ? "对方说的是中文，不播报" : "已是英文，不翻译");
+            Drop(slot, rec, "already-target");
+            return;
+        }
+        if (_opt.Direction == Direction.EnToZh && IsOtherLanguage(language))
+        {
+            Emit(u.Id, SubtitleKind.Info, $"对方说的不是英文（{language}），不播报");
+            Drop(slot, rec, "other-language");
+            return;
+        }
+        if (_opt.FilterBackchannel && IsBackchannel(source, _opt.KeepSingleWords))
+        {
+            Emit(u.Id, SubtitleKind.Info, "语气词，不播报");
+            Drop(slot, rec, "backchannel");
+            return;
+        }
+        if (_opt.FilterBackchannel && IsDanglingFragment(source))
+        {
+            Emit(u.Id, SubtitleKind.Info, "半句话，不播报");
+            Drop(slot, rec, "fragment");
+            return;
+        }
+
+        var context = RecentContext(source);
+        var tr = await Hedge.RunAsync(
+            ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
+            ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
+            TimeSpan.FromMilliseconds(_opt.MtBackupAfterMs), u.Token,
+            why => Log.Warn($"{_opt.Name}#{u.Id} 翻译{why}，再发一次")).ConfigureAwait(false);
+        _usage.AddMt(tr.InputTokens, tr.OutputTokens);
+        rec.EndToMtMs = MsSinceEnd(u);
+        rec.Translation = tr.Text;
+        if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
+        if (tr.Confidence == TranslationConfidence.Blocked)
+        {
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "内容被平台审核拦截，未播报" : "内容被平台审核拦截，未发送");
+            Drop(slot, rec, "blocked");
+            return;
+        }
+        if (tr.Confidence == TranslationConfidence.Garbled)
+        {
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "没听清，未播报" : "没听清，未发送，请再说一遍");
+            Drop(slot, rec, "garbled");
+            return;
+        }
+        if (tr.Confidence == TranslationConfidence.Low && IsTooShortToGuess(source))
+        {
+            // 一两个词还没把握：多半是噪音或听错的碎片，硬翻只会编出一句话
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "没听清，未播报" : "没听清，未发送，请再说一遍");
+            Drop(slot, rec, "garbled");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(tr.Text)) { Drop(slot, rec, "empty-translation"); return; }
+        var spoken = tr.Confidence == TranslationConfidence.Low && !string.IsNullOrEmpty(_opt.LowConfidencePrefix)
+            ? _opt.LowConfidencePrefix + tr.Text : tr.Text;
+
+        slot.Text = spoken;
+        if (_opt.FollowPan && u.EnergySum > 1e-6f) slot.Pan = Math.Clamp(u.PanSum / u.EnergySum, -0.8f, 0.8f);
+        Emit(u.Id, SubtitleKind.Translation, spoken);
+        Translated?.Invoke(tr.Text);
+
+        if (_opt.LeadInMs > 0) _player.Append(slot, LeadIn(_services.TtsSampleRate));
+
+        // 前一句卡住太久时播放器会先跳过它、播后面的；已经跳过就不必再合成
+        if (slot.Cancelled) { Drop(slot, rec, slot.EndReason ?? "cancelled"); return; }
+        int chars = await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
+        _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken));
+
+        if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
+        _player.Complete(slot);
+    }
+
+    // ---------- 边说边翻 ----------
+
+    private const string SentenceEnds = "。？！?!.…";
+
+    /// <summary>
+    /// 按着说话键时识别服务给出了一个分句的终稿：凑成一个完整的句子（以句号、问号、感叹号结尾，至少两个字）就单独翻译播出，
+    /// 剩下的继续听。这张卡片（id）留给这个分句，按键这句换一个新 id 继续显示后面的内容。
+    /// </summary>
+    private void OnSentenceFinal(Utterance u, long sentenceId, string text)
+    {
+        lock (_lock)
+        {
+            // 已经松开按键（或被取消）：剩下的部分松键时一起处理
+            if (_current != u || u.Epoch != Epoch) return;
+            u.PendingSentences.Add((sentenceId, text));
+            var joined = string.Concat(u.PendingSentences.Select(p => p.Text)).Trim();
+            if (!IsCompleteSegment(joined)) return;
+
+            var segId = u.Id;
+            u.Id = Interlocked.Increment(ref _nextId);
+            foreach (var p in u.PendingSentences) u.ConsumedSentences.Add(p.Id);
+            u.ConsumedText += string.Concat(u.PendingSentences.Select(p => p.Text));
+            u.PendingSentences.Clear();
+
+            var seg = new Utterance(segId, u.Epoch, u.Token)
+            {
+                EndTicks = Stopwatch.GetTimestamp(),
+                PanSum = u.PanSum,
+                EnergySum = u.EnergySum,
+            };
+            seg.Slot = _player.Enqueue(segId, seg.Epoch);
+            var rec = new LatencyRecord { Channel = _opt.Name, Id = segId };
+            _inFlight[segId] = (seg, rec);
+            Interlocked.Increment(ref _processing);
+            SetStage(ChannelStage.Processing);
+            Log.Info($"{_opt.Name}#{segId} 边说边翻：先发出“{joined}”");
+            _ = Task.Run(() => ProcessSegmentAsync(seg, rec, joined));
+        }
+    }
+
+    /// <summary>能单独发出去的分句：以句末标点结尾，去掉语气字后至少两个字（英文至少两个词），且不是停在半截的虚词结尾。</summary>
+    internal static bool IsCompleteSegment(string text)
+    {
+        text = text.Trim();
+        if (text.Length == 0 || !SentenceEnds.Contains(text[^1])) return false;
+        if (TextUtil.CjkRatio(text) > 0.5) return MeaningfulCjk(text) >= 2;
+        return System.Text.RegularExpressions.Regex.Matches(text, @"[A-Za-z']+").Count >= 2 && !EndsWithFunctionWord(text.TrimEnd(SentenceEnds.ToCharArray()));
+    }
+
+    /// <summary>识别中间结果里去掉已经单独发出去的部分（卡片上只显示还没发的）。</summary>
+    internal static string RemoveSpokenPrefix(string text, string spoken)
+    {
+        if (string.IsNullOrEmpty(spoken)) return text;
+        if (text.StartsWith(spoken, StringComparison.Ordinal)) return text[spoken.Length..].TrimStart();
+        // 重新识别的文字和原来的不完全一样：按“去掉标点空格后的字数”对齐
+        int need = spoken.Count(char.IsLetterOrDigit), i = 0;
+        while (i < text.Length && need > 0) { if (char.IsLetterOrDigit(text[i])) need--; i++; }
+        while (i < text.Length && !char.IsLetterOrDigit(text[i])) i++;
+        return text[i..];
     }
 
     /// <summary>
@@ -721,7 +827,8 @@ public sealed class TranslationChannel
 
     private sealed class Utterance(long id, int epoch, CancellationToken token)
     {
-        public long Id { get; } = id;
+        /// <summary>卡片 / 播放顺序用的编号。边说边翻时，已经发出去的分句拿走旧编号，按键这句换新编号。</summary>
+        public long Id { get; set; } = id;
         public int Epoch { get; } = epoch;
         public CancellationToken Token { get; } = token;
         public IAsrSession? Asr { get; set; }
@@ -731,5 +838,10 @@ public sealed class TranslationChannel
         public float EnergySum { get; set; }
         public List<float>? Recorded { get; set; }
         public volatile string LastPartial = "";
+        /// <summary>边说边翻：已经单独发出去的分句（识别分句 id）和它们的文字。</summary>
+        public HashSet<long> ConsumedSentences { get; } = new();
+        public string ConsumedText { get; set; } = "";
+        /// <summary>边说边翻：已经出终稿、但还没凑成完整句子的分句。</summary>
+        public List<(long Id, string Text)> PendingSentences { get; } = new();
     }
 }

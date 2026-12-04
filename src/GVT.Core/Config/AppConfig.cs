@@ -161,6 +161,8 @@ public sealed class SendConfig
     public string MicDevice { get; set; } = "";
     public string OutputDevice { get; set; } = "CABLE Input (VB-Audio Virtual Cable)";
     public GateMode Gate { get; set; } = GateMode.PushToTalk;
+    /// <summary>边说边翻：按住说话期间，每说完一个完整分句就先翻译发给队友，剩下的继续听（只在按住说话 + Fun-ASR 时生效）。</summary>
+    public bool StreamWhileHolding { get; set; }
     public string AsrLanguageHint { get; set; } = "zh";
     /// <summary>识别我说的中文的模型。实测 fun-asr-realtime（配游戏热词）在中文上最稳。</summary>
     public string AsrModel { get; set; } = "fun-asr-realtime";

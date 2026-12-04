@@ -121,6 +121,8 @@ public sealed class Engine : IDisposable
             AsrBackupAfterMs = _cfg.DashScope.AsrBackupAfterMs,
             MtBackupAfterMs = _cfg.DashScope.MtBackupAfterMs,
             TtsBackupAfterMs = _cfg.DashScope.TtsBackupAfterMs,
+            // 边说边翻：只在按住说话、并且用 fun-asr（能在按着键时给出分句终稿）时生效
+            StreamSentences = c.StreamWhileHolding && c.Gate == GateMode.PushToTalk && SupportsStreamWhileHolding(c.AsrModel),
         }, _services, player, _usage) { Enabled = c.Enabled };
         Wire(Send);
         AttachVocabulary(Send, Direction.ZhToEn, "zh", c.AsrModel);
@@ -436,6 +438,9 @@ public sealed class Engine : IDisposable
             if (ch != null) foreach (var (id, a) in ch.RecentAudioSnapshot()) d[(ch.Name, id)] = a;
         return d;
     }
+
+    /// <summary>边说边翻需要识别服务在按着键时就给出分句终稿：fun-asr 有服务端断句，qwen3-asr 这里关掉了服务端断句。</summary>
+    public static bool SupportsStreamWhileHolding(string? asrModel) => string.IsNullOrWhiteSpace(asrModel) || asrModel.StartsWith("fun-asr", StringComparison.OrdinalIgnoreCase);
 
     public void Dispose() => Stop();
 }

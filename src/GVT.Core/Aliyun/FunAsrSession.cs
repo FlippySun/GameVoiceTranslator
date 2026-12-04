@@ -10,7 +10,7 @@ namespace GVT.Core.Aliyun;
 /// 实时识别（fun-asr-realtime / qwen-audio-3.1-asr-flash-message / -streaming，协议相同）：一句话一个任务。创建后立刻在后台建连，期间到达的音频先缓存，
 /// 连上后一次性补发，所以建连时间与用户说话时间重叠，不增加句末延迟。
 /// </summary>
-public sealed class FunAsrSession : IAsrSession
+public sealed class FunAsrSession : ISentenceAsr
 {
     private readonly DashScopeConfig _cfg;
     private readonly string _apiKey;
@@ -32,6 +32,7 @@ public sealed class FunAsrSession : IAsrSession
     /// <summary>调试用：服务端原始 JSON。</summary>
     public event Action<string>? RawMessage;
     public event Action<string>? Partial;
+    public event Action<long, string>? SentenceFinal;
     public double AudioSeconds => Interlocked.Read(ref _samples) / 16000.0;
     public (int Input, int Output) Tokens => (_inTokens, _outTokens);
     public float[] CapturedAudio { get { lock (_pcm) return _pcm.ToArray(); } }
@@ -127,6 +128,7 @@ public sealed class FunAsrSession : IAsrSession
         bool qwenAudio = model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase);
         if (qwenAudio && req.Hotwords is { Count: > 0 }) p["vocabulary"] = req.Hotwords;
         if (!string.IsNullOrWhiteSpace(req.VocabularyId)) p["vocabulary_id"] = req.VocabularyId!;
+        if (req.MaxSentenceSilenceMs is int silence && !qwenAudio) p["max_sentence_silence"] = Math.Clamp(silence, 200, 6000);
         if (model.Contains("-message", StringComparison.OrdinalIgnoreCase))
         {
             p["intermediate_result_enabled"] = true;
@@ -197,6 +199,7 @@ public sealed class FunAsrSession : IAsrSession
             else _partial = text;
         }
         Partial?.Invoke(CurrentText(includePartial: true));
+        if (end && !string.IsNullOrWhiteSpace(text)) SentenceFinal?.Invoke(id, text);
     }
 
     /// <summary>最终文本：有字级时间戳时，用原始音频补回被吞掉的停顿。</summary>
@@ -208,6 +211,20 @@ public sealed class FunAsrSession : IAsrSession
         {
             if (_finalWords.Count != _finals.Count) return CurrentText(includePartial: false);
             return string.Join(" ", _finalWords.Values.Select(w => GVT.Core.Pipeline.PauseRestorer.Restore(w, pcm))).Trim();
+        }
+    }
+
+    public string FinalTextExcept(IReadOnlySet<long> sentenceIds)
+    {
+        if (sentenceIds.Count == 0) return FinalText();
+        float[] pcm;
+        lock (_pcm) pcm = _pcm.ToArray();
+        lock (_lock)
+        {
+            var ids = _finals.Keys.Where(id => !sentenceIds.Contains(id)).ToList();
+            if (ids.All(_finalWords.ContainsKey))
+                return string.Join(" ", ids.Select(id => GVT.Core.Pipeline.PauseRestorer.Restore(_finalWords[id], pcm))).Trim();
+            return string.Concat(ids.Select(id => _finals[id])).Trim();
         }
     }
 

@@ -90,6 +90,8 @@ public partial class MainWindow : Window
         (IsQwen3Asr(_cfg.Receive.AsrModel) ? RecvAsrQwen3 : RecvAsrFun).IsChecked = true;
         (IsQwen3Asr(_cfg.Send.AsrModel) ? SendAsrQwen3 : SendAsrFun).IsChecked = true;
         SaveAudioCheck.IsChecked = _cfg.Debug.SaveUtteranceAudio;
+        StreamCheck.IsChecked = _cfg.Send.StreamWhileHolding;
+        StreamOption_Changed(this, new RoutedEventArgs());
         (_cfg.Receive.ListenMode == ReceiveListenMode.Both ? ListenBoth : ListenFirst).IsChecked = true;
         LoadVoices();
         LoadOverlaySettings();
@@ -350,6 +352,18 @@ public partial class MainWindow : Window
 
     private static bool IsQwen3Asr(string? model) => model?.StartsWith("qwen3-asr", StringComparison.OrdinalIgnoreCase) == true;
 
+    /// <summary>边说边翻只在“按住说话 + Fun-ASR”时可用，其他组合下灰掉并说明原因。</summary>
+    private void StreamOption_Changed(object sender, RoutedEventArgs e)
+    {
+        if (StreamCheck == null || GateVad == null || SendAsrQwen3 == null) return;
+        bool vad = GateVad.IsChecked == true, qwen = SendAsrQwen3.IsChecked == true;
+        StreamCheck.IsEnabled = !vad && !qwen;
+        StreamCheck.Opacity = StreamCheck.IsEnabled ? 1 : 0.5;
+        StreamCheckText.Text = vad ? "边说边翻（语音激活本来就按停顿断句，不需要）"
+            : qwen ? "边说边翻（需要“识别我的中文”选 Fun-ASR）"
+            : "边说边翻：说完一个分句就先发给队友";
+    }
+
     private void ApplyFormToConfig()
     {
         _cfg.Send.MicDevice = Picked(MicCombo);
@@ -361,6 +375,7 @@ public partial class MainWindow : Window
         _cfg.DashScope.LlmModel = TrLlmPlus.IsChecked == true ? "qwen3.8-flash" : "qwen-flash";
         _cfg.Receive.AsrModel = RecvAsrFun.IsChecked == true ? "fun-asr-realtime" : "qwen3-asr-flash-realtime";
         _cfg.Send.AsrModel = SendAsrQwen3.IsChecked == true ? "qwen3-asr-flash-realtime" : "fun-asr-realtime";
+        _cfg.Send.StreamWhileHolding = StreamCheck.IsChecked == true;
         _cfg.Save();
     }
 

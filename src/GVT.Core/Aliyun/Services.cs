@@ -13,6 +13,8 @@ public sealed record AsrRequest(string? LanguageHint, string? Context = null)
     public string? VocabularyId { get; init; }
     /// <summary>让识别服务顺手去掉语气词、重复和改口（仅 qwen-audio-*-message）。</summary>
     public bool DisfluencyRemoval { get; init; }
+    /// <summary>服务端断句的静音时长（毫秒，fun-asr-realtime 的 max_sentence_silence，200~6000）；空 = 用服务默认。边说边翻时调短，说完一个分句就能拿到终稿。</summary>
+    public int? MaxSentenceSilenceMs { get; init; }
 }
 
 public interface IAsrSession : IAsyncDisposable
@@ -30,6 +32,16 @@ public interface IAsrSession : IAsyncDisposable
     string? Language => null;
     /// <summary>按 token 计费的识别模型返回的用量（输入, 输出）；按秒计费的为 (0, 0)。</summary>
     (int Input, int Output) Tokens => (0, 0);
+}
+
+
+/// <summary>能在一句话还没结束（按键还按着）时就给出分句终稿的识别会话（fun-asr 的服务端断句）。边说边翻用。</summary>
+public interface ISentenceAsr : IAsrSession
+{
+    /// <summary>一个分句的终稿（分句 id, 文字）。在识别连接的线程上触发。</summary>
+    event Action<long, string>? SentenceFinal;
+    /// <summary>结束后的最终文本，去掉已经单独处理过的分句。</summary>
+    string FinalTextExcept(IReadOnlySet<long> sentenceIds);
 }
 
 /// <summary>一句话的语音合成会话。创建时即开始预连接。</summary>
