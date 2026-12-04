@@ -21,11 +21,11 @@ public sealed class PassthroughProvider : ISampleProvider
     public int PrefillMs { get; set; } = 40;
     public int MaxBufferMs { get; set; } = 160;
 
-    public PassthroughProvider(int outRate, int outChannels)
+    public PassthroughProvider(int outRate, int outChannels, float initialGain = 1f)
     {
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(outRate, outChannels);
         _ring = new float[outRate * outChannels]; // 1 秒容量
-        _gain = TargetGain;
+        _gain = TargetGain = initialGain;
     }
 
     /// <summary>采集线程调用。</summary>

@@ -219,3 +219,34 @@ public class AudioTests
         return d?.FullName ?? AppContext.BaseDirectory;
     }
 }
+
+public class RawVoiceTests
+{
+    [Fact]
+    public void Passthrough_SilentAtZeroGain_AudibleWhenRaised()
+    {
+        var p = new GVT.Core.Audio.PassthroughProvider(16000, 1, initialGain: 0f) { PrefillMs = 0 };
+        var tone = Enumerable.Range(0, 1600).Select(i => 0.5f * MathF.Sin(i * 0.2f)).ToArray();
+        p.Write(tone, 1, 16000);
+        var buf = new float[1600];
+        p.Read(buf, 0, buf.Length);
+        Assert.True(buf.Max(Math.Abs) < 1e-3f);           // 音量 0：没按键时虚拟麦克风里没有原声
+        p.TargetGain = 1;
+        p.Write(tone, 1, 16000);
+        p.Write(tone, 1, 16000);
+        p.Read(buf, 0, buf.Length);
+        Assert.True(buf.Take(10).Max(Math.Abs) < 0.1f);    // 淡入：开头不会突然很响
+        Assert.True(buf.Skip(1200).Max(Math.Abs) > 0.3f);
+    }
+
+    [Fact]
+    public void NewHotkeyDefault_YieldsToExistingBinding()
+    {
+        var h = new GVT.Core.Config.HotkeyConfig { CancelSentence = "XButton1" };
+        h.ResolveNewDefaults();
+        Assert.Equal("", h.HoldRawVoice);
+        var d = new GVT.Core.Config.HotkeyConfig();
+        d.ResolveNewDefaults();
+        Assert.Equal("XButton1", d.HoldRawVoice);
+    }
+}

@@ -472,7 +472,8 @@ public partial class MainWindow : Window
         var recv = VoiceCatalog.Find(_cfg.Receive.Voice)?.Name ?? _cfg.Receive.Voice;
         SendSub.Text = $"中文 → 英文 · {send}";
         RecvSub.Text = $"英文 → 中文 · {recv}";
-        SendHint.Text = _cfg.Send.Gate == GateMode.PushToTalk ? $"按住 {KeyName(_cfg.Hotkeys.PushToTalk)} 说话" : "语音激活：直接说话";
+        SendHint.Text = (_cfg.Send.Gate == GateMode.PushToTalk ? $"按住 {KeyName(_cfg.Hotkeys.PushToTalk)} 说话" : "语音激活：直接说话")
+            + (string.IsNullOrEmpty(_cfg.Hotkeys.HoldRawVoice) ? "" : $" · 按住 {KeyName(_cfg.Hotkeys.HoldRawVoice)} 说原声");
         RecvHint.Text = $"按住 {KeyName(_cfg.Hotkeys.HoldOriginal)} 临时听原声";
         ListenTip.ToolTip = "压低，听译音：队友原声一直压得较低，以中文译音为主。\n原声 + 译音：原声保持正常音量，播译音时稍微压低。\n"
             + $"任何时候按住 {KeyName(_cfg.Hotkeys.HoldOriginal)} 都可以只听原声。";
@@ -724,6 +725,7 @@ public partial class MainWindow : Window
         Row(nameof(HotkeyConfig.PushToTalk), "按住说话", "按住时录音，松开后这句会完整翻译并发出");
         Row(nameof(HotkeyConfig.CancelSentence), "取消本句", "丢弃正在录的和还没发出的英文（已播出的无法撤回）");
         Row(nameof(HotkeyConfig.ToggleSend), "停止 / 恢复发送", "立即静音虚拟麦克风，清空待发内容");
+        Row(nameof(HotkeyConfig.HoldRawVoice), "按住说原声（不翻译）", "按住时麦克风原声直接发给队友，不识别、不翻译；还没播完的英文译音先暂停，松开后接着播");
         Row(nameof(HotkeyConfig.HoldOriginal), "按住听原声", "暂停中文播报，队友原声恢复正常音量");
         Row(nameof(HotkeyConfig.ReplayLast), "重播上一句中文", "只在自己耳机里重播，不会发给队友");
         Row(nameof(HotkeyConfig.ToggleReceive), "停止 / 恢复中文播报", "队友原声照常能听到");
@@ -798,6 +800,7 @@ public partial class MainWindow : Window
         if (engine == null) return;
         if (RawInputHotkeys.Matches(h.PushToTalk, name)) engine.PushToTalk(down);
         else if (RawInputHotkeys.Matches(h.HoldOriginal, name)) engine.HoldOriginal(down);
+        else if (RawInputHotkeys.Matches(h.HoldRawVoice, name)) engine.HoldRawVoice(down);
         else if (!down) return;
         else if (RawInputHotkeys.Matches(h.CancelSentence, name)) engine.CancelSentence();
         else if (RawInputHotkeys.Matches(h.ToggleSend, name)) engine.ToggleSend();
@@ -913,6 +916,7 @@ public partial class MainWindow : Window
         SetStage(RecvDot, RecvStage, s.ReceiveStage, s.ReceiveEnabled, "B.Mate");
         if (s.PttDown) SendStage.Text = "录音中";
         if (s.HoldOriginal) RecvStage.Text = "正在听原声";
+        if (s.RawVoice) { SendStage.Text = "原声直通"; SendDot.Tag = true; SendDot.Fill = (Brush)FindResource("B.Warn"); }
         MicMeter.Push(s.MicDb);
         SrcMeter.Push(s.SourceDb);
         SendToggle.IsChecked = s.SendEnabled;

@@ -56,6 +56,7 @@ public sealed class AppConfig
         if (File.Exists(path))
         {
             var cfg = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), JsonOptions) ?? new AppConfig();
+            cfg.Hotkeys.ResolveNewDefaults();
             cfg.Save(path); // 补齐新版本增加的字段
             return cfg;
         }
@@ -173,6 +174,8 @@ public sealed class SendConfig
     public double TtsRate { get; set; } = 1.05;
     public TtsVoice ToTts(string fallbackModel) => VoiceCatalog.Resolve(Voice, TtsRate, Style, CustomInstruction, fallbackModel, "en");
     public float OutputVolume { get; set; } = 1.0f;
+    /// <summary>按住说原声时原声的音量。</summary>
+    public float RawVoiceVolume { get; set; } = 1.0f;
     /// <summary>按键开始前保留的音频（毫秒），防止吞掉第一个字。</summary>
     public int PreRollMs { get; set; } = 200;
     /// <summary>每段译音前垫一小段低电平噪声，帮助游戏的语音激活及时打开。0 = 关闭。</summary>
@@ -240,6 +243,15 @@ public sealed class HotkeyConfig
     public string ToggleReceive { get; set; } = "F11";
     /// <summary>切换浮窗编辑模式（可拖动、调整大小）。</summary>
     public string OverlayEdit { get; set; } = "F6";
+    /// <summary>按住说原声：麦克风原声直接发给队友，不识别、不翻译。</summary>
+    public string HoldRawVoice { get; set; } = "XButton1";
+
+    /// <summary>新加的快捷键默认值如果已经被别的动作占用（老用户自己绑过），新动作就先不绑，避免一个键触发两件事。</summary>
+    public void ResolveNewDefaults()
+    {
+        var others = new[] { PushToTalk, CancelSentence, ToggleSend, HoldOriginal, ReplayLast, ToggleReceive, OverlayEdit };
+        if (!string.IsNullOrEmpty(HoldRawVoice) && others.Contains(HoldRawVoice, StringComparer.OrdinalIgnoreCase)) HoldRawVoice = "";
+    }
 }
 
 public sealed class VadConfig

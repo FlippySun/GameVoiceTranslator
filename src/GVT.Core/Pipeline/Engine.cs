@@ -8,7 +8,7 @@ public sealed record EngineStatus(
     bool Running,
     bool SendEnabled, ChannelStage SendStage, bool PttDown, float MicDb, double SendBacklog,
     bool ReceiveEnabled, ChannelStage ReceiveStage, float SourceDb, double ReceiveBacklog,
-    bool HoldOriginal, string Usage, string? Warning);
+    bool HoldOriginal, string Usage, string? Warning, bool RawVoice = false);
 
 /// <summary>
 /// 把设备、两条翻译通道、混音和快捷键动作组装在一起。
@@ -36,6 +36,9 @@ public sealed class Engine : IDisposable
     private PreRollBuffer? _preRoll;
     private VadSegmenter? _sendVad, _recvVad;
     private PassthroughProvider? _passthrough;
+    /// <summary>按住说原声：麦克风原声直接混进虚拟麦克风。</summary>
+    private PassthroughProvider? _rawVoice;
+    private volatile bool _rawDown;
     private Timer? _duckTimer;
     private Timer? _warmTimer;
     private volatile bool _pttDown;
@@ -107,6 +110,9 @@ public sealed class Engine : IDisposable
             MaxSlotAgeSeconds = _cfg.Budget.MaxSlotAgeSeconds,
         };
         _sendOut.AddInput(player);
+        // 原声通路：平时音量为 0，只有按住“说原声”键时才有声音
+        _rawVoice = new PassthroughProvider(_sendOut.SampleRate, _sendOut.Channels, initialGain: 0f);
+        _sendOut.AddInput(_rawVoice);
         _sendOut.Stopped += ex => DeviceLost("译音输出设备", ex, isSend: true);
 
         Send = new TranslationChannel(new ChannelOptions
@@ -269,6 +275,12 @@ public sealed class Engine : IDisposable
 
     private void OnMicData(float[] samples)
     {
+        // 按住说原声：原声直接进虚拟麦克风，这段不送去识别翻译
+        if (_rawDown)
+        {
+            _rawVoice?.Write(samples, _mic!.Channels, _mic.SampleRate);
+            return;
+        }
         var m = _micDown!.Process(samples, out _);
         if (m.Length == 0) return;
         if (_sendVad != null) { _sendVad.Push(m); return; }
@@ -299,6 +311,20 @@ public sealed class Engine : IDisposable
             if (down) Send.BeginUtterance(_preRoll!.Drain());
             else Send.EndUtterance();
         }
+        StatusChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// 按住说原声：按住期间麦克风原声直接发给队友（不识别、不翻译、不花钱），还没播完的英文译音先暂停、松开后接着播。
+    /// 和“按住说话”同时按着时原声优先，这段声音不送去翻译。发送用 F8 停止时照样有效（这是用户明确的主动操作）。
+    /// </summary>
+    public void HoldRawVoice(bool down)
+    {
+        if (!Running || _rawVoice == null || _rawDown == down) return;
+        _rawDown = down;
+        _rawVoice.TargetGain = down ? _cfg.Send.RawVoiceVolume : 0f;
+        if (Send != null) Send.Player.Paused = down;
+        Log.Info(down ? "按住说原声：原声直通队友" : "说原声结束，继续播译音");
         StatusChanged?.Invoke();
     }
 
@@ -384,7 +410,7 @@ public sealed class Engine : IDisposable
         Running,
         Send?.Enabled ?? false, Send?.Stage ?? ChannelStage.Off, _pttDown, _mic?.LastPeakDb ?? -120, Send?.Player.BacklogSeconds ?? 0,
         Receive?.Enabled ?? false, Receive?.Stage ?? ChannelStage.Off, _source?.LastPeakDb ?? -120, Receive?.Player.BacklogSeconds ?? 0,
-        _holdOriginal, _usage.ToString(), _warning);
+        _holdOriginal, _usage.ToString(), _warning, _rawDown);
 
     /// <summary>到达预算后两个方向都暂停；界面上可以一键追加额度继续。</summary>
     public bool BudgetPaused { get; private set; }
