@@ -183,3 +183,56 @@ public class TermTests : IDisposable
         Assert.Contains(p.Entries, e => e.En == "cover me");
     }
 }
+
+/// <summary>真实日志里译错的句子：内置 COD 包要能给出正确的术语（2026-11-27/28 的对局录音）。</summary>
+public class CodPackFromLogsTests
+{
+    private static readonly Glossary G = TestTerms.Cod();
+
+    [Theory]
+    [InlineData("I have an incredible cardinal.", "可编码空白钥匙卡")]
+    [InlineData("Right, patriot XML.", "Patriot XMR")]
+    [InlineData("Hey Rand, you need sanctioned assassination papers?", "授权暗杀名单")]
+    [InlineData("Oh, I got Viper since finally.", "Viper Sense")]
+    [InlineData("Are we going into EXO?", "X01")]
+    [InlineData("Lieutenant Charles Stashroomkay.", "Chol-Min 中尉的藏匿室钥匙")]
+    [InlineData("You're the juggie.", "重甲兵")]
+    public void LogSentences_GetTheRightTerm(string source, string expected)
+        => Assert.Contains(GVT.Core.Aliyun.QwenTranslator.RelevantTerms(G, Direction.EnToZh, source), t => t.Target == expected);
+
+    [Fact]
+    public void NoEnglishFormMapsToTwoTranslations()
+    {
+        var forms = G.TermsFor(Direction.EnToZh).GroupBy(t => t.Source.ToLowerInvariant())
+            .Where(g => g.Select(t => t.Target).Distinct().Count() > 1).Select(g => g.Key).ToList();
+        Assert.True(forms.Count == 0, "冲突：" + string.Join(", ", forms));
+    }
+
+    [Fact]
+    public void NoChineseFormMapsToTwoTranslations()
+    {
+        var forms = G.TermsFor(Direction.ZhToEn).GroupBy(t => t.Source)
+            .Where(g => g.Select(t => t.Target).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1).Select(g => g.Key).ToList();
+        Assert.True(forms.Count == 0, "冲突：" + string.Join(", ", forms));
+    }
+
+    [Fact]
+    public void Hotwords_DoNotIncludeMishearings()
+    {
+        var en = G.HotwordsFor(Direction.EnToZh).Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in G.Entries)
+            foreach (var m in e.Misheard) Assert.DoesNotContain(m, en);
+    }
+
+    [Fact]
+    public void GunNames_StayInEnglish()
+        => Assert.All(G.Entries.Where(e => e.Category == "武器" && e.En.Any(char.IsDigit)), e => Assert.True(e.KeepOriginal, e.En));
+}
+
+public class PackConsistencyTests
+{
+    [Fact]
+    public void KeepOriginal_OnlyWhenNoChineseName()
+        => Assert.All(TermStore.LoadBuiltInPacks().SelectMany(p => p.Entries).Where(e => e.KeepOriginal),
+            e => Assert.DoesNotContain(e.Zh, c => GVT.Core.Pipeline.TextUtil.IsCjk(c)));
+}
