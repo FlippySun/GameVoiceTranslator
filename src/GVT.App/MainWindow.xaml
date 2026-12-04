@@ -203,7 +203,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Bd" CornerRadius="12" Background="{StaticResource B.Surface2}" BorderBrush="{StaticResource B.Border}"
-                                BorderThickness="1" Padding="12,10" Margin="0,0,8,8" Width="210">
+                                BorderThickness="1" Padding="12,10">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -235,7 +235,7 @@
             </Grid>
         </DataTemplate>
         <ItemsPanelTemplate x:Key="WrapPanelTemplate">
-            <WrapPanel/>
+            <c:AdaptiveGrid MinItemWidth="190" Spacing="8"/>
         </ItemsPanelTemplate>
         <Style x:Key="VoiceList" TargetType="ListBox">
             <Setter Property="Background" Value="Transparent"/>
@@ -256,6 +256,21 @@
 
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource T.Label}">
             <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <!-- 设置页的一行：左边名称，右边控件 -->
+        <Style x:Key="SettingRow" TargetType="DockPanel">
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="LastChildFill" Value="True"/>
+            <Setter Property="Margin" Value="0,10,0,0"/>
+            <Setter Property="MinHeight" Value="44"/>
+        </Style>
+        <Style x:Key="SettingLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource B.Text}"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,0,16,0"/>
         </Style>
 
         <!-- 可多选的小标签（反馈的问题类型） -->
@@ -348,6 +363,7 @@
                     <RadioButton x:Name="NavTerms" Style="{StaticResource NavItem}" Tag="&#xE82D;" Content="术语" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavOverlay" Style="{StaticResource NavItem}" Tag="&#xE765;" Content="浮窗与快捷键" Checked="Nav_Checked"/>
                     <TextBlock Text="其他" Style="{StaticResource T.Label}" Margin="10,18,0,6"/>
+                    <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="设置" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavDiag" Style="{StaticResource NavItem}" Tag="&#xE9D9;" Content="诊断与日志" Checked="Nav_Checked"/>
                 </StackPanel>
             </DockPanel>
@@ -547,7 +563,7 @@
 
                 <!-- ========== 设备与接入 ========== -->
                 <ScrollViewer x:Name="PageSetup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="900" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                    <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                         <TextBlock Text="设备与接入" Style="{StaticResource T.H1}" Margin="0,0,0,18"/>
 
                         <Border Style="{StaticResource Card}" Margin="0,0,0,14">
@@ -743,7 +759,7 @@
 
                 <!-- ========== 声音 ========== -->
                 <ScrollViewer x:Name="PageVoice" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="940" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                    <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
                             <TextBlock Text="声音" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
                             <ContentControl  Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="点 ▶ 在自己耳机里试听。修改从下一句开始生效，不会打断正在播的内容。"/>
@@ -760,7 +776,7 @@
                                         <ContentControl Style="{StaticResource HelpTip}" ToolTip="建议先试 Qwen3 的 Ryan、Aiden 和“设计”的声音。&#x0a;Qwen3 音色不受下面的说话风格和语速影响。"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <ListBox x:Name="SendVoiceList" Style="{StaticResource VoiceList}" Tag="{StaticResource B.Me}" Margin="0,16,0,8" SelectionChanged="Voice_Changed"/>
+                                <ListBox x:Name="SendVoiceList" Style="{StaticResource VoiceList}" Tag="{StaticResource B.Me}" Margin="0,16,0,18" SelectionChanged="Voice_Changed"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -813,7 +829,7 @@
                                     </Border>
                                     <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="我听到的中文声音" Style="{StaticResource T.H2}"/>
                                 </StackPanel>
-                                <ListBox x:Name="RecvVoiceList" Style="{StaticResource VoiceList}" Tag="{StaticResource B.Mate}" Margin="0,16,0,8" SelectionChanged="Voice_Changed"/>
+                                <ListBox x:Name="RecvVoiceList" Style="{StaticResource VoiceList}" Tag="{StaticResource B.Mate}" Margin="0,16,0,18" SelectionChanged="Voice_Changed"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto"/>
@@ -893,39 +909,53 @@
                     </StackPanel>
 
                     <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,14">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="24"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <DockPanel Margin="0,0,0,6">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                        <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="导入术语包…" Click="ImportPack_Click" ToolTip="导入别人分享的术语包（.json）"/>
-                                        <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="导出…" Click="ExportPack_Click" ToolTip="把当前游戏的术语（含我的术语）导出成术语包文件，可以分享给别人"/>
-                                    </StackPanel>
-                                    <TextBlock Text="游戏" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                                </DockPanel>
-                                <ComboBox x:Name="PackCombo" DisplayMemberPath="Name" SelectionChanged="PackCombo_Changed"/>
-                                <TextBlock x:Name="PackDesc" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,8,0,0"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="20"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="游戏" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                    <ContentControl x:Name="PackTip" Style="{StaticResource HelpTipSmall}"/>
+                                </StackPanel>
+                                <DockPanel Grid.Row="1">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Click="ExportPack_Click"
+                                            ToolTip="把当前游戏的术语（含我的术语）导出成术语包文件，可以分享给别人">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xEDE1;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock Text="导出" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Click="ImportPack_Click"
+                                            ToolTip="导入别人分享的术语包（.json）">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE8B5;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock Text="导入" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <ComboBox x:Name="PackCombo" DisplayMemberPath="Name" SelectionChanged="PackCombo_Changed"/>
+                                </DockPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,6">
                                     <TextBlock Text="队友情况（可选）" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
                                     <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="用英文简单描述队友，帮助识别口音，例如 Teammates are often Australian.&#x0a;下次点“开始”时生效。"/>
                                 </StackPanel>
-                                <TextBox x:Name="TeammateNoteBox" LostFocus="TeammateNote_LostFocus"/>
-                                <TextBlock x:Name="TermsRunningHint" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,8,0,0" Foreground="{StaticResource B.Warn}"
-                                           Text="正在翻译：术语的修改对翻译立即生效，识别热词和场景说明在下次点“开始”时生效。" Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Grid>
+                                <TextBox Grid.Row="1" Grid.Column="2" x:Name="TeammateNoteBox" LostFocus="TeammateNote_LostFocus"/>
+                            </Grid>
+                            <TextBlock x:Name="TermsRunningHint" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,10,0,0" Foreground="{StaticResource B.Warn}"
+                                       Text="正在翻译：术语的修改对翻译立即生效，识别热词和场景说明在下次点“开始”时生效。" Visibility="Collapsed"/>
+                        </StackPanel>
                     </Border>
 
                     <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,16,8,8">
                         <DockPanel>
                             <DockPanel DockPanel.Dock="Top" Margin="0,0,12,12">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Padding="12,6" Click="AddTerm_Click">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Padding="12,0" Click="AddTerm_Click">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE710;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
                                         <TextBlock Text="新增术语" Margin="6,0,0,0"/>
@@ -1077,7 +1107,7 @@
 
                 <!-- ========== 浮窗与快捷键 ========== -->
                 <ScrollViewer x:Name="PageOverlay" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="900" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                    <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                         <TextBlock Text="浮窗与快捷键" Style="{StaticResource T.H1}" Margin="0,0,0,18"/>
 
                         <Border Style="{StaticResource Card}" Margin="0,0,0,14">
@@ -1159,108 +1189,160 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- ========== 诊断 ========== -->
+                <!-- ========== 设置 ========== -->
+                <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                        <TextBlock Text="设置" Style="{StaticResource T.H1}" Margin="0,0,0,18"/>
+
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="常规" Style="{StaticResource T.H2}" Margin="0,0,0,4"/>
+                                <DockPanel Style="{StaticResource SettingRow}">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="SetLangZh" Style="{StaticResource Segment}" GroupName="SetLang" Content="中文" Tag="zh" Click="Language_Click"/>
+                                            <RadioButton x:Name="SetLangEn" Style="{StaticResource Segment}" GroupName="SetLang" Content="English" Tag="en" Click="Language_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="界面语言" Style="{StaticResource SettingLabel}"/>
+                                </DockPanel>
+                                <DockPanel Style="{StaticResource SettingRow}">
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="CloseAsk" Style="{StaticResource Segment}" GroupName="CloseAct" Content="每次询问" Click="CloseAction_Click"/>
+                                            <RadioButton x:Name="CloseTray" Style="{StaticResource Segment}" GroupName="CloseAct" Content="最小化到托盘" Click="CloseAction_Click"/>
+                                            <RadioButton x:Name="CloseExit" Style="{StaticResource Segment}" GroupName="CloseAct" Content="彻底退出" Click="CloseAction_Click"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="点右上角关闭时" Style="{StaticResource SettingLabel}"/>
+                                </DockPanel>
+                                <DockPanel Style="{StaticResource SettingRow}">
+                                    <c:BudgetPicker x:Name="DiagBudget" DockPanel.Dock="Right"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,9,0,0">
+                                        <TextBlock Text="单次花费上限" Style="{StaticResource SettingLabel}"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="每次点“开始”后重新计算。到了上限会自动暂停翻译，队友原声照常能听到。"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="存储" Style="{StaticResource T.H2}" Margin="0,0,0,4"/>
+                                <DockPanel Style="{StaticResource SettingRow}">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Border Style="{StaticResource SegmentHost}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="Logs200" Style="{StaticResource Segment}" GroupName="LogsMax" Content="200 MB" Tag="200" Click="LogsMax_Click"/>
+                                                <RadioButton x:Name="Logs500" Style="{StaticResource Segment}" GroupName="LogsMax" Content="500 MB" Tag="500" Click="LogsMax_Click"/>
+                                                <RadioButton x:Name="Logs1000" Style="{StaticResource Segment}" GroupName="LogsMax" Content="1 GB" Tag="1000" Click="LogsMax_Click"/>
+                                                <RadioButton x:Name="Logs2000" Style="{StaticResource Segment}" GroupName="LogsMax" Content="2 GB" Tag="2000" Click="LogsMax_Click"/>
+                                                <RadioButton x:Name="Logs0" Style="{StaticResource Segment}" GroupName="LogsMax" Content="不限" Tag="0" Click="LogsMax_Click"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Button Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Content="立即清理" Click="CleanLogs_Click" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="日志和录音最多占用" Style="{StaticResource SettingLabel}"/>
+                                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="日志文件夹（运行日志、每句的延迟记录、识别录音）超过这个大小时，从最旧的文件开始删。&#x0a;启动时和每次停止翻译后自动检查。你标记过问题的句子单独保存，不会被删。"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="LogsSizeText" Style="{StaticResource T.Caption}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Style="{StaticResource SettingRow}">
+                                    <CheckBox x:Name="SaveAudioCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}" Click="SaveAudio_Click" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="保存识别音频" Style="{StaticResource SettingLabel}"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="把每句话的录音和识别结果存到日志文件夹的 utterances 里，用于改进识别。只保存在本机，下次点“开始”生效。"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="关于与更新" Style="{StaticResource T.H2}" Margin="0,0,0,4"/>
+                                <DockPanel Style="{StaticResource SettingRow}">
+                                    <Button x:Name="CheckUpdateBtn" DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Content="检查更新" Click="CheckUpdate_Click" VerticalAlignment="Center"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="VersionText" Style="{StaticResource SettingLabel}"/>
+                                        <TextBlock x:Name="UpdateCheckText" Style="{StaticResource T.Caption}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Style="{StaticResource SettingRow}">
+                                    <CheckBox x:Name="AutoUpdateCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}" Click="AutoUpdate_Click" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="自动检查更新" Style="{StaticResource SettingLabel}"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="启动时和之后每天检查一次 GitHub 上有没有新版本。有新版本时在窗口顶部提示，由你决定是否更新。"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ========== 诊断与日志 ========== -->
                 <Grid x:Name="PageDiag" Visibility="Collapsed">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <DockPanel Margin="0,0,0,18">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Click="OpenLogs_Click" VerticalAlignment="Center">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE838;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
-                                <TextBlock Text="打开日志文件夹" Margin="6,0,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                        <TextBlock Text="诊断与日志" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
+                        <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="导出反馈，以及查看每句话从说完到识别、翻译、开始播放各用了多少毫秒和运行日志。"/>
+                    </StackPanel>
+
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox x:Name="ExportAudioCheck" Style="{StaticResource Toggle}" Margin="0,0,14,0" VerticalAlignment="Center">
+                                    <TextBlock Text="包含录音" Foreground="{StaticResource B.Text}"/>
+                                </CheckBox>
+                                <Button Style="{StaticResource BtnBase}" Padding="12,0" Click="ExportFeedback_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xEDE1;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Text="导出反馈包" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
-                        </Button>
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="诊断与日志" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
-                                <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="下面列出每句话从说完到识别、翻译、开始播放各用了多少毫秒，以及运行日志。"/>
-                            </StackPanel>
-                            <CheckBox x:Name="SaveAudioCheck" Style="{StaticResource Toggle}" Margin="0,16,0,0" Click="SaveAudio_Click">
+                            <StackPanel VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="保存识别音频" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="把每句话的录音和识别结果存到日志文件夹的 utterances 里，用于改进识别。只保存在本机，下次点“开始”生效。"/>
+                                    <TextBlock Text="反馈" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="在控制台的对话记录里，把鼠标移到某句话上可以标记问题或改正术语。&#x0a;导出的反馈包里有标记过的句子、对应日期的运行日志和我的术语，可以附在 GitHub Issue 里。&#x0a;日志里有你和队友说过的话，分享前请确认；API Key 不在里面。"/>
                                 </StackPanel>
-                            </CheckBox>
-                            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,14,0,0" HorizontalAlignment="Left">
-                                <WrapPanel>
-                                    <StackPanel Margin="0,0,40,4">
-                                        <TextBlock Text="单次花费上限" Style="{StaticResource FieldLabel}"/>
-                                        <c:BudgetPicker x:Name="DiagBudget"/>
+                                <TextBlock x:Name="FeedbackCountText" Style="{StaticResource T.Caption}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,16,8,8">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,12,12">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Click="OpenLogs_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE838;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Text="打开日志文件夹" Margin="6,0,0,0"/>
                                     </StackPanel>
-                                    <StackPanel Margin="0,0,40,4">
-                                        <TextBlock Text="点右上角关闭时" Style="{StaticResource FieldLabel}"/>
-                                        <Border Style="{StaticResource SegmentHost}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <RadioButton x:Name="CloseAsk" Style="{StaticResource Segment}" GroupName="CloseAct" Content="每次询问" Click="CloseAction_Click"/>
-                                                <RadioButton x:Name="CloseTray" Style="{StaticResource Segment}" GroupName="CloseAct" Content="最小化到托盘" Click="CloseAction_Click"/>
-                                                <RadioButton x:Name="CloseExit" Style="{StaticResource Segment}" GroupName="CloseAct" Content="彻底退出" Click="CloseAction_Click"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </StackPanel>
-                                    <StackPanel Margin="0,12,40,4">
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                            <TextBlock Text="日志和录音最多占用" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="日志文件夹（运行日志、每句的延迟记录、识别录音）超过这个大小时，从最旧的文件开始删。&#x0a;启动时和每次停止翻译后自动检查。你标记过问题的句子单独保存，不会被删。"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource SegmentHost}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <RadioButton x:Name="Logs200" Style="{StaticResource Segment}" GroupName="LogsMax" Content="200 MB" Tag="200" Click="LogsMax_Click"/>
-                                                    <RadioButton x:Name="Logs500" Style="{StaticResource Segment}" GroupName="LogsMax" Content="500 MB" Tag="500" Click="LogsMax_Click"/>
-                                                    <RadioButton x:Name="Logs1000" Style="{StaticResource Segment}" GroupName="LogsMax" Content="1 GB" Tag="1000" Click="LogsMax_Click"/>
-                                                    <RadioButton x:Name="Logs2000" Style="{StaticResource Segment}" GroupName="LogsMax" Content="2 GB" Tag="2000" Click="LogsMax_Click"/>
-                                                    <RadioButton x:Name="Logs0" Style="{StaticResource Segment}" GroupName="LogsMax" Content="不限" Tag="0" Click="LogsMax_Click"/>
-                                                </StackPanel>
-                                            </Border>
-                                            <Button Style="{StaticResource BtnGhost}" Padding="8,4" Margin="8,0,0,0" Content="立即清理" Click="CleanLogs_Click" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="LogsSizeText" Style="{StaticResource T.Caption}" Margin="2,6,0,0"/>
-                                    </StackPanel>
-                                    <StackPanel Margin="0,12,40,4">
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                            <TextBlock Text="反馈" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="在控制台的对话记录里，把鼠标移到某句话上可以标记问题或改正术语。&#x0a;导出的反馈包里有标记过的句子、对应日期的运行日志和我的术语，可以附在 GitHub Issue 里。&#x0a;日志里有你和队友说过的话，分享前请确认；API Key 不在里面。"/>
-                                        </StackPanel>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button Style="{StaticResource BtnBase}" Content="导出反馈包…" Click="ExportFeedback_Click" VerticalAlignment="Center"/>
-                                            <CheckBox x:Name="ExportAudioCheck" Style="{StaticResource Toggle}" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock Text="包含录音" Foreground="{StaticResource B.Text}"/>
-                                            </CheckBox>
-                                        </StackPanel>
-                                        <TextBlock x:Name="FeedbackCountText" Style="{StaticResource T.Caption}" Margin="2,6,0,0"/>
-                                    </StackPanel>
-                                    <StackPanel Margin="0,12,0,4">
-                                        <TextBlock Text="关于与更新" Style="{StaticResource FieldLabel}"/>
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock x:Name="VersionText" Foreground="{StaticResource B.Text}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                                            <CheckBox x:Name="AutoUpdateCheck" Style="{StaticResource Toggle}" Click="AutoUpdate_Click" VerticalAlignment="Center">
-                                                <TextBlock Text="自动检查更新" Foreground="{StaticResource B.Text}"/>
-                                            </CheckBox>
-                                            <Button x:Name="CheckUpdateBtn" Style="{StaticResource BtnGhost}" Padding="8,4" Margin="10,0,0,0" Content="检查更新" Click="CheckUpdate_Click" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <TextBlock x:Name="UpdateCheckText" Style="{StaticResource T.Caption}" Margin="2,6,0,0"/>
-                                    </StackPanel>
-                                </WrapPanel>
-                            </Border>
-                        </StackPanel>
-                    </DockPanel>
-                    <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,12,6,8">
-                        <Grid>
-                        <TextBlock x:Name="LogEmpty" Text="暂无日志" Style="{StaticResource T.Caption}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="LogList">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding}" FontFamily="{StaticResource F.Mono}" FontSize="12" Foreground="{StaticResource B.Text2}"
-                                                   TextWrapping="Wrap" Margin="0,2"/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                        </Grid>
+                                </Button>
+                                <TextBlock Text="运行日志" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <Grid>
+                                <TextBlock x:Name="LogEmpty" Text="暂无日志" Style="{StaticResource T.Caption}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="LogList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" FontFamily="{StaticResource F.Mono}" FontSize="12" Foreground="{StaticResource B.Text2}"
+                                                           TextWrapping="Wrap" Margin="0,2"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </DockPanel>
                     </Border>
                 </Grid>
             </Grid>

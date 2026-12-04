@@ -121,7 +121,7 @@ public partial class MainWindow : Window
         var args = Environment.GetCommandLineArgs();
         var pi = Array.IndexOf(args, "--page");
         if (pi >= 0 && pi + 1 < args.Length)
-            (args[pi + 1] switch { "setup" => NavSetup, "voice" => NavVoice, "terms" => NavTerms, "overlay" => NavOverlay, "diag" => NavDiag, _ => NavHome }).IsChecked = true;
+            (args[pi + 1] switch { "setup" => NavSetup, "voice" => NavVoice, "terms" => NavTerms, "overlay" => NavOverlay, "settings" => NavSettings, "diag" => NavDiag, _ => NavHome }).IsChecked = true;
         if (args.Contains("--demo")) FillDemo();
         if (args.Contains("--autostart")) StartEngine();
         var si = Array.IndexOf(args, "--shot");
@@ -132,7 +132,11 @@ public partial class MainWindow : Window
     private async Task ShootAllAsync(string dir)
     {
         Directory.CreateDirectory(dir);
-        var pages = new (RadioButton Nav, string Name)[] { (NavHome, "home"), (NavSetup, "setup"), (NavVoice, "voice"), (NavTerms, "terms"), (NavOverlay, "overlay"), (NavDiag, "diag") };
+        // --size 1600x900：按指定窗口大小截图（检查宽窄两种布局）
+        var argv = Environment.GetCommandLineArgs();
+        var szi = Array.IndexOf(argv, "--size");
+        if (szi >= 0 && szi + 1 < argv.Length && argv[szi + 1].Split('x') is [var sw, var sh]) { Width = double.Parse(sw); Height = double.Parse(sh); await Task.Delay(400); }
+        var pages = new (RadioButton Nav, string Name)[] { (NavHome, "home"), (NavSetup, "setup"), (NavVoice, "voice"), (NavTerms, "terms"), (NavOverlay, "overlay"), (NavSettings, "settings"), (NavDiag, "diag") };
         foreach (var (nav, name) in pages)
         {
             nav.IsChecked = true;
@@ -216,6 +220,7 @@ public partial class MainWindow : Window
             : sender == NavVoice ? (PageVoice, "声音")
             : sender == NavTerms ? (PageTerms, "术语")
             : sender == NavOverlay ? (PageOverlay, "浮窗与快捷键")
+            : sender == NavSettings ? (PageSettings, "设置")
             : sender == NavDiag ? (PageDiag, "诊断与日志")
             : (PageHome, "控制台");
         foreach (FrameworkElement p in PageHost.Children) p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;

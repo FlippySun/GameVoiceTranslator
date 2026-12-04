@@ -150,6 +150,7 @@
 
     <!-- ============ 按钮 ============ -->
     <Style x:Key="BtnBase" TargetType="Button">
+        <Setter Property="MinHeight" Value="36"/>
         <Setter Property="Foreground" Value="{StaticResource B.Text}"/>
         <Setter Property="Background" Value="{StaticResource B.Surface3}"/>
         <Setter Property="BorderBrush" Value="{StaticResource B.BorderStrong}"/>
@@ -191,6 +192,7 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style x:Key="BtnGhost" TargetType="Button" BasedOn="{StaticResource BtnBase}">
+        <Setter Property="MinHeight" Value="0"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Foreground" Value="{StaticResource B.Text2}"/>
@@ -249,7 +251,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" CornerRadius="8" Background="Transparent" Padding="12,6" Margin="2">
+                    <Border x:Name="Bd" CornerRadius="8" Background="Transparent" Padding="12,0" Margin="1">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -266,6 +268,7 @@
         </Setter>
     </Style>
     <Style x:Key="SegmentHost" TargetType="Border">
+        <Setter Property="Height" Value="36"/>
         <Setter Property="Background" Value="{StaticResource B.Surface2}"/>
         <Setter Property="BorderBrush" Value="{StaticResource B.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -290,9 +293,12 @@
                                 <Ellipse.RenderTransform><TranslateTransform x:Name="KnobX"/></Ellipse.RenderTransform>
                             </Ellipse>
                         </Grid>
-                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        <ContentPresenter x:Name="Content" Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}">
+                            <Setter TargetName="Content" Property="Margin" Value="0"/>
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
@@ -334,6 +340,7 @@
     </Style>
     <Style TargetType="TextBox">
         <Setter Property="Foreground" Value="{StaticResource B.Text}"/>
+        <Setter Property="Height" Value="36"/>
         <Setter Property="CaretBrush" Value="{StaticResource B.Me}"/>
         <Setter Property="SelectionBrush" Value="{StaticResource B.Me}"/>
         <Setter Property="FontSize" Value="13"/>
@@ -341,7 +348,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="Bd" Background="{StaticResource B.Surface2}" BorderBrush="{StaticResource B.BorderStrong}"
-                            BorderThickness="1" CornerRadius="10" Padding="10,7">
+                            BorderThickness="1" CornerRadius="10" Padding="10,0">
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -355,13 +362,14 @@
     </Style>
     <Style TargetType="PasswordBox">
         <Setter Property="Foreground" Value="{StaticResource B.Text}"/>
+        <Setter Property="Height" Value="36"/>
         <Setter Property="CaretBrush" Value="{StaticResource B.Me}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="Bd" Background="{StaticResource B.Surface2}" BorderBrush="{StaticResource B.BorderStrong}"
-                            BorderThickness="1" CornerRadius="10" Padding="10,7">
+                            BorderThickness="1" CornerRadius="10" Padding="10,0">
                         <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>

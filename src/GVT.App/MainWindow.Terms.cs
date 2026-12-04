@@ -76,7 +76,7 @@ public partial class MainWindow
     private void PackCombo_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || PackCombo.SelectedItem is not TermPack p) return;
-        PackDesc.Text = p.Description;
+        PackTip.ToolTip = p.Description;
         if (p.Id == _terms.Current.PackId) return;
         _cfg.Terms.ActivePack = p.Id;
         _cfg.Save();
@@ -99,7 +99,7 @@ public partial class MainWindow
     private void UpdatePackLabel()
     {
         HeroPackText.Text = "术语：" + _terms.Current.PackName;
-        if (PackCombo.SelectedItem is TermPack p) PackDesc.Text = p.Description;
+        if (PackCombo.SelectedItem is TermPack p) PackTip.ToolTip = p.Description;
     }
 
     private void HeroPack_Click(object sender, RoutedEventArgs e) => NavTerms.IsChecked = true;
