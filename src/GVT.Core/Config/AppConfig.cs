@@ -18,10 +18,11 @@ public sealed class AppConfig
     public OverlayConfig Overlay { get; set; } = new();
     public DebugConfig Debug { get; set; } = new();
     public GeneralConfig General { get; set; } = new();
+    public TermsConfig Terms { get; set; } = new();
     /// <summary>音色设计 / 声音复刻得到的自定义音色。</summary>
     public List<CustomVoiceConfig> CustomVoices { get; set; } = new();
 
-    /// <summary>词库文件路径；相对路径相对于配置目录。</summary>
+    /// <summary>1.0.2 及以前的单文件词库（只在迁移到术语包时读取）；相对路径相对于配置目录。</summary>
     public string GlossaryFile { get; set; } = "glossary.json";
 
     public static readonly JsonSerializerOptions JsonOptions = new()
@@ -289,4 +290,12 @@ public sealed class GeneralConfig
     public CloseAction CloseAction { get; set; } = CloseAction.Ask;
     /// <summary>第一次最小化到托盘时弹一次系统通知，告诉用户程序还在后台。</summary>
     public bool TrayHintShown { get; set; }
+}
+
+public sealed class TermsConfig
+{
+    /// <summary>当前游戏术语包 id。</summary>
+    public string ActivePack { get; set; } = TermStore.DefaultPackId;
+    /// <summary>队友情况（英文，可空），写进识别和翻译的场景说明，如“Teammates are often Australian.”。</summary>
+    public string TeammateNote { get; set; } = "";
 }

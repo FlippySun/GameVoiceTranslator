@@ -46,8 +46,7 @@ public class TextTests
     [Fact]
     public void DefaultGlossaryFile_IsValid()
     {
-        var path = Path.Combine(AudioTests.FindRepoRoot(), "src", "GVT.App", "glossary.default.json");
-        var g = Glossary.Load(path);
+        var g = TestTerms.Cod();
         Assert.True(g.Entries.Count > 20);
         Assert.All(g.Entries, e => { Assert.False(string.IsNullOrWhiteSpace(e.Zh)); Assert.False(string.IsNullOrWhiteSpace(e.En)); });
         Assert.True(g.AsrContextFor(Direction.ZhToEn).Length <= 400);
@@ -162,7 +161,7 @@ public class Round3Tests
     [Fact]
     public void DefaultGlossary_HasNoSingleCharPush()
     {
-        var g = Glossary.Load(Path.Combine(AudioTests.FindRepoRoot(), "src", "GVT.App", "glossary.default.json"));
+        var g = TestTerms.Cod();
         Assert.Empty(GVT.Core.Aliyun.QwenTranslator.RelevantTerms(g, Direction.ZhToEn, "我推荐你带烟雾弹"));
         Assert.Contains(("扩肩", "claymore"), GVT.Core.Aliyun.QwenTranslator.RelevantTerms(g, Direction.ZhToEn, "顺便多放点扩肩肌肋"));
         Assert.DoesNotContain("撤离", g.HotwordsFor(Direction.ZhToEn).Keys);

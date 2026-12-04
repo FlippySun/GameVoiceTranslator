@@ -1,0 +1,29 @@
+{
+  "Id": "cod",
+  "Name": "使命召唤（DMZ / 多人）",
+  "Version": "2026.12.04",
+  "Extends": "fps",
+  "Description": "《使命召唤：现代战争4》DMZ 和多人模式：撤离、护甲、DMZ 物品与地点、武器名等。",
+  "GameZh": "《使命召唤》DMZ 模式",
+  "GameEn": "Call of Duty: Modern Warfare 4 (DMZ mode)",
+  "Entries": [
+    { "Zh": "撤离", "En": "exfil", "EnAliases": [ "extract", "extraction" ], "Category": "动作", "Note": "DMZ 核心动作。不设为热词：曾被识别服务原样吐出" },
+    { "Zh": "撤离点", "En": "exfil point", "ZhAliases": [ "撤离区" ], "EnAliases": [ "exfil zone", "extraction point" ], "Category": "地点" },
+    { "Zh": "撤离直升机", "En": "exfil chopper", "EnAliases": [ "exfil helo" ], "Category": "载具" },
+    { "Zh": "自救针", "En": "self-revive", "ZhAliases": [ "自救" ], "EnAliases": [ "self rez", "self res" ], "Misheard": [ "自活" ], "Hotword": true, "Category": "装备" },
+    { "Zh": "护甲板", "En": "armor plates", "ZhAliases": [ "甲板", "插甲" ], "EnAliases": [ "plates", "plating up" ], "Hotword": true, "Category": "装备" },
+    { "Zh": "突击装甲", "En": "assault armor", "Hotword": true, "Category": "装备" },
+    { "Zh": "阔剑地雷", "En": "claymore", "ZhAliases": [ "阔剑" ], "EnAliases": [ "claymores" ], "Misheard": [ "扩建地雷", "扩建", "扩剑", "扩肩", "扩镜", "括剑" ], "Hotword": true, "Category": "装备", "Note": "识别常听成“扩建地雷/扩肩/扩镜”" },
+    { "Zh": "金库", "En": "vault", "EnAliases": [ "vaults" ], "Hotword": true, "Category": "地点" },
+    { "Zh": "空白卡", "En": "blank card", "ZhAliases": [ "空白的卡" ], "EnAliases": [ "blank keycard" ], "Hotword": true, "Category": "物品" },
+    { "Zh": "蓝图", "En": "blueprint", "EnAliases": [ "blueprints" ], "Hotword": true, "Category": "物品" },
+    { "Zh": "大背包", "En": "large backpack", "EnAliases": [ "big backpack", "large bag" ], "Category": "装备" },
+    { "Zh": "友好", "En": "friendly", "ZhAliases": [ "不打你" ], "EnAliases": [ "friendlies", "peaceful" ], "Category": "报点" },
+    { "Zh": "心跳仪", "En": "heartbeat sensor", "ZhAliases": [ "心跳" ], "EnAliases": [ "heartbeat" ], "Hotword": true, "Category": "装备" },
+    { "Zh": "AI 敌人", "En": "AI", "ZhAliases": [ "人机", "电脑兵" ], "EnAliases": [ "bots", "AI combatants" ], "Category": "敌人" },
+    { "Zh": "真人", "En": "player", "ZhAliases": [ "玩家", "活人" ], "EnAliases": [ "real player", "operator" ], "Category": "敌人" },
+    { "Zh": "保险箱", "En": "safe", "ZhAliases": [ "保险柜" ], "EnAliases": [ "safes" ], "Hotword": true, "Category": "物品" },
+    { "Zh": "任务", "En": "contract", "ZhAliases": [ "合约" ], "EnAliases": [ "mission" ], "Category": "任务" },
+    { "Zh": "买站", "En": "buy station", "ZhAliases": [ "商店", "买东西的地方" ], "EnAliases": [ "shop" ], "Hotword": true, "Category": "地点" }
+  ]
+}

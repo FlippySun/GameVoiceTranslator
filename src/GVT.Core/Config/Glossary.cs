@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GVT.Core.Config;
 
@@ -9,26 +10,91 @@ public sealed class GlossaryEntry
     public string En { get; set; } = "";
     /// <summary>中文别名（俗称、简称），都翻成同一个英文。</summary>
     public List<string> ZhAliases { get; set; } = new();
-    /// <summary>英文别名（队友可能说的其他说法），都翻成同一个中文。</summary>
+    /// <summary>英文别名（队友可能说的其他说法，也可以是识别常见的错写法，如 Patriot XML），都翻成同一个中文。</summary>
     public List<string> EnAliases { get; set; } = new();
     /// <summary>识别服务常把它听成的错写法（如 阔剑 → 扩建）。只在翻译时用来纠正，不会交给识别服务。</summary>
     public List<string> Misheard { get; set; } = new();
     /// <summary>作为识别热词（只放游戏专有词：普通词当热词会把发音相近的词误改过来）。</summary>
     public bool Hotword { get; set; }
+    /// <summary>分类：报点 / 动作 / 武器 / 配件 / 装备 / 物品 / 任务 / 地点 / 敌人 / 载具 / 其他（术语页分组用）。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? Category { get; set; }
+    /// <summary>英译中时保留英文原名（枪名、型号之类没有通行中文叫法的专名），不硬翻成“枢机主教”。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepOriginal { get; set; }
+    /// <summary>只用于“我的术语”：只在这个术语包里生效；空 = 所有包都生效。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public string? Pack { get; set; }
+    /// <summary>只用于“我的术语”：屏蔽内置包里的同一个词。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Disabled { get; set; }
     public string Note { get; set; } = "";
+
+    /// <summary>英译中时这个词应该翻成什么：保留原名的就是英文本身。</summary>
+    [JsonIgnore]
+    public string ZhTarget => KeepOriginal || string.IsNullOrWhiteSpace(Zh) ? En : Zh;
+
+    public GlossaryEntry Clone() => new()
+    {
+        Zh = Zh, En = En, ZhAliases = ZhAliases.ToList(), EnAliases = EnAliases.ToList(), Misheard = Misheard.ToList(),
+        Hotword = Hotword, Category = Category, KeepOriginal = KeepOriginal, Pack = Pack, Disabled = Disabled, Note = Note,
+    };
+
+    /// <summary>是不是同一个词：英文（不分大小写）或中文相同。</summary>
+    public bool SameTerm(GlossaryEntry o)
+        => (!string.IsNullOrWhiteSpace(En) && string.Equals(En.Trim(), o.En.Trim(), StringComparison.OrdinalIgnoreCase))
+        || (!string.IsNullOrWhiteSpace(Zh) && !KeepOriginal && !o.KeepOriginal && Zh.Trim() == o.Zh.Trim());
 }
 
+/// <summary>
+/// 当前生效的术语：基础包 → 游戏包 → 我的术语 合并后的结果，以及这个游戏的场景说明。
+/// 词条可以在运行中整体替换（ReplaceWith），翻译器每句都读最新的。
+/// </summary>
 public sealed class Glossary
 {
-    public List<GlossaryEntry> Entries { get; set; } = new();
+    private List<GlossaryEntry> _entries = new();
 
+    public List<GlossaryEntry> Entries { get => Volatile.Read(ref _entries); set => Volatile.Write(ref _entries, value); }
+
+    /// <summary>当前术语包 id / 名称。</summary>
+    public string PackId { get; set; } = "";
+    public string PackName { get; set; } = "";
+    /// <summary>识别场景说明里的游戏名（中文 / 英文），如“《使命召唤》DMZ 模式”“Call of Duty: Modern Warfare 4 (DMZ mode)”。</summary>
+    public string GameZh { get; set; } = "多人射击游戏";
+    public string GameEn { get; set; } = "a multiplayer shooter game";
+    /// <summary>队友情况（英文，可空），如“Teammates are often Australian.”，写进识别和翻译的场景说明。</summary>
+    public string TeammateNote { get; set; } = "";
+
+    /// <summary>旧版单文件词库（1.0.2 及以前的 glossary.json）。</summary>
     public static Glossary Load(string path)
     {
         if (!File.Exists(path)) return new Glossary();
         return JsonSerializer.Deserialize<Glossary>(File.ReadAllText(path), AppConfig.JsonOptions) ?? new Glossary();
     }
 
-    public void Save(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this, AppConfig.JsonOptions));
+    /// <summary>换成另一份合并结果（词条、场景说明），已经拿着这个对象的翻译器下一句就用新的。</summary>
+    public void ReplaceWith(Glossary other)
+    {
+        PackId = other.PackId;
+        PackName = other.PackName;
+        GameZh = other.GameZh;
+        GameEn = other.GameEn;
+        TeammateNote = other.TeammateNote;
+        Entries = other.Entries.ToList();
+    }
+
+    private static bool HasCjk(string s) => s.Any(GVT.Core.Pipeline.TextUtil.IsCjk);
+
+    /// <summary>需要保留英文原名的词（小写，含别名），中文译文里出现它们不算“夹带英文”。</summary>
+    public IReadOnlySet<string> KeepOriginalWords()
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in Entries.Where(e => e.KeepOriginal))
+            foreach (var form in new[] { e.En }.Concat(e.EnAliases))
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(form, "[A-Za-z][A-Za-z']*"))
+                    set.Add(m.Value);
+        return set;
+    }
 
     /// <summary>qwen-mt 的 terms 列表（source→target）。</summary>
     public List<(string Source, string Target)> TermsFor(Direction direction)
@@ -36,16 +102,18 @@ public sealed class Glossary
         var list = new List<(string, string)>();
         foreach (var e in Entries)
         {
-            if (string.IsNullOrWhiteSpace(e.Zh) || string.IsNullOrWhiteSpace(e.En)) continue;
+            if (string.IsNullOrWhiteSpace(e.En) || (string.IsNullOrWhiteSpace(e.Zh) && !e.KeepOriginal)) continue;
             if (direction == Direction.ZhToEn)
             {
+                if (string.IsNullOrWhiteSpace(e.Zh)) continue;
                 list.Add((e.Zh, e.En));
-                list.AddRange(e.ZhAliases.Concat(e.Misheard).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => (a, e.En)));
+                list.AddRange(e.ZhAliases.Concat(e.Misheard.Where(HasCjk)).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => (a, e.En)));
             }
             else
             {
-                list.Add((e.En, e.Zh));
-                list.AddRange(e.EnAliases.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => (a, e.Zh)));
+                list.Add((e.En, e.ZhTarget));
+                // 英文的错写法（Patriot XML → Patriot XMR）也映射到正确译法
+                list.AddRange(e.EnAliases.Concat(e.Misheard.Where(m => !HasCjk(m))).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => (a, e.ZhTarget)));
             }
         }
         return list;
@@ -58,7 +126,8 @@ public sealed class Glossary
         foreach (var e in Entries.Where(e => e.Hotword))
         {
             var words = direction == Direction.ZhToEn ? new[] { e.Zh }.Concat(e.ZhAliases) : new[] { e.En }.Concat(e.EnAliases);
-            foreach (var w in words.Select(w => w.Trim()).Where(w => w.Length >= 2)) d[w] = weight;
+            // 中文热词只要含汉字的写法（保留英文原名的词条，Zh 可能就是英文）
+            foreach (var w in words.Select(w => w.Trim()).Where(w => w.Length >= 2 && (direction == Direction.EnToZh || HasCjk(w)))) d[w] = weight;
         }
         return d;
     }
@@ -114,8 +183,8 @@ public sealed class Glossary
     public string AsrScenePromptFor(Direction direction, int maxChars = 380)
     {
         var head = direction == Direction.ZhToEn
-            ? "这是《使命召唤》DMZ 模式的组队语音，玩家用中文口语交流战术、报点和物资，句子通常很短。常用词有："
-            : "Team voice chat in Call of Duty DMZ. Teammates (often Australian) speak casual, short English about tactics, callouts and loot. Common words: ";
+            ? $"这是{GameZh}的组队语音，玩家用中文口语交流战术、报点和物资，句子通常很短。常用词有："
+            : $"Team voice chat in {GameEn}. {(string.IsNullOrWhiteSpace(TeammateNote) ? "" : TeammateNote.Trim() + " ")}Teammates speak casual, short English about tactics, callouts and loot. Common words: ";
         var words = direction == Direction.ZhToEn
             ? Entries.Where(e => e.Hotword).Select(e => e.Zh).Concat(Entries.Select(e => e.Zh))
             : Entries.Where(e => e.Hotword).Select(e => e.En).Concat(Entries.Select(e => e.En));

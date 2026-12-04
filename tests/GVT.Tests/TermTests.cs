@@ -1,0 +1,185 @@
+using System.Text.Json;
+using GVT.Core.Aliyun;
+using GVT.Core.Config;
+
+namespace GVT.Tests;
+
+public class TermTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "gvt-terms-" + Guid.NewGuid().ToString("N"));
+
+    public TermTests() => Directory.CreateDirectory(_dir);
+    public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
+
+    [Fact]
+    public void BuiltInPacks_AreValid()
+    {
+        var packs = TermStore.LoadBuiltInPacks();
+        Assert.Contains(packs, p => p.Id == "fps");
+        Assert.Contains(packs, p => p.Id == "cod" && p.Extends == "fps");
+        foreach (var p in packs)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(p.Name));
+            Assert.False(string.IsNullOrWhiteSpace(p.GameEn));
+            Assert.All(p.Entries, e =>
+            {
+                Assert.False(string.IsNullOrWhiteSpace(e.En));
+                Assert.True(e.KeepOriginal || !string.IsNullOrWhiteSpace(e.Zh), e.En);
+            });
+            // 同一个包里不该有重复的词（会互相覆盖）
+            var dup = p.Entries.Where((e, i) => p.Entries.Take(i).Any(o => o.SameTerm(e))).Select(e => e.En).ToList();
+            Assert.True(dup.Count == 0, $"{p.Id} 重复：{string.Join(", ", dup)}");
+        }
+    }
+
+    [Fact]
+    public void Cod_IncludesFpsBase_AndAllLegacyTerms()
+    {
+        var g = new TermStore(_dir).Build("cod", "");
+        Assert.Equal("cod", g.PackId);
+        Assert.Contains(g.Entries, e => e.En == "exfil");        // COD 自己的
+        Assert.Contains(g.Entries, e => e.En == "cover me");     // 通用基础包的
+        // 1.0.2 默认表里的词全部还在（拆成了两个包）
+        foreach (var old in TermStore.LoadLegacyDefault())
+            Assert.Contains(g.Entries, e => e.SameTerm(old));
+    }
+
+    [Fact]
+    public void UnknownPack_FallsBackToDefault()
+        => Assert.Equal(TermStore.DefaultPackId, new TermStore(_dir).Build("no-such-game", "").PackId);
+
+    [Fact]
+    public void MyTerms_OverrideAddAndDisable()
+    {
+        var s = new TermStore(_dir);
+        s.Activate("cod", "");
+        s.UpsertMy(new GlossaryEntry { Zh = "撤", En = "exfil", Category = "动作" });                  // 改写内置
+        s.UpsertMy(new GlossaryEntry { Zh = "Cardinal", En = "Cardinal", KeepOriginal = true });      // 新增
+        s.UpsertMy(new GlossaryEntry { Zh = "蹲点", En = "camping", Disabled = true, Pack = "cod" }); // 屏蔽
+
+        var g = s.Current;
+        Assert.Equal("撤", g.Entries.Single(e => e.En == "exfil").Zh);
+        Assert.Contains(g.Entries, e => e.En == "Cardinal");
+        Assert.DoesNotContain(g.Entries, e => e.En == "camping");
+
+        // 重新读取（写到了 my-terms.json）
+        var again = new TermStore(_dir).Build("cod", "");
+        Assert.Equal("撤", again.Entries.Single(e => e.En == "exfil").Zh);
+        // 只对 cod 屏蔽：通用包里还在
+        Assert.Contains(new TermStore(_dir).Build("fps", "").Entries, e => e.En == "camping");
+    }
+
+    [Fact]
+    public void PackScopedTerm_OnlyInThatPack()
+    {
+        var s = new TermStore(_dir);
+        s.Activate("cod", "");
+        s.UpsertMy(new GlossaryEntry { Zh = "深层金库", En = "deep vault", Pack = "cod" });
+        Assert.Contains(s.Build("cod", "").Entries, e => e.En == "deep vault");
+        Assert.DoesNotContain(s.Build("fps", "").Entries, e => e.En == "deep vault");
+    }
+
+    [Fact]
+    public void CurrentIsUpdatedInPlace()
+    {
+        var s = new TermStore(_dir);
+        var g = s.Activate("cod", "");
+        var tr = new QwenTranslator(new DashScopeConfig(), "k", g);
+        Assert.DoesNotContain("Cardinal", tr.BuildLlmMessages("I have an incredible cardinal.", Direction.EnToZh, []).System);
+        s.UpsertMy(new GlossaryEntry { Zh = "Cardinal", En = "Cardinal", KeepOriginal = true, Category = "武器" });
+        var sys = tr.BuildLlmMessages("I have an incredible cardinal.", Direction.EnToZh, []).System;
+        Assert.Contains("Cardinal => Cardinal (a name: keep it in English)", sys);
+    }
+
+    [Fact]
+    public void KeepOriginal_AllowsEnglishInChineseTranslation()
+    {
+        var g = new Glossary { Entries = { new GlossaryEntry { Zh = "Patriot XMR", En = "Patriot XMR", KeepOriginal = true, Misheard = { "Patriot XML" } } } };
+        var keep = g.KeepOriginalWords();
+        // 原句是小写 patriot，译文写成 Patriot XMR：不算夹带英文
+        Assert.Null(QwenTranslator.Problem("i swapped to the patriot xmr", "我换成 Patriot XMR 了", Direction.EnToZh, keep));
+        Assert.NotNull(QwenTranslator.Problem("i swapped to the patriot xmr", "我换成 Patriot XMR 了", Direction.EnToZh));
+        // 英文错写法映射到正确的名字
+        Assert.Contains(("Patriot XML", "Patriot XMR"), QwenTranslator.RelevantTerms(g, Direction.EnToZh, "Right, Patriot XML."));
+        // 保留原名的词不进中文热词，英文错写法也不进英文热词
+        g.Entries[0].Hotword = true;
+        Assert.Empty(g.HotwordsFor(Direction.ZhToEn));
+        Assert.DoesNotContain("Patriot XML", g.HotwordsFor(Direction.EnToZh).Keys);
+    }
+
+    [Fact]
+    public void ScenePrompts_UsePackGameAndTeammateNote()
+    {
+        var g = new TermStore(_dir).Build("fps", "Teammates are often Australian.");
+        var en = g.AsrScenePromptFor(Direction.EnToZh);
+        Assert.StartsWith("Team voice chat in a multiplayer shooter game. Teammates are often Australian.", en);
+        Assert.DoesNotContain("Call of Duty", en);
+        Assert.StartsWith("这是多人射击游戏的组队语音", g.AsrScenePromptFor(Direction.ZhToEn));
+
+        var tr = new QwenTranslator(new DashScopeConfig(), "k", new TermStore(_dir).Build("cod", ""));
+        Assert.Contains("Call of Duty", tr.BuildLlmMessages("hi", Direction.EnToZh, []).System);
+        Assert.Contains("Call of Duty", tr.LanguageJudgePrompt);
+        Assert.DoesNotContain("Australian", tr.LanguageJudgePrompt);
+    }
+
+    [Fact]
+    public void Migrate_UnchangedLegacy_MovesNothing()
+    {
+        var legacy = Path.Combine(_dir, "glossary.json");
+        File.WriteAllText(legacy, JsonSerializer.Serialize(new Glossary { Entries = TermStore.LoadLegacyDefault() }, AppConfig.JsonOptions));
+        var s = new TermStore(_dir);
+        Assert.Equal(0, s.MigrateLegacy(legacy));
+        Assert.Empty(s.My.Entries);
+        Assert.False(File.Exists(legacy));
+        Assert.True(File.Exists(legacy + ".bak"));
+    }
+
+    [Fact]
+    public void Migrate_OnlyUserChanges()
+    {
+        var entries = TermStore.LoadLegacyDefault();
+        entries.Single(e => e.En == "vault").EnAliases.Add("deep vault");          // 改了一条
+        entries.RemoveAll(e => e.En == "camping");                                 // 删了一条
+        entries.Add(new GlossaryEntry { Zh = "重装兵", En = "juggernaut" });       // 新增一条
+        var legacy = Path.Combine(_dir, "glossary.json");
+        File.WriteAllText(legacy, JsonSerializer.Serialize(new Glossary { Entries = entries }, AppConfig.JsonOptions));
+
+        var s = new TermStore(_dir);
+        Assert.Equal(3, s.MigrateLegacy(legacy));
+        Assert.Contains(s.My.Entries, e => e.En == "vault" && e.EnAliases.Contains("deep vault"));
+        Assert.Contains(s.My.Entries, e => e.En == "camping" && e.Disabled);
+        Assert.Contains(s.My.Entries, e => e.En == "juggernaut");
+        var g = s.Build("cod", "");
+        Assert.DoesNotContain(g.Entries, e => e.En == "camping");
+        Assert.Contains(g.Entries, e => e.En == "juggernaut");
+    }
+
+    [Fact]
+    public void Migrate_NoLegacyFile_ReturnsMinusOne()
+        => Assert.Equal(-1, new TermStore(_dir).MigrateLegacy(Path.Combine(_dir, "glossary.json")));
+
+    [Fact]
+    public void Import_RenamesWhenIdCollidesWithBuiltIn()
+    {
+        var file = Path.Combine(_dir, "mine.json");
+        File.WriteAllText(file, JsonSerializer.Serialize(new TermPack { Id = "cod", Name = "我的 COD", GameEn = "COD", Entries = { new GlossaryEntry { Zh = "测试", En = "test" } } }, AppConfig.JsonOptions));
+        var s = new TermStore(_dir);
+        var p = s.Import(file);
+        Assert.Equal("cod-custom", p.Id);
+        Assert.Equal("cod", new TermStore(_dir).Find("cod")!.Id);
+        Assert.NotNull(new TermStore(_dir).Find("cod-custom"));
+    }
+
+    [Fact]
+    public void ExportMerged_CanBeImportedBack()
+    {
+        var s = new TermStore(_dir);
+        s.Activate("cod", "");
+        s.UpsertMy(new GlossaryEntry { Zh = "重装兵", En = "juggernaut" });
+        var file = Path.Combine(_dir, "export.json");
+        s.ExportMerged(file);
+        var p = new TermStore(Path.Combine(_dir, "other")).Import(file);
+        Assert.Contains(p.Entries, e => e.En == "juggernaut");
+        Assert.Contains(p.Entries, e => e.En == "cover me");
+    }
+}

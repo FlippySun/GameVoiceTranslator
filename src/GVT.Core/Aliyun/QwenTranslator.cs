@@ -19,8 +19,9 @@ public sealed class QwenTranslator : ITranslator
         PooledConnectionIdleTimeout = TimeSpan.FromMinutes(10),
     });
 
-    public const string Domain =
-        "Real-time voice chat between teammates in the multiplayer FPS game Call of Duty: Modern Warfare 4 (DMZ mode). " +
+    /// <summary>qwen-mt 的领域说明（游戏名取自当前术语包）。</summary>
+    internal string Domain =>
+        $"Real-time voice chat between teammates in {_glossary.GameEn}. " +
         "Translate into short, natural, spoken gamer callouts. Preserve negations, directions (left/right/front/behind), floors, " +
         "numbers, who did what, tense and conditions exactly. If the speaker corrects themselves, keep only the corrected meaning.";
 
@@ -57,7 +58,7 @@ public sealed class QwenTranslator : ITranslator
             if (_cfg.Translator == TranslatorKind.Mt)
             {
                 var (content, i, o) = await CompleteAsync(BuildMtBody(text, direction), timeout.Token).ConfigureAwait(false);
-                return Finish(text, Clean(content), TranslationConfidence.High, direction, i, o);
+                return Finish(text, Clean(content), TranslationConfidence.High, direction, i, o, _glossary.KeepOriginalWords());
             }
 
             var (system, user) = BuildLlmMessages(text, direction, recentContext);
@@ -65,7 +66,8 @@ public sealed class QwenTranslator : ITranslator
             var (c1, in1, out1) = await CompleteAsync(LlmBody(messages), timeout.Token).ConfigureAwait(false);
             var (t1, conf1) = ParseJson(c1);
             t1 = Clean(t1);
-            var problem = conf1 is TranslationConfidence.Garbled ? null : Problem(text, t1, direction) ?? InventedProblem(text, t1, direction);
+            var keep = _glossary.KeepOriginalWords();
+            var problem = conf1 is TranslationConfidence.Garbled ? null : Problem(text, t1, direction, keep) ?? InventedProblem(text, t1, direction);
             if (problem == null) return new TranslationResult(t1, in1, out1, conf1);
 
             // 译文混进了另一种语言、只剩一串数字、或者凭空多出原句没有的游戏词：指出问题让模型重翻一次
@@ -74,7 +76,7 @@ public sealed class QwenTranslator : ITranslator
             messages.Add(new { role = "user", content = "Your translation is invalid: " + problem + " Return the JSON again." });
             var (c2, in2, out2) = await CompleteAsync(LlmBody(messages), timeout.Token).ConfigureAwait(false);
             var (t2, conf2) = ParseJson(c2);
-            var result = Finish(text, Clean(t2), conf2, direction, in1 + in2, out1 + out2);
+            var result = Finish(text, Clean(t2), conf2, direction, in1 + in2, out1 + out2, keep);
             // 重翻后还是多出了原句没有的词：照常播报，但标成“可能是……”
             if (result.Confidence == TranslationConfidence.High && InventedProblem(text, result.Text, direction) != null)
                 result = result with { Confidence = TranslationConfidence.Low };
@@ -87,9 +89,10 @@ public sealed class QwenTranslator : ITranslator
         }
     }
 
-    public const string LanguageJudgePrompt =
-        "You check speech recognition for team voice chat in Call of Duty DMZ. Teammates are usually English speakers (often Australian, " +
-        "over a compressed game voice channel); occasionally someone speaks Chinese. The same short audio clip was transcribed twice: " +
+    internal string LanguageJudgePrompt =>
+        $"You check speech recognition for team voice chat in {_glossary.GameEn}. Teammates are usually English speakers " +
+        $"over a compressed game voice channel{(string.IsNullOrWhiteSpace(_glossary.TeammateNote) ? "" : " (" + _glossary.TeammateNote.Trim().TrimEnd('.') + ")")}; " +
+        "occasionally someone speaks Chinese. The same short audio clip was transcribed twice: " +
         "once as Chinese, once as English. When the speaker actually used one language, the transcription in the other language is " +
         "a garbled sound-alike: words that don't fit together, an odd phrase, or meaning that doesn't make sense here. " +
         "Decide which language was really spoken. Reply JSON only: {\"lang\": \"en\"} or {\"lang\": \"zh\"}.";
@@ -109,9 +112,9 @@ public sealed class QwenTranslator : ITranslator
     }
 
     /// <summary>重翻后仍不合格时的兜底：英文里的中文去掉；只剩数字的当没听清；中文里剩几个英文词可以接受。</summary>
-    private static TranslationResult Finish(string source, string t, TranslationConfidence conf, Direction d, int inTok, int outTok)
+    private static TranslationResult Finish(string source, string t, TranslationConfidence conf, Direction d, int inTok, int outTok, IReadOnlySet<string>? keep = null)
     {
-        var problem = conf is TranslationConfidence.Garbled ? null : Problem(source, t, d);
+        var problem = conf is TranslationConfidence.Garbled ? null : Problem(source, t, d, keep);
         if (problem == null) return new TranslationResult(t, inTok, outTok, conf);
         if (d == Direction.ZhToEn && t.Any(TextUtil.IsCjk))
         {
@@ -141,7 +144,7 @@ public sealed class QwenTranslator : ITranslator
     }
 
     /// <summary>检查译文是否合格；合格返回 null，否则返回给模型看的问题说明。</summary>
-    internal static string? Problem(string source, string translation, Direction d)
+    internal static string? Problem(string source, string translation, Direction d, IReadOnlySet<string>? keepWords = null)
     {
         if (string.IsNullOrWhiteSpace(translation)) return null;
         if (IsOnlyNumber(translation))
@@ -158,7 +161,7 @@ public sealed class QwenTranslator : ITranslator
             return translation.Any(TextUtil.IsCjk) ? "it still contains Chinese characters. Output natural English only." : null;
         var leftovers = System.Text.RegularExpressions.Regex.Matches(translation, @"[A-Za-z][A-Za-z']+")
             .Select(m => m.Value)
-            .Where(w => !IsAllowedLatin(w, source))
+            .Where(w => !IsAllowedLatin(w, source) && keepWords?.Contains(w) != true)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         return leftovers.Count > 0 ? $"it still contains English words ({string.Join(", ", leftovers)}). Output Simplified Chinese only." : null;
@@ -264,7 +267,7 @@ public sealed class QwenTranslator : ITranslator
         var (src, tgt) = toEn ? ("Chinese", "English") : ("English", "Simplified Chinese");
         var relevant = RelevantTerms(_glossary, direction, text);
         var sb = new StringBuilder()
-            .AppendLine($"You are a real-time voice interpreter for teammates playing Call of Duty: Modern Warfare 4 (DMZ). Translate the message from {src} into {tgt}.")
+            .AppendLine($"You are a real-time voice interpreter for teammates playing {_glossary.GameEn}. Translate the message from {src} into {tgt}.")
             .AppendLine("The message comes from speech recognition of noisy in-game voice chat, so some words may be misheard.")
             .AppendLine("Rules:")
             .AppendLine("- Translate faithfully. Never answer questions, never comment, never add advice, emotions, idioms or details that are not in the original.")
@@ -295,7 +298,7 @@ public sealed class QwenTranslator : ITranslator
     sb.AppendLine("- Misheard words: fix a word only when the intended word is obvious from the sentence and the game context; otherwise translate what is there literally and lower the confidence.")
           .AppendLine("- Do not add profanity or slurs that are not in the original; tone down extreme insults.");
         if (relevant.Count > 0)
-            sb.AppendLine("Glossary (use only if the word appears): " + string.Join("; ", relevant.Select(t => $"{t.Source} => {t.Target}")));
+            sb.AppendLine("Glossary (use only if the word appears): " + string.Join("; ", relevant.Select(t => $"{t.Source} => {t.Target}{(toEn || t.Target.Any(TextUtil.IsCjk) ? "" : " (a name: keep it in English)")}")));
         if (recentContext.Count > 0)
             sb.AppendLine("Recent messages from the same speaker (context only, do not translate): " + string.Join(" | ", recentContext.TakeLast(4)));
         sb.AppendLine("Return JSON only: {\"t\": \"<translation>\", \"c\": \"high\" | \"low\" | \"garbled\"}")

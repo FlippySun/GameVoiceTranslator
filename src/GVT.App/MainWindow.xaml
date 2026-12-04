@@ -286,6 +286,7 @@
                     <RadioButton x:Name="NavHome" Style="{StaticResource NavItem}" Tag="&#xE80F;" Content="控制台" IsChecked="True" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavSetup" Style="{StaticResource NavItem}" Tag="&#xE772;" Content="设备与接入" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavVoice" Style="{StaticResource NavItem}" Tag="&#xE767;" Content="声音" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavTerms" Style="{StaticResource NavItem}" Tag="&#xE82D;" Content="术语" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavOverlay" Style="{StaticResource NavItem}" Tag="&#xE765;" Content="浮窗与快捷键" Checked="Nav_Checked"/>
                     <TextBlock Text="其他" Style="{StaticResource T.Label}" Margin="10,18,0,6"/>
                     <RadioButton x:Name="NavDiag" Style="{StaticResource NavItem}" Tag="&#xE9D9;" Content="诊断与日志" Checked="Nav_Checked"/>
@@ -331,6 +332,13 @@
                             <Button x:Name="PowerBtn" Style="{StaticResource PowerButton}" Tag="False" Click="Power_Click" ToolTip="开始 / 停止翻译"/>
                             <StackPanel Grid.Column="1" Margin="22,0,16,0" VerticalAlignment="Center">
                                 <TextBlock x:Name="HeroTitle" Text="准备就绪" Style="{StaticResource T.H1}"/>
+                                <Button x:Name="HeroPack" Style="{StaticResource BtnGhost}" HorizontalAlignment="Left" Padding="6,3" Margin="-6,6,0,0"
+                                        Click="HeroPack_Click" ToolTip="当前游戏术语包，点击切换或修改术语">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE82D;" FontFamily="{StaticResource F.Icon}" FontSize="12" Foreground="{StaticResource B.Text3}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="HeroPackText" Text="术语" Margin="6,0,0,0" Foreground="{StaticResource B.Text2}" FontSize="12.5"/>
+                                    </StackPanel>
+                                </Button>
                                 <Border x:Name="WarnBox" Style="{StaticResource Chip}" Background="{StaticResource B.DangerSoft}" HorizontalAlignment="Left"
                                         Margin="0,10,0,0" Padding="10,6" CornerRadius="8" Visibility="Collapsed">
                                     <StackPanel>
@@ -736,6 +744,201 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- ========== 术语 ========== -->
+                <Grid x:Name="PageTerms" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                        <TextBlock Text="术语" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
+                        <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="按游戏切换术语包：游戏里的武器、物品、地点和黑话会按这里的说法翻译，常用的游戏词还会帮助识别。&#x0a;内置术语随软件更新；你改过的词保存在“我的术语”里，升级不会丢，同一个词以你的为准。&#x0a;翻译立即生效；识别热词和场景说明在下次点“开始”时生效。"/>
+                    </StackPanel>
+
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="导入术语包…" Click="ImportPack_Click" ToolTip="导入别人分享的术语包（.json）"/>
+                                        <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="导出…" Click="ExportPack_Click" ToolTip="把当前游戏的术语（含我的术语）导出成术语包文件，可以分享给别人"/>
+                                    </StackPanel>
+                                    <TextBlock Text="游戏" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <ComboBox x:Name="PackCombo" DisplayMemberPath="Name" SelectionChanged="PackCombo_Changed"/>
+                                <TextBlock x:Name="PackDesc" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <TextBlock Text="队友情况（可选）" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="用英文简单描述队友，帮助识别口音，例如 Teammates are often Australian.&#x0a;下次点“开始”时生效。"/>
+                                </StackPanel>
+                                <TextBox x:Name="TeammateNoteBox" LostFocus="TeammateNote_LostFocus"/>
+                                <TextBlock x:Name="TermsRunningHint" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,8,0,0" Foreground="{StaticResource B.Warn}"
+                                           Text="正在翻译：术语的修改对翻译立即生效，识别热词和场景说明在下次点“开始”时生效。" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,16,8,8">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,12,12">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Padding="12,6" Click="AddTerm_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE710;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Text="新增术语" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
+                                <ComboBox x:Name="TermCategory" DockPanel.Dock="Right" Width="120" Margin="0,0,10,0" SelectionChanged="TermFilter_Changed"/>
+                                <CheckBox x:Name="TermMineOnly" DockPanel.Dock="Right" Style="{StaticResource Toggle}" Margin="0,0,14,0" Click="TermFilter_Changed">
+                                    <TextBlock Text="只看我的" Foreground="{StaticResource B.Text}"/>
+                                </CheckBox>
+                                <Grid Margin="0,0,14,0">
+                                    <TextBox x:Name="TermSearch" TextChanged="TermFilter_Changed"/>
+                                    <TextBlock x:Name="TermSearchHint" Text="搜索中文、英文或别名" Style="{StaticResource T.Caption}" Margin="12,0,0,0"
+                                               VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                </Grid>
+                            </DockPanel>
+
+                            <!-- 新增 / 编辑一条我的术语 -->
+                            <Border x:Name="TermEditor" DockPanel.Dock="Top" Style="{StaticResource Inset}" Margin="0,0,12,12" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock x:Name="TermEditorTitle" Text="新增术语" Foreground="{StaticResource B.Text}" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="14"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="14"/>
+                                            <ColumnDefinition Width="140"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition/>
+                                            <RowDefinition Height="10"/>
+                                            <RowDefinition/>
+                                        </Grid.RowDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="中文说法" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="EdZh"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="英文说法" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="EdEn"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="分类" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="EdCategory"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <TextBlock Text="其他中文说法" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="俗称、简称，用逗号分开。都会翻成上面的英文。"/>
+                                            </StackPanel>
+                                            <TextBox x:Name="EdZhAliases"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="2">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <TextBlock Text="其他英文说法" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="队友可能说的其他叫法，用逗号分开。都会翻成上面的中文。"/>
+                                            </StackPanel>
+                                            <TextBox x:Name="EdEnAliases"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="2" Grid.Column="4">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                                <TextBlock Text="常被听成" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="识别经常把这个词听成的错误写法（中文或英文，用逗号分开），例如“扩建”“Patriot XML”。只用来纠正翻译，不会让识别往错的方向偏。"/>
+                                            </StackPanel>
+                                            <TextBox x:Name="EdMisheard"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <CheckBox x:Name="EdKeep" Style="{StaticResource Toggle}" Margin="0,0,22,6">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="中文里保留英文原名" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
+                                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="适合枪名、型号这类没有通行中文叫法的专名：队友说 Cardinal，中文播报里也说 Cardinal，而不是“枢机主教”。"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="EdHotword" Style="{StaticResource Toggle}" Margin="0,0,22,6">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="用来帮助识别" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
+                                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="作为识别热词：发音相近时偏向这个写法。只给游戏专有词打开，普通词打开反而会把别的词改错。下次点“开始”时生效。"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="EdThisPack" Style="{StaticResource Toggle}" Margin="0,0,22,6">
+                                            <TextBlock x:Name="EdThisPackText" Text="只在当前游戏生效" Foreground="{StaticResource B.Text}"/>
+                                        </CheckBox>
+                                    </WrapPanel>
+                                    <DockPanel Margin="0,8,0,0">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button Style="{StaticResource BtnGhost}" Content="取消" Click="CancelTerm_Click"/>
+                                            <Button Style="{StaticResource BtnPrimary}" Content="保存" Margin="8,0,0,0" Click="SaveTerm_Click"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="TermEditorError" Foreground="{StaticResource B.Danger}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="TermCount" DockPanel.Dock="Bottom" Style="{StaticResource T.Caption}" Margin="2,6,0,4"/>
+                            <ListBox x:Name="TermList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Bd" BorderBrush="{StaticResource B.Border}" BorderThickness="0,0,0,1" Padding="4,9" Margin="0,0,12,0" Background="Transparent">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource B.Hover}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2*"/>
+                                                <ColumnDefinition Width="3*"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding Zh}" Foreground="{StaticResource B.Text}" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding ZhExtra}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ZhExtra}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                <TextBlock Text="{Binding En}" Foreground="{StaticResource B.Text}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding EnExtra}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EnExtra}"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding Category}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Style="{StaticResource Chip}" Padding="8,1" Margin="0,0,8,0" Background="{Binding SourceBrush}">
+                                                    <TextBlock Text="{Binding SourceText}" FontSize="11" Foreground="{StaticResource B.Text2}"/>
+                                                </Border>
+                                                <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="{Binding EditText}" Click="EditTerm_Click" Tag="{Binding}" Visibility="{Binding EditVisibility}"/>
+                                                <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="{Binding RemoveText}" Click="RemoveTerm_Click" Tag="{Binding}" ToolTip="{Binding RemoveTip}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
 
                 <!-- ========== 浮窗与快捷键 ========== -->
                 <ScrollViewer x:Name="PageOverlay" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">

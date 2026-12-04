@@ -63,7 +63,7 @@ public class AsrModelTests
 /// <summary>英译中时译文凭空多出原句没有的游戏词（把半句话脑补完整）。</summary>
 public class InventedTermTests
 {
-    private static readonly Glossary G = Glossary.Load(Path.Combine(AudioTests.FindRepoRoot(), "src", "GVT.App", "glossary.default.json"));
+    private static readonly Glossary G = TestTerms.Cod();
 
     [Theory]
     // 2026-11-23 实际出现的：原句没说 exfil，译文却补出了“撤离点”

@@ -7,7 +7,7 @@ static class LangJudge
 {
     public static async Task<int> RunAsync(AppConfig cfg, string key, string tsv)
     {
-        var tr = new QwenTranslator(cfg.DashScope, key, Glossary.Load(cfg.ResolveGlossaryPath()));
+        var tr = new QwenTranslator(cfg.DashScope, key, TermStore.LoadActive(cfg));
         var rows = File.ReadAllLines(tsv).Skip(1).Select(l => l.Split('\t')).Where(c => c.Length >= 4).ToList();
         var sem = new SemaphoreSlim(8);
         var results = await Task.WhenAll(rows.Select(async c =>

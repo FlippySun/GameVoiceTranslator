@@ -36,7 +36,6 @@
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\app.png" />
-    <None Include="glossary.default.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- 可选：自己编译时把 VB-Audio 安装包放在 installer/drivers（不入库、不随公开版本分发），“安装环境”会优先用本地的，否则从官网下载 -->
     <None Include="..\..\installer\drivers\**\*" Link="drivers\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\models\silero_vad.onnx" Link="models\silero_vad.onnx" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\silero_vad.onnx')" />

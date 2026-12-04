@@ -27,6 +27,7 @@ public partial class MainWindow : Window
 {
     private const string DefaultItem = "（系统默认设备）";
     private readonly AppConfig _cfg;
+    private readonly TermStore _terms;
     private readonly OverlayWindow _overlay;
     private readonly TimelineStore _timeline = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
@@ -40,10 +41,11 @@ public partial class MainWindow : Window
     private HotkeyRow? _rebinding;
     private bool _loading = true;
 
-    public MainWindow(AppConfig cfg)
+    public MainWindow(AppConfig cfg, TermStore terms)
     {
         InitializeComponent();
         _cfg = cfg;
+        _terms = terms;
         // 浮窗条目不再按条数截断：浮窗多高就显示多少，放不下的旧条目从顶上滚出去。这里只是防止无限增长
         _timeline.RecentMax = 40;
         _overlay = new OverlayWindow(cfg, _timeline);
@@ -91,6 +93,8 @@ public partial class MainWindow : Window
         LoadVoices();
         LoadOverlaySettings();
         LoadHotkeys();
+        InitTerms();
+        UpdatePackLabel();
         InitShell();
         UpdateHero();
         _loading = false;
@@ -111,7 +115,7 @@ public partial class MainWindow : Window
         var args = Environment.GetCommandLineArgs();
         var pi = Array.IndexOf(args, "--page");
         if (pi >= 0 && pi + 1 < args.Length)
-            (args[pi + 1] switch { "setup" => NavSetup, "voice" => NavVoice, "overlay" => NavOverlay, "diag" => NavDiag, _ => NavHome }).IsChecked = true;
+            (args[pi + 1] switch { "setup" => NavSetup, "voice" => NavVoice, "terms" => NavTerms, "overlay" => NavOverlay, "diag" => NavDiag, _ => NavHome }).IsChecked = true;
         if (args.Contains("--demo")) FillDemo();
         if (args.Contains("--autostart")) StartEngine();
         var si = Array.IndexOf(args, "--shot");
@@ -122,13 +126,19 @@ public partial class MainWindow : Window
     private async Task ShootAllAsync(string dir)
     {
         Directory.CreateDirectory(dir);
-        var pages = new (RadioButton Nav, string Name)[] { (NavHome, "home"), (NavSetup, "setup"), (NavVoice, "voice"), (NavOverlay, "overlay"), (NavDiag, "diag") };
+        var pages = new (RadioButton Nav, string Name)[] { (NavHome, "home"), (NavSetup, "setup"), (NavVoice, "voice"), (NavTerms, "terms"), (NavOverlay, "overlay"), (NavDiag, "diag") };
         foreach (var (nav, name) in pages)
         {
             nav.IsChecked = true;
             await Task.Delay(900);
             SavePng(this, System.IO.Path.Combine(dir, name + ".png"));
         }
+        OpenTermEditor(null, new GlossaryEntry { En = "Cardinal", KeepOriginal = true, Category = "武器", EnAliases = { "the Cardinal" } }, "新增术语");
+        await Task.Delay(700);
+        SavePng(this, System.IO.Path.Combine(dir, "terms-edit.png"));
+        TermEditor.Visibility = Visibility.Collapsed;
+        NavHome.IsChecked = true;
+        await Task.Delay(500);
         if (args_EditOverlay()) { _overlay.SetEditMode(true); await Task.Delay(400); }
         SavePng(_overlay, System.IO.Path.Combine(dir, "float.png"));
         if (_overlay.Toolbar is { IsVisible: true } tb) SavePng(tb, System.IO.Path.Combine(dir, "toolbar.png"));
@@ -169,12 +179,14 @@ public partial class MainWindow : Window
         if (PageHost == null) return;
         var (page, title) = sender == NavSetup ? ((FrameworkElement)PageSetup, "设备与接入")
             : sender == NavVoice ? (PageVoice, "声音")
+            : sender == NavTerms ? (PageTerms, "术语")
             : sender == NavOverlay ? (PageOverlay, "浮窗与快捷键")
             : sender == NavDiag ? (PageDiag, "诊断与日志")
             : (PageHome, "控制台");
         foreach (FrameworkElement p in PageHost.Children) p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         PageTitle.Text = title;
         if (page == PageDiag) { LogList.ItemsSource = null; LogList.ItemsSource = _logLines; LogScroll.ScrollToEnd(); }
+        if (page == PageTerms) RefreshTermsPage();
         var slide = new TranslateTransform(0, 10);
         page.RenderTransform = slide;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
@@ -344,7 +356,7 @@ public partial class MainWindow : Window
         WarnText.Text = "";
         try
         {
-            var glossary = Glossary.Load(_cfg.ResolveGlossaryPath());
+            var glossary = _terms.Current;
             var services = new DashScopeServices(_cfg.DashScope, key, glossary);
             _engine = new Engine(_cfg, services, glossary, AppContext.BaseDirectory);
             _engine.Subtitle += ev => Dispatcher.BeginInvoke(() => _timeline.Apply(ev));

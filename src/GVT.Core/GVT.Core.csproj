@@ -17,4 +17,9 @@
     <InternalsVisibleTo Include="GVT.Replay" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 内置术语包和 1.0.2 默认词库（迁移时比较用），编进程序 -->
+    <EmbeddedResource Include="Terms\**\*.json" />
+  </ItemGroup>
+
 </Project>

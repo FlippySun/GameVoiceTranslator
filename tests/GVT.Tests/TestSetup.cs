@@ -14,3 +14,10 @@ internal static class TestSetup
         Environment.SetEnvironmentVariable("GVT_CONFIG_DIR", dir);
     }
 }
+
+internal static class TestTerms
+{
+    /// <summary>内置 COD 术语包（含通用射击游戏基础包），不带任何“我的术语”。</summary>
+    internal static GVT.Core.Config.Glossary Cod()
+        => new GVT.Core.Config.TermStore(Path.Combine(Path.GetTempPath(), "gvt-tests-no-such-dir")).Build("cod", "");
+}

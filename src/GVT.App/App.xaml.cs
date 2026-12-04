@@ -54,12 +54,17 @@ public partial class App : Application
 
         var cfg = AppConfig.LoadOrCreate();
         VoiceCatalog.LoadCustom(cfg);
-        var glossaryPath = cfg.ResolveGlossaryPath();
-        var defaultGlossary = Path.Combine(AppContext.BaseDirectory, "glossary.default.json");
-        if (!File.Exists(glossaryPath) && File.Exists(defaultGlossary)) File.Copy(defaultGlossary, glossaryPath);
+        // 术语：1.0.2 的单文件词库迁移成“我的术语”（只迁用户改过的词），然后按当前游戏包合并
+        var terms = new TermStore(AppConfig.ConfigDirectory);
+        if (terms.MigrateLegacy(cfg.ResolveGlossaryPath()) >= 0 && string.IsNullOrEmpty(cfg.Terms.TeammateNote))
+        {
+            cfg.Terms.TeammateNote = TermStore.MigratedTeammateNote;
+            cfg.Save();
+        }
+        terms.Activate(cfg.Terms.ActivePack, cfg.Terms.TeammateNote);
 
         Log.Info($"配置目录：{AppConfig.ConfigDirectory}");
-        var window = new MainWindow(cfg);
+        var window = new MainWindow(cfg, terms);
         if (!debugShot) window.ListenForShowRequests(ShowEventName);
         window.Show();
     }

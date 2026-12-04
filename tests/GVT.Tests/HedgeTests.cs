@@ -121,7 +121,7 @@ public class HedgeTests
 public class ShortUtteranceTests
 {
     private static readonly IReadOnlySet<string> Keep =
-        Glossary.Load(Path.Combine(AudioTests.FindRepoRoot(), "src", "GVT.App", "glossary.default.json")).SingleWordTerms(Direction.EnToZh);
+        TestTerms.Cod().SingleWordTerms(Direction.EnToZh);
 
     [Theory]
     [InlineData("What is it?", false)]

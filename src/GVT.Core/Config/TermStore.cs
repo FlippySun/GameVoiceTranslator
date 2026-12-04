@@ -1,0 +1,257 @@
+using System.Reflection;
+using System.Text.Json;
+using GVT.Core.Pipeline;
+
+namespace GVT.Core.Config;
+
+/// <summary>一个游戏的术语包。内置包编进程序（Terms/Packs/*.json），导入的包放在配置目录的 packs 文件夹。</summary>
+public sealed class TermPack
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Version { get; set; } = "";
+    public string Description { get; set; } = "";
+    /// <summary>先加载哪个包（例如游戏包在“通用射击游戏”的基础上叠加）。</summary>
+    public string? Extends { get; set; }
+    /// <summary>识别 / 翻译场景说明里的游戏名。</summary>
+    public string GameZh { get; set; } = "";
+    public string GameEn { get; set; } = "";
+    public List<GlossaryEntry> Entries { get; set; } = new();
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool BuiltIn { get; set; }
+
+    public override string ToString() => Name;
+}
+
+/// <summary>“我的术语”文件：用户自己加的、改写内置的、屏蔽内置的词条。</summary>
+public sealed class MyTerms
+{
+    public List<GlossaryEntry> Entries { get; set; } = new();
+}
+
+/// <summary>
+/// 术语：内置包 + 导入包 + 我的术语，合并成当前生效的 Glossary。
+/// 合并顺序：Extends 链上的基础包 → 当前包 → 我的术语（同一个词后者覆盖前者；我的术语可以 Disabled 屏蔽内置词）。
+/// </summary>
+public sealed class TermStore
+{
+    public const string DefaultPackId = "cod";
+    public const string MigratedTeammateNote = "Teammates are often Australian.";
+
+    private readonly string _configDir;
+    private readonly Dictionary<string, TermPack> _packs = new(StringComparer.OrdinalIgnoreCase);
+
+    public TermStore(string configDir)
+    {
+        _configDir = configDir;
+        Reload();
+    }
+
+    public string UserPacksDirectory => Path.Combine(_configDir, "packs");
+    public string MyTermsPath => Path.Combine(_configDir, "my-terms.json");
+
+    public IReadOnlyCollection<TermPack> Packs => _packs.Values;
+    public MyTerms My { get; private set; } = new();
+
+    /// <summary>当前生效的术语（同一个对象会被原地更新，翻译器拿着它就能看到修改）。</summary>
+    public Glossary Current { get; } = new();
+
+    /// <summary>我的术语改动后触发（参数：新的合并结果已经写进 Current）。</summary>
+    public event Action? Changed;
+
+    public TermPack? Find(string? id) => id != null && _packs.TryGetValue(id, out var p) ? p : null;
+
+    /// <summary>按配置里的当前游戏包合并好的术语（回放工具等不需要编辑术语的地方用）。</summary>
+    public static Glossary LoadActive(AppConfig cfg) => new TermStore(AppConfig.ConfigDirectory).Activate(cfg.Terms.ActivePack, cfg.Terms.TeammateNote);
+
+    public void Reload()
+    {
+        _packs.Clear();
+        foreach (var p in LoadBuiltInPacks()) _packs[p.Id] = p;
+        if (Directory.Exists(UserPacksDirectory))
+            foreach (var f in Directory.EnumerateFiles(UserPacksDirectory, "*.json"))
+            {
+                try
+                {
+                    var p = JsonSerializer.Deserialize<TermPack>(File.ReadAllText(f), AppConfig.JsonOptions);
+                    if (p == null || string.IsNullOrWhiteSpace(p.Id) || _packs.TryGetValue(p.Id, out var e) && e.BuiltIn) continue;
+                    _packs[p.Id] = p;
+                }
+                catch (Exception ex) { Log.Warn($"术语包 {Path.GetFileName(f)} 读取失败：{ex.Message}"); }
+            }
+        My = File.Exists(MyTermsPath)
+            ? JsonSerializer.Deserialize<MyTerms>(File.ReadAllText(MyTermsPath), AppConfig.JsonOptions) ?? new MyTerms()
+            : new MyTerms();
+    }
+
+    public static List<TermPack> LoadBuiltInPacks()
+    {
+        var asm = typeof(TermStore).Assembly;
+        var list = new List<TermPack>();
+        foreach (var name in asm.GetManifestResourceNames().Where(n => n.Contains(".Terms.Packs.") && n.EndsWith(".json")))
+        {
+            using var s = asm.GetManifestResourceStream(name)!;
+            var p = JsonSerializer.Deserialize<TermPack>(s, AppConfig.JsonOptions);
+            if (p == null) continue;
+            p.BuiltIn = true;
+            list.Add(p);
+        }
+        return list;
+    }
+
+    /// <summary>按包 id 和队友情况重新合并，写进 Current。</summary>
+    public Glossary Activate(string? packId, string teammateNote)
+    {
+        Current.ReplaceWith(Build(packId, teammateNote));
+        return Current;
+    }
+
+    /// <summary>重新合并当前包（我的术语改了之后调用）。</summary>
+    public void Refresh()
+    {
+        Current.ReplaceWith(Build(Current.PackId, Current.TeammateNote));
+        Changed?.Invoke();
+    }
+
+    public Glossary Build(string? packId, string teammateNote)
+    {
+        var pack = Find(packId) ?? Find(DefaultPackId) ?? _packs.Values.FirstOrDefault() ?? new TermPack { Id = "empty", Name = "（无）" };
+        var chain = new List<TermPack>();
+        for (var p = pack; p != null && !chain.Contains(p) && chain.Count < 8; p = Find(p.Extends)) chain.Insert(0, p);
+
+        var merged = new List<GlossaryEntry>();
+        foreach (var p in chain)
+            foreach (var e in p.Entries) Overlay(merged, e.Clone());
+        foreach (var e in My.Entries.Where(e => string.IsNullOrWhiteSpace(e.Pack) || chain.Any(p => string.Equals(p.Id, e.Pack, StringComparison.OrdinalIgnoreCase))))
+        {
+            if (e.Disabled) merged.RemoveAll(m => m.SameTerm(e));
+            else Overlay(merged, e.Clone());
+        }
+
+        var game = chain.LastOrDefault(p => !string.IsNullOrWhiteSpace(p.GameEn));
+        return new Glossary
+        {
+            PackId = pack.Id,
+            PackName = pack.Name,
+            GameZh = game?.GameZh is { Length: > 0 } gz ? gz : "多人射击游戏",
+            GameEn = game?.GameEn ?? "a multiplayer shooter game",
+            TeammateNote = teammateNote?.Trim() ?? "",
+            Entries = merged,
+        };
+
+        static void Overlay(List<GlossaryEntry> list, GlossaryEntry e)
+        {
+            int i = list.FindIndex(m => m.SameTerm(e));
+            if (i >= 0) list[i] = e; else list.Add(e);
+        }
+    }
+
+    // ---------- 我的术语 ----------
+
+    public void SaveMy()
+    {
+        File.WriteAllText(MyTermsPath, JsonSerializer.Serialize(My, AppConfig.JsonOptions));
+        Refresh();
+    }
+
+    /// <summary>新增或替换一条我的术语（按 SameTerm + 同一个 Pack 范围匹配）。</summary>
+    public void UpsertMy(GlossaryEntry entry, GlossaryEntry? replacing = null)
+    {
+        if (replacing != null) My.Entries.Remove(replacing);
+        My.Entries.RemoveAll(m => m.SameTerm(entry) && string.Equals(m.Pack ?? "", entry.Pack ?? "", StringComparison.OrdinalIgnoreCase));
+        My.Entries.Add(entry);
+        SaveMy();
+    }
+
+    public void RemoveMy(GlossaryEntry entry)
+    {
+        My.Entries.Remove(entry);
+        SaveMy();
+    }
+
+    // ---------- 导入 / 导出 ----------
+
+    /// <summary>导入一个术语包文件。和内置包同 id 时改成“id-custom”，不覆盖内置包。返回导入后的包。</summary>
+    public TermPack Import(string file)
+    {
+        var p = JsonSerializer.Deserialize<TermPack>(File.ReadAllText(file), AppConfig.JsonOptions)
+            ?? throw new InvalidDataException("不是有效的术语包文件");
+        if (p.Entries.Count == 0) throw new InvalidDataException("术语包里没有词条");
+        if (string.IsNullOrWhiteSpace(p.Id)) p.Id = Path.GetFileNameWithoutExtension(file);
+        p.Id = new string(p.Id.Trim().ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '-').ToArray());
+        if (string.IsNullOrWhiteSpace(p.Name)) p.Name = p.Id;
+        if (Find(p.Id) is { BuiltIn: true })
+        {
+            p.Id += "-custom";
+            p.Name += "（导入）";
+        }
+        Directory.CreateDirectory(UserPacksDirectory);
+        File.WriteAllText(Path.Combine(UserPacksDirectory, p.Id + ".json"), JsonSerializer.Serialize(p, AppConfig.JsonOptions));
+        _packs[p.Id] = p;
+        return p;
+    }
+
+    /// <summary>导出当前包合并后的结果（含我的术语），可以直接作为术语包分享或再导入。</summary>
+    public void ExportMerged(string file)
+    {
+        var g = Current;
+        var p = new TermPack
+        {
+            Id = g.PackId + "-mine",
+            Name = g.PackName + "（含我的术语）",
+            Version = DateTime.Now.ToString("yyyy.MM.dd"),
+            GameZh = g.GameZh,
+            GameEn = g.GameEn,
+            Entries = g.Entries.Select(e => { var c = e.Clone(); c.Pack = null; c.Disabled = false; return c; }).ToList(),
+        };
+        File.WriteAllText(file, JsonSerializer.Serialize(p, AppConfig.JsonOptions));
+    }
+
+    public void ExportMy(string file) => File.WriteAllText(file, JsonSerializer.Serialize(My, AppConfig.JsonOptions));
+
+    // ---------- 从 1.0.2 迁移 ----------
+
+    /// <summary>
+    /// 旧版只有一个 glossary.json（首次启动从默认表复制）。和 1.0.2 的默认表逐条比较：
+    /// 用户新增或改过的词条迁到我的术语，删掉的默认词条记成屏蔽。完全没改过就什么都不迁。旧文件改名为 .bak。
+    /// 返回迁移的条数；没有旧文件返回 -1。
+    /// </summary>
+    public int MigrateLegacy(string legacyPath)
+    {
+        if (!File.Exists(legacyPath)) return -1;
+        var old = Glossary.Load(legacyPath).Entries;
+        var def = LoadLegacyDefault();
+        int n = 0;
+        foreach (var e in old)
+        {
+            var d = def.FirstOrDefault(x => x.SameTerm(e));
+            if (d != null && Same(d, e)) continue;
+            My.Entries.RemoveAll(m => m.SameTerm(e));
+            My.Entries.Add(e.Clone());
+            n++;
+        }
+        foreach (var d in def.Where(d => !old.Any(e => e.SameTerm(d))))
+        {
+            var c = d.Clone();
+            c.Disabled = true;
+            My.Entries.Add(c);
+            n++;
+        }
+        if (n > 0) SaveMy();
+        try { File.Move(legacyPath, legacyPath + ".bak", overwrite: true); } catch (Exception ex) { Log.Warn("旧术语表改名失败：" + ex.Message); }
+        Log.Info($"旧术语表已迁移：{n} 条改动转为“我的术语”");
+        return n;
+
+        static bool Same(GlossaryEntry a, GlossaryEntry b)
+            => JsonSerializer.Serialize(a, AppConfig.JsonOptions) == JsonSerializer.Serialize(b, AppConfig.JsonOptions);
+    }
+
+    internal static List<GlossaryEntry> LoadLegacyDefault()
+    {
+        var asm = typeof(TermStore).Assembly;
+        var name = asm.GetManifestResourceNames().First(n => n.EndsWith("legacy-glossary-1.0.2.json"));
+        using var s = asm.GetManifestResourceStream(name)!;
+        return JsonSerializer.Deserialize<Glossary>(s, AppConfig.JsonOptions)?.Entries ?? new();
+    }
+}

@@ -130,11 +130,11 @@ try
             return 0;
         }
         case "asr-ab" when args.Length > 1:
-            return await AsrAb.RunAsync(cfg, Glossary.Load(cfg.ResolveGlossaryPath()), SecretStore.GetApiKey()!, args[1],
+            return await AsrAb.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "100000")),
                 int.Parse(Opt("--realtime", "0")), Opt("--out", "asr-ab.tsv"), int.Parse(Opt("--par", "8")));
         case "spec-probe" when args.Length > 1:
-            return await SpecProbe.RunAsync(cfg, Glossary.Load(cfg.ResolveGlossaryPath()), SecretStore.GetApiKey()!, args[1],
+            return await SpecProbe.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--prefix", ""), int.Parse(Opt("--limit", "100000")), int.Parse(Opt("--pause", "200")), int.Parse(Opt("--par", "8")));
         case "lang-probe" when args.Length > 1:
             return await LangProbe.RunAsync(cfg, SecretStore.GetApiKey()!, args[1], Opt("--prefix", ""), Opt("--out", "lang-probe.tsv"), int.Parse(Opt("--par", "8")));
@@ -230,7 +230,7 @@ catch (Exception ex)
 (Glossary, DashScopeServices) Services()
 {
     var key = SecretStore.GetApiKey() ?? throw new InvalidOperationException("没有 API Key：先在主程序里保存，或设置环境变量 DASHSCOPE_API_KEY。");
-    var glossary = Glossary.Load(cfg.ResolveGlossaryPath());
+    var glossary = TermStore.LoadActive(cfg);
     return (glossary, new DashScopeServices(cfg.DashScope, key, glossary));
 }
 
@@ -395,7 +395,7 @@ async Task<int> RunPipeline(string wavDir, bool fast)
 async Task<int> Probe()
 {
     var key = SecretStore.GetApiKey() ?? throw new InvalidOperationException("没有 API Key");
-    var glossary = Glossary.Load(cfg.ResolveGlossaryPath());
+    var glossary = TermStore.LoadActive(cfg);
     string[] httpBases = { "https://dashscope.aliyuncs.com/compatible-mode/v1", "https://maas.qianwenaiapi.com/compatible-mode/v1", "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1" };
     string[] wsUrls = { "wss://dashscope.aliyuncs.com/api-ws/v1/inference", "wss://cn-beijing.maas.qianwenaiapi.com/api-ws/v1/inference", "wss://maas.qianwenaiapi.com/api-ws/v1/inference" };
 
