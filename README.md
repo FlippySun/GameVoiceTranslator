@@ -23,8 +23,11 @@
 ## ✨ 功能
 
 - **双向同声翻译**：按住说话键说中文，队友在游戏语音里听到自然口语化的英文；队友说英文，你在耳机里听到中文，同时保留压低的原声，不影响听脚步、枪声。
-- **游戏黑话**：内置 COD DMZ 术语表（撤离、破甲、舔包、阔剑……），识别热词 + 翻译约束双管齐下；“吃 / 舔”会翻成 loot 而不是 eat。
+- **按游戏切换术语包**：内置“使命召唤（DMZ / 多人）”术语包，收录约 250 个《现代战争4》专有名词和黑话（撤离、破甲、舔包、X01、可编码空白钥匙卡、Patriot XMR……），枪名保留英文；同时用于识别热词和翻译约束，“吃 / 舔”会翻成 loot 而不是 eat。“术语”页可以改写、屏蔽、添加自己的词，也可以导入别人分享的术语包。
+- **区分不同队友（试验）**：在本机按声音特征把队友分成“队友 A / B / C”并用颜色标出，可以改名，也可以让不同队友用不同的中文音色。声纹只在内存里，不上传。
+- **对话记录里直接纠错**：鼠标移到某句话上点“反馈”，标记听错、翻错、不该跳过，或者直接改正这个词以后该怎么翻，下一句就生效。停止后弹出本局报告。
 - **防误播**：只是附和的语气词（yeah / okay）、半截话、听不清的碎片不播报；翻译没把握时提示“可能是……”；译文混入别的语言会自动重翻。
+- **边说边翻（可选）**：按住说话期间每说完一句就先发给队友，长话不用等到松键。
 - **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种英文、中文音色，支持用一句话描述“设计”自己的声音。
 - **游戏内字幕浮窗**：鼠标穿透、不抢焦点；按 F6 拖动、改大小、调透明度和配色，内容自动铺满浮窗。
 - **新手友好**：
@@ -32,7 +35,12 @@
   - 点开始前自动检查 API Key、声卡、设备选择，缺什么一次列出并给出跳转按钮
   - 单次花费上限随时可调，到了自动暂停
   - 关闭窗口可最小化到右下角托盘，翻译和快捷键照常工作
+  - 有新版本时软件里提示，一键下载、校验并安装；日志和录音按总大小自动清理
 - **安全**：不注入游戏、不 Hook DirectX，快捷键用 Raw Input；发送方向出错时虚拟麦克风只会静音，绝不会改发你的中文原声；主程序崩溃时守护进程自动恢复队友原声。
+
+| 术语 | 对话记录里反馈 | 本局报告 |
+|---|---|---|
+| <img src="docs/images/terms.png" width="300"/> | <img src="docs/images/feedback.png" width="300"/> | <img src="docs/images/report.png" width="300"/> |
 
 | 一键安装环境 | 开始前检查 | 字幕浮窗 |
 |---|---|---|
@@ -122,6 +130,8 @@
 <summary>我的语音和 Key 会上传到哪里？</summary>
 
 语音只发送到阿里云百炼做识别、翻译和合成。API Key 用 Windows DPAPI 加密保存在 `%APPDATA%\GameVoiceTranslator`。“保存识别音频”默认关闭，打开后录音也只保存在本机日志目录。
+
+“区分不同队友”的声纹在本机计算、只在内存里，不上传也不保存。你在对话记录里提交的反馈（含那句的录音）保存在 `%APPDATA%\GameVoiceTranslator\feedback`，只有你自己点“导出反馈包”时才会打包，不会自动上传。检查更新只访问 GitHub。
 </details>
 
 ## 🛠 参与开发
@@ -138,7 +148,8 @@ powershell -File installer\build-installer.ps1  # 生成安装包（需要 Inno 
 ```
 
 ```
-src/GVT.Core      核心：音频采集/混音/有序播放队列/VAD、阿里云客户端、双通道调度与取消、环境检查
+src/GVT.Core      核心：音频采集/混音/有序播放队列/VAD、阿里云客户端、双通道调度与取消、环境检查、术语包、反馈、声纹聚类、自动更新
+src/GVT.Core/Terms/Packs  内置游戏术语包（欢迎按同样格式贡献其他游戏）
 src/GVT.App       WPF 界面、游戏内字幕浮窗、托盘、Raw Input 快捷键、一键安装环境
 src/GVT.Watchdog  崩溃守护：主程序意外退出时恢复队友原声
 src/GVT.Replay    离线测试工具：翻译语料回归、识别方案对比、完整链路延迟、真实录音回放
@@ -147,7 +158,13 @@ corpus/           中英关键语义测试语料
 installer/        Inno Setup 安装包脚本
 ```
 
-`GVT.Replay` 常用命令：`mt corpus/zh2en.tsv`（翻译回归）、`run <录音目录> --dir en2zh`（真实录音整链回放）、`asr-ab <录音目录>`（识别方案对比）、`env-check`（开始前检查）。
+`GVT.Replay` 常用命令：`mt corpus/zh2en.tsv`（翻译回归）、`run <录音目录> --dir en2zh`（真实录音整链回放）、`asr-ab <录音目录>`（识别方案对比）、`spk-eval <声纹模型> --utt <录音目录>`（区分队友评估）、`env-check`（开始前检查）。
+
+### 贡献术语包
+
+术语包是一个 JSON 文件，格式见 [`src/GVT.Core/Terms/Packs/cod.json`](src/GVT.Core/Terms/Packs/cod.json)：`GameZh` / `GameEn` 是识别和翻译用的游戏名，`Extends: "fps"` 表示在“通用射击游戏”的基础上叠加；每个词条有中英文说法、别名、常被听成的错写法（`Misheard`）、分类，枪名之类的专名设 `KeepOriginal: true`。可以先在软件的“术语”页里整理好再“导出…”，然后提 PR 放进 `src/GVT.Core/Terms/Packs/`。
+
+软件内“反馈”的内容停止翻译时会自动整理成回归语料（`%APPDATA%\GameVoiceTranslator\feedback\corpus`），格式和 `corpus/*.tsv` 一样，可以直接用 `GVT.Replay mt` 跑。
 
 欢迎提 Issue 和 PR，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
@@ -163,4 +180,4 @@ installer/        Inno Setup 安装包脚本
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The UI is currently Chinese only.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty: Modern Warfare 4 DMZ built in, community packs importable), can tell teammates apart with an on-device speaker-embedding model, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The UI is currently Chinese only.
