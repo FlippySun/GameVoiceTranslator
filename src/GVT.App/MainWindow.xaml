@@ -298,8 +298,35 @@
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="44"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
+
+            <!-- 发现新版本 -->
+            <Border x:Name="UpdateBanner" Grid.Row="1" Style="{StaticResource Inset}" Margin="28,0,28,12" Padding="16,12" Visibility="Collapsed"
+                    BorderBrush="{StaticResource B.Me}">
+                <StackPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="UpdateNotesBtn" Style="{StaticResource BtnGhost}" Padding="8,4" Content="更新内容" Click="UpdateNotes_Click"/>
+                            <Button x:Name="UpdateSkipBtn" Style="{StaticResource BtnGhost}" Padding="8,4" Content="跳过这个版本" Click="UpdateSkip_Click"/>
+                            <Button x:Name="UpdateLaterBtn" Style="{StaticResource BtnGhost}" Padding="8,4" Content="稍后" Click="UpdateLater_Click"/>
+                            <Button x:Name="UpdatePageBtn" Style="{StaticResource BtnGhost}" Padding="8,4" Content="打开下载页" Click="UpdatePage_Click" Visibility="Collapsed"/>
+                            <Button x:Name="UpdateGoBtn" Style="{StaticResource BtnPrimary}" Padding="14,5" Margin="6,0,0,0" Content="更新" Click="UpdateGo_Click"/>
+                        </StackPanel>
+                        <TextBlock Text="&#xE896;" DockPanel.Dock="Left" FontFamily="{StaticResource F.Icon}" FontSize="16" Foreground="{StaticResource B.Me}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="UpdateTitle" Text="发现新版本" Foreground="{StaticResource B.Text}" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="UpdateStatus" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <ProgressBar x:Name="UpdateProgress" Height="4" Margin="0,10,0,0" Minimum="0" Maximum="1" Visibility="Collapsed"
+                                 Foreground="{StaticResource B.Me}" Background="{StaticResource B.Surface3}" BorderThickness="0"/>
+                    <ScrollViewer x:Name="UpdateNotesBox" MaxHeight="180" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                        <TextBlock x:Name="UpdateNotes" Foreground="{StaticResource B.Text2}" TextWrapping="Wrap" LineHeight="20"/>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
 
             <!-- 标题栏 -->
             <DockPanel>
@@ -311,7 +338,7 @@
                 <TextBlock x:Name="PageTitle" Visibility="Collapsed"/>
             </DockPanel>
 
-            <Grid Grid.Row="1" x:Name="PageHost" Margin="28,4,28,24">
+            <Grid Grid.Row="2" x:Name="PageHost" Margin="28,4,28,24">
 
                 <!-- ========== 控制台 ========== -->
                 <Grid x:Name="PageHome">
@@ -1054,7 +1081,7 @@
                                         <TextBlock Text="单次花费上限" Style="{StaticResource FieldLabel}"/>
                                         <c:BudgetPicker x:Name="DiagBudget"/>
                                     </StackPanel>
-                                    <StackPanel Margin="0,0,0,4">
+                                    <StackPanel Margin="0,0,40,4">
                                         <TextBlock Text="点右上角关闭时" Style="{StaticResource FieldLabel}"/>
                                         <Border Style="{StaticResource SegmentHost}">
                                             <StackPanel Orientation="Horizontal">
@@ -1063,6 +1090,36 @@
                                                 <RadioButton x:Name="CloseExit" Style="{StaticResource Segment}" GroupName="CloseAct" Content="彻底退出" Click="CloseAction_Click"/>
                                             </StackPanel>
                                         </Border>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,12,40,4">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="日志和录音最多占用" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="日志文件夹（运行日志、每句的延迟记录、识别录音）超过这个大小时，从最旧的文件开始删。&#x0a;启动时和每次停止翻译后自动检查。你标记过问题的句子单独保存，不会被删。"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource SegmentHost}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="Logs200" Style="{StaticResource Segment}" GroupName="LogsMax" Content="200 MB" Tag="200" Click="LogsMax_Click"/>
+                                                    <RadioButton x:Name="Logs500" Style="{StaticResource Segment}" GroupName="LogsMax" Content="500 MB" Tag="500" Click="LogsMax_Click"/>
+                                                    <RadioButton x:Name="Logs1000" Style="{StaticResource Segment}" GroupName="LogsMax" Content="1 GB" Tag="1000" Click="LogsMax_Click"/>
+                                                    <RadioButton x:Name="Logs2000" Style="{StaticResource Segment}" GroupName="LogsMax" Content="2 GB" Tag="2000" Click="LogsMax_Click"/>
+                                                    <RadioButton x:Name="Logs0" Style="{StaticResource Segment}" GroupName="LogsMax" Content="不限" Tag="0" Click="LogsMax_Click"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Button Style="{StaticResource BtnGhost}" Padding="8,4" Margin="8,0,0,0" Content="立即清理" Click="CleanLogs_Click" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="LogsSizeText" Style="{StaticResource T.Caption}" Margin="2,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,12,0,4">
+                                        <TextBlock Text="关于与更新" Style="{StaticResource FieldLabel}"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="VersionText" Foreground="{StaticResource B.Text}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                            <CheckBox x:Name="AutoUpdateCheck" Style="{StaticResource Toggle}" Click="AutoUpdate_Click" VerticalAlignment="Center">
+                                                <TextBlock Text="自动检查更新" Foreground="{StaticResource B.Text}"/>
+                                            </CheckBox>
+                                            <Button x:Name="CheckUpdateBtn" Style="{StaticResource BtnGhost}" Padding="8,4" Margin="10,0,0,0" Content="检查更新" Click="CheckUpdate_Click" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="UpdateCheckText" Style="{StaticResource T.Caption}" Margin="2,6,0,0"/>
                                     </StackPanel>
                                 </WrapPanel>
                             </Border>

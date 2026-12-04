@@ -11,6 +11,9 @@ public static class Log
 
     public static event Action<string>? Line;
 
+    /// <summary>本次运行正在写的日志文件（还没写过日志时为空）。</summary>
+    public static string? CurrentFile { get { lock (Lock) return _file; } }
+
     public static string LogDirectory
     {
         get

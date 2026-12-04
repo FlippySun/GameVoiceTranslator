@@ -95,6 +95,7 @@ public partial class MainWindow : Window
         LoadHotkeys();
         InitTerms();
         UpdatePackLabel();
+        InitMaintenance();
         InitShell();
         UpdateHero();
         _loading = false;
@@ -138,7 +139,13 @@ public partial class MainWindow : Window
         SavePng(this, System.IO.Path.Combine(dir, "terms-edit.png"));
         TermEditor.Visibility = Visibility.Collapsed;
         NavHome.IsChecked = true;
-        await Task.Delay(500);
+        ShowUpdateBanner(new GVT.Core.Maintenance.ReleaseInfo(new Version(1, 0, 4), "v1.0.4", "1.0.4",
+            "## 新功能\n- **术语包**：按游戏切换\n- 对话记录里可以直接纠错", "", "GameVoiceTranslator-Setup-1.0.4.exe", "", 0, ""));
+        UpdateNotesBox.Visibility = Visibility.Visible;
+        await Task.Delay(600);
+        SavePng(this, System.IO.Path.Combine(dir, "update.png"));
+        UpdateBanner.Visibility = Visibility.Collapsed;
+        await Task.Delay(300);
         if (args_EditOverlay()) { _overlay.SetEditMode(true); await Task.Delay(400); }
         SavePng(_overlay, System.IO.Path.Combine(dir, "float.png"));
         if (_overlay.Toolbar is { IsVisible: true } tb) SavePng(tb, System.IO.Path.Combine(dir, "toolbar.png"));
@@ -367,6 +374,7 @@ public partial class MainWindow : Window
             StartWatchdog();
             _tray?.SetRunning(true);
             Toast("翻译已开始");
+            RefreshInstallButton();
         }
         catch (Exception ex)
         {
@@ -387,11 +395,15 @@ public partial class MainWindow : Window
         UpdateHero();
         UpdateBudgetTexts();
         Toast("翻译已停止");
+        RefreshInstallButton();
+        _ = CleanLogsAsync(silent: true);
     }
 
     private void Shutdown()
     {
         _timer.Stop();
+        _updateTimer.Stop();
+        _downloadCts?.Cancel();
         _engine?.Dispose();
         _engine = null;
         StopWatchdog();

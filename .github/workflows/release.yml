@@ -39,4 +39,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Get-ChildItem installer/output/*.exe | ForEach-Object { gh release upload $env:TAG $_.FullName --clobber }
+          # 安装包和它的 SHA-256（软件内自动更新会用它校验下载的安装包）
+          Get-ChildItem installer/output/*.exe | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $sha = "$($_.FullName).sha256"
+            [IO.File]::WriteAllText($sha, "$hash  $($_.Name)`n")
+            gh release upload $env:TAG $_.FullName $sha --clobber
+          }

@@ -19,6 +19,7 @@ public sealed class AppConfig
     public DebugConfig Debug { get; set; } = new();
     public GeneralConfig General { get; set; } = new();
     public TermsConfig Terms { get; set; } = new();
+    public UpdateConfig Update { get; set; } = new();
     /// <summary>音色设计 / 声音复刻得到的自定义音色。</summary>
     public List<CustomVoiceConfig> CustomVoices { get; set; } = new();
 
@@ -129,6 +130,8 @@ public sealed class DebugConfig
 {
     /// <summary>把每句识别用的音频和识别结果存到 logs\utterances，用来对比、改进识别模型。只存在本机。</summary>
     public bool SaveUtteranceAudio { get; set; } = false;
+    /// <summary>日志目录（日志、延迟表、识别录音）最多占用多少 MB，超过就从最旧的删起；0 = 不限。</summary>
+    public int LogsMaxMb { get; set; } = 500;
 }
 
 public sealed class CustomVoiceConfig
@@ -298,4 +301,13 @@ public sealed class TermsConfig
     public string ActivePack { get; set; } = TermStore.DefaultPackId;
     /// <summary>队友情况（英文，可空），写进识别和翻译的场景说明，如“Teammates are often Australian.”。</summary>
     public string TeammateNote { get; set; } = "";
+}
+
+public sealed class UpdateConfig
+{
+    /// <summary>启动时和之后每天检查一次 GitHub 上有没有新版本。</summary>
+    public bool AutoCheck { get; set; } = true;
+    /// <summary>用户点了“跳过这个版本”的版本号。</summary>
+    public string SkippedVersion { get; set; } = "";
+    public DateTime LastCheckUtc { get; set; }
 }
