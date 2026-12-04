@@ -131,6 +131,9 @@ try
             Console.WriteLine($"  {sw.ElapsedMilliseconds,5} ms  最终：{text}");
             return 0;
         }
+        case "spk-eval" when args.Length > 1:
+            return SpkEval.Run(args[1], Opt("--lab", "") is { Length: > 0 } lab ? lab : null, Opt("--utt", "") is { Length: > 0 } utt ? utt : null,
+                Opt("--session", "") is { Length: > 0 } ses ? ses : null, float.Parse(Opt("--threshold", "0.5"), System.Globalization.CultureInfo.InvariantCulture));
         case "asr-ab" when args.Length > 1:
             return await AsrAb.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "100000")),

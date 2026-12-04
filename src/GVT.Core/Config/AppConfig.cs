@@ -219,6 +219,15 @@ public sealed class ReceiveConfig
     /// <summary>与最近发出的英文相似度超过该值则视为回声（对方外放把我们的译音收了回来）。</summary>
     public double EchoSimilarityThreshold { get; set; } = 0.6;
     public int EchoWindowSeconds { get; set; } = 12;
+
+    /// <summary>区分队友（试验）：本机声纹聚类，给队友的话标上“队友 A / B / C”。只在内存里，不上传。</summary>
+    public bool SpeakerId { get; set; } = true;
+    /// <summary>不同队友用不同的中文音色（下面按 A、B、C、D 的顺序）。</summary>
+    public bool PerSpeakerVoices { get; set; } = false;
+    public List<string> SpeakerVoices { get; set; } = new() { "longanyang_v3.1", "longhan_v3.1", "longanzhi_v3.1", "longhuohuo_v3.1" };
+    /// <summary>和某个队友的平均声纹相似度不低于它才算同一个人（2026-12-04 用真实录音调定）。</summary>
+    public float SpeakerThreshold { get; set; } = 0.35f;
+    public string SpeakerModelPath { get; set; } = "models/speaker_campplus_zh_en.onnx";
 }
 
 public sealed class HotkeyConfig

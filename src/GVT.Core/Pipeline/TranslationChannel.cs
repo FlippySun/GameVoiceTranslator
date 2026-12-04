@@ -3,6 +3,7 @@ using System.Diagnostics;
 using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
+using GVT.Core.Speakers;
 
 namespace GVT.Core.Pipeline;
 
@@ -44,6 +45,10 @@ public sealed class ChannelOptions
     public bool StreamSentences { get; init; }
     /// <summary>边说边翻时服务端断句的静音时长（毫秒）。</summary>
     public int StreamSentenceSilenceMs { get; init; } = 700;
+    /// <summary>区分队友（接收方向）：判断每句是哪个队友，按队友选音色、分开翻译上下文。空 = 不区分。</summary>
+    public SpeakerTracker? Speakers { get; init; }
+    /// <summary>某个队友（标签，判断不了为 null）用哪个音色；空 = 都用 Tts。每句调用，设置改了下一句生效。</summary>
+    public Func<string?, TtsVoice>? VoiceForSpeaker { get; set; }
 }
 
 public enum ChannelStage { Off, Idle, Listening, Processing, Speaking, Error }
@@ -307,7 +312,7 @@ public sealed class TranslationChannel
 
     private double MsSinceEnd(Utterance u) => Stopwatch.GetElapsedTime(u.EndTicks).TotalMilliseconds;
 
-    private Task ProcessAsync(Utterance u, LatencyRecord rec) => RunGuardedAsync(u, rec, async tts =>
+    private Task ProcessAsync(Utterance u, LatencyRecord rec) => RunGuardedAsync(u, rec, voice: SpeakerVoiceAsync(u), body: async tts =>
     {
         var asr = u.Asr ?? throw new InvalidOperationException("没有识别会话");
         // 边说边翻：按着键时已经单独翻译播出的分句，松键后不再重复
@@ -359,14 +364,14 @@ public sealed class TranslationChannel
     });
 
     /// <summary>一句话的处理：合成连接先预热；出错、取消、超时统一收尾。</summary>
-    private async Task RunGuardedAsync(Utterance u, LatencyRecord rec, Func<ITtsSession, Task> body)
+    private async Task RunGuardedAsync(Utterance u, LatencyRecord rec, Func<ITtsSession, Task> body, Task<TtsVoice>? voice = null)
     {
         var slot = u.Slot!;
         ITtsSession? tts = null;
         try
         {
             // 合成连接与识别收尾、翻译并行预热
-            tts = _services.PrepareTts(_opt.Tts);
+            tts = _services.PrepareTts(voice != null ? await voice.ConfigureAwait(false) : _opt.Tts);
             await body(tts).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -432,7 +437,7 @@ public sealed class TranslationChannel
             return;
         }
 
-        var context = RecentContext(source);
+        var context = RecentContext(source, u.Speaker);
         var tr = await Hedge.RunAsync(
             ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
             ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
@@ -679,16 +684,56 @@ public sealed class TranslationChannel
         });
     }
 
-    private List<string> RecentContext(string source)
+    private readonly Dictionary<string, List<string>> _recentBySpeaker = new();
+
+    /// <summary>
+    /// 翻译参考的前几句。区分队友时按队友分开（不把两个人的话串在一起理解）；判断不了是谁时用所有人的。
+    /// </summary>
+    private List<string> RecentContext(string source, string? speaker = null)
     {
         lock (_recentSource)
         {
-            var ctx = _recentSource.ToList();
+            List<string> ctx;
+            if (speaker != null)
+            {
+                if (!_recentBySpeaker.TryGetValue(speaker, out var mine)) _recentBySpeaker[speaker] = mine = new();
+                ctx = mine.ToList();
+                mine.Add(source);
+                if (mine.Count > 6) mine.RemoveAt(0);
+            }
+            else ctx = _recentSource.ToList();
             _recentSource.Add(source);
             if (_recentSource.Count > 6) _recentSource.RemoveAt(0);
             return ctx;
         }
     }
+
+    /// <summary>
+    /// 区分队友：和识别收尾同时算这句的声纹（几十毫秒），确定是哪个队友后再选这句的合成音色。
+    /// 没开区分队友时返回 null（用默认音色）；最多等 400 毫秒，算不出来就当判断不了。
+    /// </summary>
+    private Task<TtsVoice>? SpeakerVoiceAsync(Utterance u)
+    {
+        var tracker = _opt.Speakers;
+        if (tracker == null) return null;
+        var audio = RecentAudio(u.Id);
+        return Task.Run(async () =>
+        {
+            string? speaker = null;
+            if (audio != null)
+            {
+                var id = u.Id;
+                try { speaker = await Task.Run(() => tracker.Identify(id, audio)).WaitAsync(TimeSpan.FromMilliseconds(400)).ConfigureAwait(false); }
+                catch (TimeoutException) { Log.Warn($"{_opt.Name}#{u.Id} 区分队友超时，这句不标队友"); }
+            }
+            u.Speaker = speaker;
+            if (speaker != null) Emit(u.Id, SubtitleKind.Speaker, speaker);
+            return _opt.VoiceForSpeaker?.Invoke(speaker) ?? _opt.Tts;
+        });
+    }
+
+    /// <summary>某句话是哪个队友（区分队友时）。</summary>
+    public string? SpeakerOf(long id) => _opt.Speakers?.Clusterer.SpeakerOf(id);
 
     private bool IsAlreadyTarget(string text)
     {
@@ -841,6 +886,8 @@ public sealed class TranslationChannel
         /// <summary>边说边翻：已经单独发出去的分句（识别分句 id）和它们的文字。</summary>
         public HashSet<long> ConsumedSentences { get; } = new();
         public string ConsumedText { get; set; } = "";
+        /// <summary>区分队友：这句是哪个队友（判断不了为 null）。</summary>
+        public volatile string? Speaker;
         /// <summary>边说边翻：已经出终稿、但还没凑成完整句子的分句。</summary>
         public List<(long Id, string Text)> PendingSentences { get; } = new();
     }

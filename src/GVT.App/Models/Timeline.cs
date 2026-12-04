@@ -51,7 +51,73 @@ public sealed class TimelineItem : Observable
     public bool IsMate => Channel == "接收";
     public bool IsSystem => !IsMe && !IsMate;
 
-    public string Who => IsMe ? "我" : IsMate ? "队友" : "系统";
+    public string Who => IsMe ? "我" : IsMate ? (SpeakerName ?? (SpeakerKey != null ? "队友 " + SpeakerKey : "队友")) : "系统";
+
+    // ---------- 区分队友 ----------
+
+    private string? _speakerKey, _speakerName;
+
+    /// <summary>这句是哪个队友（A / B / C…）；没区分或判断不了为 null。</summary>
+    public string? SpeakerKey
+    {
+        get => _speakerKey;
+        set { if (Set(ref _speakerKey, value)) RaiseWho(); }
+    }
+
+    /// <summary>用户给这个队友起的名字（只在这一局有效）。</summary>
+    public string? SpeakerName
+    {
+        get => _speakerName;
+        set { if (Set(ref _speakerName, value)) RaiseWho(); }
+    }
+
+    private void RaiseWho()
+    {
+        Raise(nameof(Who));
+        Raise(nameof(WhoBrush));
+        Raise(nameof(WhoSoftBrush));
+        Raise(nameof(WhoTagBrush));
+        Raise(nameof(WhoTip));
+    }
+
+    /// <summary>队友的颜色：A 用原来的琥珀色，之后依次是青、紫、粉、绿、橙。</summary>
+    private static readonly System.Windows.Media.Color[] SpeakerColors =
+    {
+        System.Windows.Media.Color.FromRgb(0xFF, 0xB5, 0x47),
+        System.Windows.Media.Color.FromRgb(0x4F, 0xD1, 0xC5),
+        System.Windows.Media.Color.FromRgb(0xB1, 0x8C, 0xFF),
+        System.Windows.Media.Color.FromRgb(0xFF, 0x7A, 0xC6),
+        System.Windows.Media.Color.FromRgb(0x3D, 0xDC, 0x97),
+        System.Windows.Media.Color.FromRgb(0xFF, 0x7A, 0x59),
+    };
+
+    private static readonly Dictionary<(int, byte), System.Windows.Media.SolidColorBrush> BrushCache = new();
+
+    private static System.Windows.Media.SolidColorBrush BrushFor(System.Windows.Media.Color c, byte alpha)
+    {
+        lock (BrushCache)
+        {
+            var key = ((c.R << 16) | (c.G << 8) | c.B, alpha);
+            if (!BrushCache.TryGetValue(key, out var b))
+            {
+                b = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(alpha, c.R, c.G, c.B));
+                b.Freeze();
+                BrushCache[key] = b;
+            }
+            return b;
+        }
+    }
+
+    private System.Windows.Media.Color WhoColor => IsMe
+        ? System.Windows.Media.Color.FromRgb(0x38, 0xC6, 0xF4)
+        : SpeakerColors[SpeakerKey != null ? GVT.Core.Speakers.SpeakerTracker.IndexOf(SpeakerKey) % SpeakerColors.Length : 0];
+
+    /// <summary>名字标签的文字颜色（我=青蓝，队友按 A/B/C 各一种颜色）。</summary>
+    public System.Windows.Media.SolidColorBrush WhoBrush => BrushFor(WhoColor, 0xFF);
+    public System.Windows.Media.SolidColorBrush WhoSoftBrush => BrushFor(WhoColor, 0x1A);
+    /// <summary>浮窗里名字标签的底色（略深一点，游戏画面上更显眼）。</summary>
+    public System.Windows.Media.SolidColorBrush WhoTagBrush => BrushFor(WhoColor, 0x33);
+    public string? WhoTip => IsMate && SpeakerKey != null ? "点击给这个队友改名，或者改正这句是谁说的" : null;
     public string Route => IsMe ? "中 → EN" : IsMate ? "EN → 中" : "";
     public string TimeText => Time.ToString("HH:mm:ss");
 
@@ -167,12 +233,48 @@ public sealed class TimelineStore
                 item.Note = e.Text;
                 item.State = ItemState.Skipped;
                 break;
+            case SubtitleKind.Speaker:
+                item.SpeakerKey = e.Text;
+                item.SpeakerName = _speakerNames.TryGetValue((Session, e.Text), out var n) ? n : null;
+                break;
             case SubtitleKind.Error:
                 item.Note = e.Text;
                 item.State = ItemState.Error;
                 break;
         }
     }
+
+    // ---------- 区分队友：改名、改归属、合并（只影响界面上的标注；改归属 / 合并另外要告诉引擎） ----------
+
+    private readonly Dictionary<(string Session, string Key), string> _speakerNames = new();
+
+    public string? SpeakerName(string session, string key) => _speakerNames.TryGetValue((session, key), out var n) ? n : null;
+
+    /// <summary>给某一局的某个队友改名（空 = 恢复成“队友 A”）。</summary>
+    public void RenameSpeaker(string session, string key, string? name)
+    {
+        name = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        if (name == null) _speakerNames.Remove((session, key)); else _speakerNames[(session, key)] = name;
+        foreach (var i in Items.Where(i => i.IsMate && i.Session == session && i.SpeakerKey == key)) i.SpeakerName = name;
+    }
+
+    /// <summary>把一句改成另一个队友的。</summary>
+    public void SetSpeaker(TimelineItem item, string key)
+    {
+        item.SpeakerKey = key;
+        item.SpeakerName = SpeakerName(item.Session, key);
+    }
+
+    /// <summary>把队友 from 的所有句子都算到 into 名下。</summary>
+    public void MergeSpeakers(string session, string from, string into)
+    {
+        foreach (var i in Items.Where(i => i.IsMate && i.Session == session && i.SpeakerKey == from)) SetSpeaker(i, into);
+        _speakerNames.Remove((session, from));
+    }
+
+    /// <summary>这一局出现过的队友（按标签排序）。</summary>
+    public List<string> SpeakersIn(string session)
+        => Items.Where(i => i.IsMate && i.Session == session && i.SpeakerKey != null).Select(i => i.SpeakerKey!).Distinct().OrderBy(k => k).ToList();
 
     /// <summary>只给最近这么多句保留音频，控制内存（每句约 0.5–1 MB）。</summary>
     public int MaxAudioItems { get; set; } = 60;

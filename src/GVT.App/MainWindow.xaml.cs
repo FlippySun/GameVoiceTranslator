@@ -100,6 +100,7 @@ public partial class MainWindow : Window
         UpdatePackLabel();
         InitMaintenance();
         InitFeedback();
+        LoadSpeakerSettings();
         InitShell();
         UpdateHero();
         _loading = false;
@@ -138,6 +139,11 @@ public partial class MainWindow : Window
             await Task.Delay(900);
             SavePng(this, System.IO.Path.Combine(dir, name + ".png"));
         }
+        NavVoice.IsChecked = true;
+        await Task.Delay(600);
+        PageVoice.ScrollToEnd();
+        await Task.Delay(300);
+        SavePng(this, System.IO.Path.Combine(dir, "voice-bottom.png"));
         OpenTermEditor(null, new GlossaryEntry { En = "Cardinal", KeepOriginal = true, Category = "武器", EnAliases = { "the Cardinal" } }, "新增术语");
         await Task.Delay(700);
         SavePng(this, System.IO.Path.Combine(dir, "terms-edit.png"));
@@ -376,6 +382,7 @@ public partial class MainWindow : Window
         _cfg.Receive.AsrModel = RecvAsrFun.IsChecked == true ? "fun-asr-realtime" : "qwen3-asr-flash-realtime";
         _cfg.Send.AsrModel = SendAsrQwen3.IsChecked == true ? "qwen3-asr-flash-realtime" : "fun-asr-realtime";
         _cfg.Send.StreamWhileHolding = StreamCheck.IsChecked == true;
+        _cfg.Receive.SpeakerId = SpeakerIdCheck.IsChecked == true;
         _cfg.Save();
     }
 
@@ -933,5 +940,9 @@ public partial class MainWindow : Window
         _timeline.AttachAudio("接收", 1, tone, 48000);
         _timeline.Items.First(i => i.IsMe && i.Id == 2).IsPlaying = true;
         _timeline.Items.First(i => i.IsMate && i.Id == 2).HasFeedback = true;
+        _timeline.Apply(new SubtitleEvent("接收", 1, SubtitleKind.Speaker, "A", DateTime.Now));
+        _timeline.Apply(new SubtitleEvent("接收", 2, SubtitleKind.Speaker, "B", DateTime.Now));
+        _timeline.Apply(new SubtitleEvent("接收", 3, SubtitleKind.Speaker, "A", DateTime.Now));
+        _timeline.RenameSpeaker(_timeline.Session, "A", "Ryan");
     }
 }

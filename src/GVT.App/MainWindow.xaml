@@ -96,11 +96,12 @@
                         </Button>
                         <StackPanel Grid.Column="1">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <Border x:Name="WhoChip" Style="{StaticResource Chip}" Background="{StaticResource B.MateSoft}" Padding="8,2">
+                                <Border x:Name="WhoChip" Style="{StaticResource Chip}" Background="{Binding WhoSoftBrush}" Padding="8,2"
+                                        MouseLeftButtonUp="WhoChip_Click" Tag="{Binding}" ToolTip="{Binding WhoTip}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock x:Name="WhoIcon" Text="&#xE7F6;" FontFamily="{StaticResource F.Icon}" FontSize="11"
-                                                   Foreground="{StaticResource B.Mate}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                        <TextBlock x:Name="WhoText" Text="{Binding Who}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource B.Mate}"/>
+                                                   Foreground="{Binding WhoBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                        <TextBlock x:Name="WhoText" Text="{Binding Who}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding WhoBrush}"/>
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Text="{Binding Route}" Style="{StaticResource T.Label}" Margin="8,0,0,0" VerticalAlignment="Center"/>
@@ -729,6 +730,12 @@
                                         </Border>
                                     </StackPanel>
                                 </Grid>
+                                <CheckBox x:Name="SpeakerIdCheck" Style="{StaticResource Toggle}" Margin="0,16,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="区分不同队友（试验）" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="所有队友的声音都从同一个虚拟声卡进来，没法从源头分开，所以按声音特征在本机自动分成“队友 A / B / C”，在对话记录和浮窗里标出来，翻译时各人的上下文也分开。&#x0a;声纹只在内存里，不上传、不保存，每次点“开始”重新认识。太短的话判断不了，只显示“队友”。&#x0a;分错了可以在对话记录里点“队友 A”改正、改名或合并。下次点“开始”时生效。"/>
+                                    </StackPanel>
+                                </CheckBox>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -831,6 +838,43 @@
                                         <Slider x:Name="RecvRate" Minimum="0.8" Maximum="1.6" SmallChange="0.05" LargeChange="0.1" ValueChanged="Rate_Changed"/>
                                     </StackPanel>
                                 </Grid>
+                                <Border Style="{StaticResource Inset}" Margin="0,16,0,0">
+                                    <StackPanel>
+                                        <CheckBox x:Name="PerSpeakerCheck" Style="{StaticResource Toggle}" Click="PerSpeaker_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="不同队友用不同的中文音色" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
+                                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="需要在“设备与接入”里打开“区分不同队友”。&#x0a;软件会按声音把队友分成 A、B、C、D，播报时各用各的音色，不看字幕也能听出是谁。&#x0a;第五个及以后的队友重新从 A 的音色开始用。修改从下一句开始生效。"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <Grid x:Name="PerSpeakerPanel" Margin="0,12,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="队友 A" Style="{StaticResource FieldLabel}" Foreground="#FFB547"/>
+                                                <ComboBox x:Name="SpVoice0" SelectionChanged="SpeakerVoice_Changed"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="队友 B" Style="{StaticResource FieldLabel}" Foreground="#4FD1C5"/>
+                                                <ComboBox x:Name="SpVoice1" SelectionChanged="SpeakerVoice_Changed"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock Text="队友 C" Style="{StaticResource FieldLabel}" Foreground="#B18CFF"/>
+                                                <ComboBox x:Name="SpVoice2" SelectionChanged="SpeakerVoice_Changed"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="6">
+                                                <TextBlock Text="队友 D" Style="{StaticResource FieldLabel}" Foreground="#FF7AC6"/>
+                                                <ComboBox x:Name="SpVoice3" SelectionChanged="SpeakerVoice_Changed"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1281,6 +1325,27 @@
                 <TextBlock x:Name="ReportText" Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="22"/>
             </DockPanel>
         </Border>
+
+        <!-- 区分队友：点卡片上的“队友 A”改名 / 改归属 / 合并 -->
+        <Popup x:Name="SpeakerPopup" Placement="MousePoint" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Style="{StaticResource FloatCard}" Margin="16,8,16,24" Width="340" Padding="16">
+                <StackPanel>
+                    <TextBlock x:Name="SpTitle" Text="队友 A" Style="{StaticResource T.H2}"/>
+                    <TextBlock Text="名字（只在这一局有效）" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="改名" Margin="8,0,0,0" Padding="12,5" Click="SpRename_Click"/>
+                        <TextBox x:Name="SpName" KeyDown="SpName_KeyDown"/>
+                    </DockPanel>
+                    <StackPanel x:Name="SpEditPanel">
+                        <TextBlock Text="这句其实是" Style="{StaticResource FieldLabel}" Margin="0,14,0,6"/>
+                        <WrapPanel x:Name="SpMoveButtons"/>
+                        <TextBlock x:Name="SpMergeLabel" Text="把这个队友合并到" Style="{StaticResource FieldLabel}" Margin="0,8,0,6"/>
+                        <WrapPanel x:Name="SpMergeButtons"/>
+                    </StackPanel>
+                    <TextBlock x:Name="SpNote" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+        </Popup>
 
         <!-- 反馈一句话 -->
         <Grid x:Name="FeedbackDialog" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#99000000">

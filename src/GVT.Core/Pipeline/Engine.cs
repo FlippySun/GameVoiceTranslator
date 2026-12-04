@@ -44,6 +44,8 @@ public sealed class Engine : IDisposable
     private string? _warning;
 
     public TranslationChannel? Send { get; private set; }
+    /// <summary>区分队友（没开或模型加载失败时为 null）。</summary>
+    public GVT.Core.Speakers.SpeakerTracker? Speakers { get; private set; }
     public TranslationChannel? Receive { get; private set; }
     public bool Running { get; private set; }
     public UsageMeter Usage => _usage;
@@ -169,6 +171,7 @@ public sealed class Engine : IDisposable
         _hpOut.AddInput(player);
         _hpOut.Stopped += ex => DeviceLost("我的耳机", ex, isSend: false);
 
+        Speakers = c.SpeakerId ? CreateSpeakerTracker(c) : null;
         Receive = new TranslationChannel(new ChannelOptions
         {
             Name = "接收",
@@ -188,6 +191,8 @@ public sealed class Engine : IDisposable
             MtBackupAfterMs = _cfg.DashScope.MtBackupAfterMs,
             TtsBackupAfterMs = _cfg.DashScope.TtsBackupAfterMs,
             KeepSingleWords = _glossary.SingleWordTerms(Direction.EnToZh),
+            Speakers = Speakers,
+            VoiceForSpeaker = VoiceForSpeaker,
         }, _services, player, _usage) { Enabled = c.Enabled };
         Wire(Receive);
         AttachVocabulary(Receive, Direction.EnToZh, "en", c.AsrModel);
@@ -208,6 +213,34 @@ public sealed class Engine : IDisposable
         _hpOut.Start();
         _source.Start();
         Log.Info($"接收：{srcDev.FriendlyName} → {hpDev.FriendlyName}（VAD：{vad.Name}）");
+    }
+
+    /// <summary>区分队友：加载声纹模型（失败只记日志，不影响翻译）。</summary>
+    private GVT.Core.Speakers.SpeakerTracker? CreateSpeakerTracker(ReceiveConfig c)
+    {
+        var path = Path.IsPathRooted(c.SpeakerModelPath) ? c.SpeakerModelPath : Path.Combine(_baseDir, c.SpeakerModelPath);
+        if (!File.Exists(path)) { Log.Warn("找不到声纹模型，不区分队友：" + path); return null; }
+        try
+        {
+            var t = Track(new GVT.Core.Speakers.SpeakerTracker(path, c.SpeakerThreshold));
+            Log.Info("区分队友：已加载声纹模型");
+            return t;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("声纹模型加载失败，不区分队友：" + ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>某个队友的合成音色：开了“不同队友用不同音色”时按 A、B、C、D 轮流用设置里的音色，否则都用接收的音色。</summary>
+    private TtsVoice VoiceForSpeaker(string? speaker)
+    {
+        var r = _cfg.Receive;
+        var fallback = Receive?.Options.Tts ?? r.ToTts(_cfg.DashScope.TtsModel);
+        if (speaker == null || !r.PerSpeakerVoices || r.SpeakerVoices.Count == 0) return fallback;
+        var id = r.SpeakerVoices[GVT.Core.Speakers.SpeakerTracker.IndexOf(speaker) % r.SpeakerVoices.Count];
+        return string.IsNullOrWhiteSpace(id) ? fallback : VoiceCatalog.Resolve(id, r.TtsRate, r.Style, r.CustomInstruction, _cfg.DashScope.TtsModel, "zh");
     }
 
     /// <summary>后台准备识别热词表，建好后从下一句开始生效；失败就不用热词。</summary>
@@ -423,6 +456,7 @@ public sealed class Engine : IDisposable
         _disposables.Clear();
         Send = null;
         Receive = null;
+        Speakers = null;
         _mic = _source = null;
         StatusChanged?.Invoke();
     }

@@ -67,6 +67,7 @@ public static class VoiceCatalog
     }
 
     public static IEnumerable<VoiceInfo> EnglishAll => Custom.Where(v => v.Language == "en").Concat(English);
+    public static IEnumerable<VoiceInfo> ChineseAll => Custom.Where(v => v.Language == "zh").Concat(Chinese.Where(v => !v.Name.Contains("旧版")));
 
     public static VoiceInfo? Find(string id)
         => Custom.Concat(English).Concat(Chinese).FirstOrDefault(v => string.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase));

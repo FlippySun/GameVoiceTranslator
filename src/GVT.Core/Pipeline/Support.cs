@@ -154,7 +154,8 @@ public sealed class UsageMeter(BudgetConfig budget)
             $"估算 ¥{CostYuan:F3} / 预算 ¥{BudgetYuan:F2}（识别 {AsrSeconds:F0}s，合成 {TtsChars} 字符，翻译 {MtInputTokens}+{MtOutputTokens} tokens）");
 }
 
-public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error }
+/// <summary>Speaker：这句是哪个队友（Text 是标签 A / B / C…）。</summary>
+public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker }
 
 public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKind Kind, string Text, DateTime At);
 

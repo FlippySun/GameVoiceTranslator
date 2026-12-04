@@ -18,8 +18,12 @@
                 <Border x:Name="Bar" Width="3" CornerRadius="2" Margin="0,3,10,3" Background="{StaticResource B.MateGradient}"/>
                 <StackPanel Grid.Column="1">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,1">
-                        <Border x:Name="Tag" CornerRadius="5" Padding="6,1" Background="#33FFB547" VerticalAlignment="Center">
-                            <TextBlock x:Name="TagText" Text="队友" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource B.Mate}"/>
+                        <Border x:Name="Tag" CornerRadius="5" Padding="6,1" VerticalAlignment="Center">
+                            <!-- 默认值写在样式里，下面“系统提示”的触发器才能覆盖 -->
+                            <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{Binding WhoTagBrush}"/></Style></Border.Style>
+                            <TextBlock x:Name="TagText" FontSize="11" FontWeight="SemiBold">
+                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{Binding Who}"/><Setter Property="Foreground" Value="{Binding WhoBrush}"/></Style></TextBlock.Style>
+                            </TextBlock>
                         </Border>
                         <TextBlock x:Name="StateLine" Text="{Binding StateText}" FontSize="11" Foreground="#99FFFFFF" Margin="7,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
