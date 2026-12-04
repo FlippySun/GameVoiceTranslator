@@ -41,7 +41,7 @@ public sealed class TrayIcon : IDisposable
             Font = new Font("Microsoft YaHei UI", 9.5f),
             Padding = new Forms.Padding(2, 4, 2, 4),
         };
-        var open = new Forms.ToolStripMenuItem(T("打开主窗口")) { Font = new Font("Microsoft YaHei UI", 9.5f, System.Drawing.FontStyle.Bold) };
+        _open = new Forms.ToolStripMenuItem(T("打开主窗口")) { Font = new Font("Microsoft YaHei UI", 9.5f, System.Drawing.FontStyle.Bold) };
         _open.Click += (_, _) => OpenRequested?.Invoke();
         _power = new Forms.ToolStripMenuItem(T("开始翻译"));
         _power.Click += (_, _) => PowerRequested?.Invoke();
@@ -51,8 +51,8 @@ public sealed class TrayIcon : IDisposable
         _recv.Click += (_, _) => ReceiveToggleRequested?.Invoke();
         _overlay = new Forms.ToolStripMenuItem(T("显示游戏内浮窗"));
         _overlay.Click += (_, _) => OverlayToggleRequested?.Invoke();
-        var exit = new Forms.ToolStripMenuItem(T("退出"));
-        exit.Click += (_, _) => ExitRequested?.Invoke();
+        _exit = new Forms.ToolStripMenuItem(T("退出"));
+        _exit.Click += (_, _) => ExitRequested?.Invoke();
         menu.Items.AddRange(new Forms.ToolStripItem[] { _open, new Forms.ToolStripSeparator(), _power, _send, _recv, _overlay, new Forms.ToolStripSeparator(), _exit });
         menu.Opening += (_, _) => Refresh();
 
