@@ -28,6 +28,8 @@
 - **对话记录里直接纠错**：鼠标移到某句话上点“反馈”，标记听错、翻错、不该跳过，或者直接改正这个词以后该怎么翻，下一句就生效。停止后弹出本局报告。
 - **防误播**：只是附和的语气词（yeah / okay）、半截话、听不清的碎片不播报；翻译没把握时提示“可能是……”；译文混入别的语言会自动重翻。
 - **边说边翻（可选）**：按住说话期间每说完一句就先发给队友，长话不用等到松键。
+- **按住说原声**：按住鼠标后侧键说话时，原声直接发给队友、不翻译（例如和会中文的队友说话、喊名字）。
+- **中文 / English 界面**：左下角一键切换，第一次打开跟随系统语言；安装包也有英文界面。
 - **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种英文、中文音色，支持用一句话描述“设计”自己的声音。
 - **游戏内字幕浮窗**：鼠标穿透、不抢焦点；按 F6 拖动、改大小、调透明度和配色，内容自动铺满浮窗。
 - **新手友好**：
@@ -46,9 +48,9 @@
 |---|---|---|
 | <img src="docs/images/setup-missing.png" width="300"/> | <img src="docs/images/notice.png" width="300"/> | <img src="docs/images/float.png" width="160"/> |
 
-| 声音 | 浮窗与快捷键 | 关闭时选择 |
+| 声音 | 设置 | English 界面 |
 |---|---|---|
-| <img src="docs/images/voice.png" width="300"/> | <img src="docs/images/overlay.png" width="300"/> | <img src="docs/images/close.png" width="300"/> |
+| <img src="docs/images/voice.png" width="300"/> | <img src="docs/images/settings.png" width="300"/> | <img src="docs/images/home-en.png" width="300"/> |
 
 ## 🧭 工作原理
 
@@ -89,6 +91,7 @@
 | 按键 | 作用 |
 |---|---|
 | 鼠标前侧键（按住） | 说话；松开后这句会完整翻译并发出 |
+| 鼠标后侧键（按住） | 说原声：麦克风原声直接发给队友，不翻译；还没播完的英文译音先暂停 |
 | F7 | 取消本句（已经播出去的无法撤回） |
 | F8 | 停止 / 恢复发送 |
 | F9（按住） | 暂停中文播报，听队友原声 |
@@ -180,4 +183,4 @@ installer/        Inno Setup 安装包脚本
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty: Modern Warfare 4 DMZ built in, community packs importable), can tell teammates apart with an on-device speaker-embedding model, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The UI is currently Chinese only.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty: Modern Warfare 4 DMZ built in, community packs importable), can tell teammates apart with an on-device speaker-embedding model, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.
