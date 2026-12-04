@@ -11,6 +11,8 @@ using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
 using GVT.Core.Feedback;
+using GVT.Core.Localization;
+using static GVT.Core.Localization.Loc;
 using GVT.Core.Pipeline;
 
 namespace GVT.App;
@@ -26,7 +28,8 @@ public sealed class HotkeyRow : Observable
 
 public partial class MainWindow : Window
 {
-    private const string DefaultItem = "（系统默认设备）";
+    private static string DefaultItem => T("（系统默认设备）");
+    private static string NotFoundSuffix => T("（未找到）");
     private readonly AppConfig _cfg;
     private readonly TermStore _terms;
     private readonly OverlayWindow _overlay;
@@ -53,8 +56,8 @@ public partial class MainWindow : Window
         _overlay.StyleChanged += () => Dispatcher.BeginInvoke(SyncOverlayStyle);
         _overlay.EditModeChanged += editing => Dispatcher.BeginInvoke(() =>
         {
-            OverlayEditBtn.Content = editing ? "完成并锁定" : "调整位置和大小";
-            if (!editing) { _cfg.Save(); Toast("浮窗位置和大小已保存"); }
+            OverlayEditBtn.Content = editing ? T("完成并锁定") : T("调整位置和大小");
+            if (!editing) { _cfg.Save(); Toast(T("浮窗位置和大小已保存")); }
         });
 
         TimelineList.ItemsSource = _timeline.Items;
@@ -101,6 +104,7 @@ public partial class MainWindow : Window
         InitMaintenance();
         InitFeedback();
         LoadSpeakerSettings();
+        InitLanguage();
         InitShell();
         UpdateHero();
         _loading = false;
@@ -148,7 +152,7 @@ public partial class MainWindow : Window
         PageVoice.ScrollToEnd();
         await Task.Delay(300);
         SavePng(this, System.IO.Path.Combine(dir, "voice-bottom.png"));
-        OpenTermEditor(null, new GlossaryEntry { En = "Cardinal", KeepOriginal = true, Category = "武器", EnAliases = { "the Cardinal" } }, "新增术语");
+        OpenTermEditor(null, new GlossaryEntry { En = "Cardinal", KeepOriginal = true, Category = "武器", EnAliases = { "the Cardinal" } }, T("新增术语"));
         await Task.Delay(700);
         SavePng(this, System.IO.Path.Combine(dir, "terms-edit.png"));
         TermEditor.Visibility = Visibility.Collapsed;
@@ -182,6 +186,14 @@ public partial class MainWindow : Window
         SavePng(_overlay, System.IO.Path.Combine(dir, "float.png"));
         if (_overlay.Toolbar is { IsVisible: true } tb) SavePng(tb, System.IO.Path.Combine(dir, "toolbar.png"));
         await ShootShellAsync(dir);
+        // 运行中切换界面语言：已经打开的页面和对话卡片要跟着变
+        NavHome.IsChecked = true;
+        Language_Click(Loc.Instance.IsChinese ? SideLangEn : SideLangZh, new RoutedEventArgs());
+        await Task.Delay(800);
+        SavePng(this, System.IO.Path.Combine(dir, "switched-home.png"));
+        NavSettings.IsChecked = true;
+        await Task.Delay(700);
+        SavePng(this, System.IO.Path.Combine(dir, "switched-settings.png"));
         Close();
     }
 
@@ -216,13 +228,13 @@ public partial class MainWindow : Window
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (PageHost == null) return;
-        var (page, title) = sender == NavSetup ? ((FrameworkElement)PageSetup, "设备与接入")
-            : sender == NavVoice ? (PageVoice, "声音")
-            : sender == NavTerms ? (PageTerms, "术语")
-            : sender == NavOverlay ? (PageOverlay, "浮窗与快捷键")
-            : sender == NavSettings ? (PageSettings, "设置")
-            : sender == NavDiag ? (PageDiag, "诊断与日志")
-            : (PageHome, "控制台");
+        var (page, title) = sender == NavSetup ? ((FrameworkElement)PageSetup, T("设备与接入"))
+            : sender == NavVoice ? (PageVoice, T("声音"))
+            : sender == NavTerms ? (PageTerms, T("术语"))
+            : sender == NavOverlay ? (PageOverlay, T("浮窗与快捷键"))
+            : sender == NavSettings ? (PageSettings, T("设置"))
+            : sender == NavDiag ? (PageDiag, T("诊断与日志"))
+            : (PageHome, T("控制台"));
         foreach (FrameworkElement p in PageHost.Children) p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         PageTitle.Text = title;
         if (page == PageDiag) { LogList.ItemsSource = null; LogList.ItemsSource = _logLines; LogScroll.ScrollToEnd(); }
@@ -261,8 +273,8 @@ public partial class MainWindow : Window
             Fill(SourceCombo, capture, _cfg.Receive.SourceDevice);
             Fill(HeadphoneCombo, render, _cfg.Receive.HeadphoneDevice);
             var drivers = GVT.Core.Setup.EnvironmentCheck.Drivers(render, capture);
-            SetChip(CableAChip, CableAText, drivers.SendCable, "VB-CABLE（发送）已安装", "未检测到 VB-CABLE");
-            SetChip(CableBChip, CableBText, drivers.RecvCable, "Hi-Fi Cable（接收）已安装", "未检测到 Hi-Fi Cable");
+            SetChip(CableAChip, CableAText, drivers.SendCable, T("VB-CABLE（发送）已安装"), T("未检测到 VB-CABLE"));
+            SetChip(CableBChip, CableBText, drivers.RecvCable, T("Hi-Fi Cable（接收）已安装"), T("未检测到 Hi-Fi Cable"));
             UpdateEnvStatus(drivers);
         }
         catch (Exception ex)
@@ -283,7 +295,7 @@ public partial class MainWindow : Window
         var items = new List<string> { DefaultItem };
         items.AddRange(names);
         if (!string.IsNullOrWhiteSpace(configured) && !names.Any(n => n.Contains(configured, StringComparison.OrdinalIgnoreCase)))
-            items.Add(configured + "（未找到）");
+            items.Add(configured + NotFoundSuffix);
         box.ItemsSource = items;
         box.SelectedItem = string.IsNullOrWhiteSpace(configured) ? DefaultItem
             : items.FirstOrDefault(n => n.Contains(configured, StringComparison.OrdinalIgnoreCase)) ?? DefaultItem;
@@ -293,7 +305,7 @@ public partial class MainWindow : Window
     {
         var s = box.SelectedItem as string ?? "";
         if (s == DefaultItem) return "";
-        return s.EndsWith("（未找到）") ? s[..^"（未找到）".Length] : s;
+        return s.EndsWith(NotFoundSuffix) ? s[..^NotFoundSuffix.Length] : s;
     }
 
     private void ExtendBudget_Click(object sender, RoutedEventArgs e)
@@ -301,10 +313,10 @@ public partial class MainWindow : Window
         if (_engine == null) return;
         _engine.ExtendBudget(5);
         WarnText.Text = "";
-        Toast($"预算已加到 ¥{_engine.Usage.BudgetYuan:F0}，继续翻译");
+        Toast(T("预算已加到 ¥{0}，继续翻译", _engine.Usage.BudgetYuan.ToString("F0")));
     }
 
-    private void RefreshDevices_Click(object sender, RoutedEventArgs e) { _loading = true; LoadDevices(); _loading = false; RecheckNotice(); Toast("设备列表已刷新"); }
+    private void RefreshDevices_Click(object sender, RoutedEventArgs e) { _loading = true; LoadDevices(); _loading = false; RecheckNotice(); Toast(T("设备列表已刷新")); }
 
     private void SaveKey_Click(object sender, RoutedEventArgs e)
     {
@@ -312,7 +324,7 @@ public partial class MainWindow : Window
         SecretStore.SaveApiKey(ApiKeyBox.Password);
         ApiKeyBox.Clear();
         UpdateKeyStatus();
-        Toast("API Key 已加密保存");
+        Toast(T("API Key 已加密保存"));
     }
 
     private void UpdateKeyStatus(bool? forceHas = null)
@@ -320,7 +332,7 @@ public partial class MainWindow : Window
         bool has = forceHas ?? SecretStore.HasApiKey;
         KeyChip.Background = (Brush)FindResource(has ? "B.OkSoft" : "B.DangerSoft");
         KeyChipText.Foreground = (Brush)FindResource(has ? "B.Ok" : "B.Danger");
-        KeyChipText.Text = has ? "✓  已保存" : "未设置";
+        KeyChipText.Text = has ? T("✓  已保存") : T("未设置");
         // 没配置时，把状态标签换成直达阿里云百炼创建 Key 页面的按钮
         KeyChip.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
         CreateKeyBtn.Visibility = has ? Visibility.Collapsed : Visibility.Visible;
@@ -350,16 +362,16 @@ public partial class MainWindow : Window
             ("输出设备", "Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)"),
             ("输入模式", "语音激活，关闭“自动确定输入灵敏度”"),
             ("噪声抑制 / 回声消除 / 自动增益", "全部关闭"),
-            ("衰减", "关闭"),
+            ("衰减", "关掉"),
         },
     };
 
     private void Guide_Checked(object sender, RoutedEventArgs e)
     {
-        if (sender is RadioButton { Tag: string key } && GuideList != null) ShowGuide(key);
+        if (sender is RadioButton { Tag: string key } && GuideList != null) { _guideKey = key; ShowGuide(key); }
     }
 
-    private void ShowGuide(string key) => GuideList.ItemsSource = Guides[key].Select(t => Tuple.Create(t.Item1, t.Item2)).ToList();
+    private void ShowGuide(string key) => GuideList.ItemsSource = Guides[key].Select(t => Tuple.Create(T(t.Item1), T(t.Item2))).ToList();
 
     private static bool IsQwen3Asr(string? model) => model?.StartsWith("qwen3-asr", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -370,9 +382,9 @@ public partial class MainWindow : Window
         bool vad = GateVad.IsChecked == true, qwen = SendAsrQwen3.IsChecked == true;
         StreamCheck.IsEnabled = !vad && !qwen;
         StreamCheck.Opacity = StreamCheck.IsEnabled ? 1 : 0.5;
-        StreamCheckText.Text = vad ? "边说边翻（语音激活本来就按停顿断句，不需要）"
-            : qwen ? "边说边翻（需要“识别我的中文”选 Fun-ASR）"
-            : "边说边翻：说完一个分句就先发给队友";
+        StreamCheckText.Text = vad ? T("边说边翻（语音激活本来就按停顿断句，不需要）")
+            : qwen ? T("边说边翻（需要“识别我的中文”选 Fun-ASR）")
+            : T("边说边翻：说完一个分句就先发给队友");
     }
 
     private void ApplyFormToConfig()
@@ -421,7 +433,7 @@ public partial class MainWindow : Window
             _engine.Start();
             StartWatchdog();
             _tray?.SetRunning(true);
-            Toast("翻译已开始");
+            Toast(T("翻译已开始"));
             RefreshInstallButton();
         }
         catch (Exception ex)
@@ -429,7 +441,7 @@ public partial class MainWindow : Window
             _engine?.Dispose();
             _engine = null;
             Log.Error("启动失败：" + ex.Message);
-            WarnText.Text = "启动失败：" + ex.Message;
+            WarnText.Text = T("启动失败：") + ex.Message;
         }
         UpdateHero();
     }
@@ -467,19 +479,19 @@ public partial class MainWindow : Window
     {
         bool running = _engine?.Running == true;
         PowerBtn.Tag = running;
-        HeroTitle.Text = running ? "翻译进行中" : "准备就绪";
-        var send = VoiceCatalog.Find(_cfg.Send.Voice)?.Name ?? _cfg.Send.Voice;
-        var recv = VoiceCatalog.Find(_cfg.Receive.Voice)?.Name ?? _cfg.Receive.Voice;
-        SendSub.Text = $"中文 → 英文 · {send}";
-        RecvSub.Text = $"英文 → 中文 · {recv}";
-        SendHint.Text = (_cfg.Send.Gate == GateMode.PushToTalk ? $"按住 {KeyName(_cfg.Hotkeys.PushToTalk)} 说话" : "语音激活：直接说话")
-            + (string.IsNullOrEmpty(_cfg.Hotkeys.HoldRawVoice) ? "" : $" · 按住 {KeyName(_cfg.Hotkeys.HoldRawVoice)} 说原声");
-        RecvHint.Text = $"按住 {KeyName(_cfg.Hotkeys.HoldOriginal)} 临时听原声";
-        ListenTip.ToolTip = "压低，听译音：队友原声一直压得较低，以中文译音为主。\n原声 + 译音：原声保持正常音量，播译音时稍微压低。\n"
-            + $"任何时候按住 {KeyName(_cfg.Hotkeys.HoldOriginal)} 都可以只听原声。";
+        HeroTitle.Text = running ? T("翻译进行中") : T("准备就绪");
+        var send = VoiceCatalog.Find(_cfg.Send.Voice)?.DisplayName ?? _cfg.Send.Voice;
+        var recv = VoiceCatalog.Find(_cfg.Receive.Voice)?.DisplayName ?? _cfg.Receive.Voice;
+        SendSub.Text = T("中文 → 英文 · {0}", send);
+        RecvSub.Text = T("英文 → 中文 · {0}", recv);
+        SendHint.Text = (_cfg.Send.Gate == GateMode.PushToTalk ? T("按住 {0} 说话", KeyName(_cfg.Hotkeys.PushToTalk)) : T("语音激活：直接说话"))
+            + (string.IsNullOrEmpty(_cfg.Hotkeys.HoldRawVoice) ? "" : " · " + T("按住 {0} 说原声", KeyName(_cfg.Hotkeys.HoldRawVoice)));
+        RecvHint.Text = T("按住 {0} 临时听原声", KeyName(_cfg.Hotkeys.HoldOriginal));
+        ListenTip.ToolTip = T("压低，听译音：队友原声一直压得较低，以中文译音为主。\n原声 + 译音：原声保持正常音量，播译音时稍微压低。\n")
+            + T("任何时候按住 {0} 都可以只听原声。", KeyName(_cfg.Hotkeys.HoldOriginal));
         SideDot.Tag = running;
         SideDot.Fill = (Brush)FindResource(running ? "B.Ok" : "B.Text3");
-        SideStatus.Text = running ? "翻译运行中" : "未运行";
+        SideStatus.Text = running ? T("翻译运行中") : T("未运行");
         WarnBox.Visibility = string.IsNullOrEmpty(WarnText.Text) ? Visibility.Collapsed : Visibility.Visible;
         ExtendBudgetBtn.Visibility = _engine?.BudgetPaused == true ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -513,7 +525,7 @@ public partial class MainWindow : Window
     {
         if (sender is not Button { Tag: TimelineItem item }) return;
         try { await ClipPlayer.ToggleAsync(_cfg, item); }
-        catch (Exception ex) { Toast("播放失败：" + ex.Message); }
+        catch (Exception ex) { Toast(T("播放失败：") + ex.Message); }
     }
 
     private void ClearTimeline_Click(object sender, RoutedEventArgs e) { ClipPlayer.Stop(); _timeline.Clear(); }
@@ -586,7 +598,7 @@ public partial class MainWindow : Window
         e.Handled = true;
         if (sender is not Button { Tag: VoiceInfo v } btn) return;
         var key = SecretStore.GetApiKey();
-        if (key == null) { Toast("请先保存 API Key"); return; }
+        if (key == null) { Toast(T("请先保存 API Key")); return; }
         bool en = v.Language == "en";
         var style = en ? _cfg.Send.Style : _cfg.Receive.Style;
         var tts = en
@@ -595,12 +607,12 @@ public partial class MainWindow : Window
         btn.IsEnabled = false;
         try
         {
-            Toast($"试听 {v.Name} · {(tts.Instruction != null ? StyleName(style) : "标准")}");
+            Toast(T("试听 {0} · {1}", T(v.Name), tts.Instruction != null ? StyleName(style) : T("标准")));
             await VoicePreview.PlayAsync(_cfg, key, tts, en ? VoicePreview.EnglishSample : VoicePreview.ChineseSample);
         }
         catch (Exception ex)
         {
-            Toast("试听失败：" + ex.Message);
+            Toast(T("试听失败：") + ex.Message);
         }
         finally
         {
@@ -611,11 +623,11 @@ public partial class MainWindow : Window
     private async void DesignVoice_Click(object sender, RoutedEventArgs e)
     {
         var prompt = DesignPrompt.Text.Trim();
-        if (prompt.Length < 6) { Toast("先写一句声音描述"); return; }
+        if (prompt.Length < 6) { Toast(T("先写一句声音描述")); return; }
         var key = SecretStore.GetApiKey();
-        if (key == null) { Toast("请先保存 API Key"); return; }
+        if (key == null) { Toast(T("请先保存 API Key")); return; }
         DesignBtn.IsEnabled = false;
-        DesignBtn.Content = "生成中…";
+        DesignBtn.Content = T("生成中…");
         try
         {
             var custom = new VoiceCustomization(_cfg.DashScope, key);
@@ -624,7 +636,7 @@ public partial class MainWindow : Window
             int n = _cfg.CustomVoices.Count + 1;
             _cfg.CustomVoices.Insert(0, new CustomVoiceConfig
             {
-                Id = r.VoiceId, Model = VoiceCatalog.QwenAudio, Name = $"自定义 {n}",
+                Id = r.VoiceId, Model = VoiceCatalog.QwenAudio, Name = T("自定义 {0}", n),
                 Description = prompt.Length > 18 ? prompt[..18] + "…" : prompt, Language = "en",
             });
             VoiceCatalog.LoadCustom(_cfg);
@@ -635,22 +647,22 @@ public partial class MainWindow : Window
             SendVoiceList.SelectedItem = VoiceCatalog.EnglishAll.FirstOrDefault(v => v.Id == r.VoiceId);
             _loading = false;
             ApplyVoices();
-            Toast($"已生成“自定义 {n}”并设为当前英文声音，正在试听");
+            Toast(T("已生成“{0}”并设为当前英文声音，正在试听", T("自定义 {0}", n)));
             var tts = VoiceCatalog.Resolve(r.VoiceId, _cfg.Send.TtsRate, _cfg.Send.Style, _cfg.Send.CustomInstruction, _cfg.DashScope.TtsModel, "en");
             await VoicePreview.PlayAsync(_cfg, key, tts, VoicePreview.EnglishSample);
         }
         catch (Exception ex)
         {
-            Toast("生成失败：" + ex.Message);
+            Toast(T("生成失败：") + ex.Message);
         }
         finally
         {
             DesignBtn.IsEnabled = true;
-            DesignBtn.Content = "生成新音色";
+            DesignBtn.Content = T("生成新音色");
         }
     }
 
-    private static string StyleName(VoiceStyle s) => s switch { VoiceStyle.Callout => "冷静报点", VoiceStyle.Standard => "标准", _ => "开黑口语" };
+    private static string StyleName(VoiceStyle s) => s switch { VoiceStyle.Callout => T("冷静报点"), VoiceStyle.Standard => T("标准"), _ => T("开黑口语") };
 
     // =====================================================================
     // 浮窗
@@ -664,7 +676,7 @@ public partial class MainWindow : Window
         OvOpacity.Value = o.Opacity;
         OvHold.Value = o.HoldSeconds <= 0 ? OvHold.Maximum : Math.Min(o.HoldSeconds, OvHold.Maximum - 5);
         OvShowOriginal.IsChecked = o.ShowOriginal;
-        OverlayEditHint.Text = $"按 {KeyName(_cfg.Hotkeys.OverlayEdit)} 进入编辑，再按一次锁定";
+        OverlayEditHint.Text = T("按 {0} 进入编辑，再按一次锁定", KeyName(_cfg.Hotkeys.OverlayEdit));
         UpdateOverlayTexts();
     }
 
@@ -673,7 +685,7 @@ public partial class MainWindow : Window
         if (OvFontText == null || OvOpacityText == null || OvHoldText == null) return;
         OvFontText.Text = $"{OvFont.Value:F0}";
         OvOpacityText.Text = $"{OvOpacity.Value * 100:F0}%";
-        OvHoldText.Text = OvHold.Value >= OvHold.Maximum ? "一直保留" : $"{OvHold.Value:F0} 秒";
+        OvHoldText.Text = OvHold.Value >= OvHold.Maximum ? T("一直保留") : T("{0} 秒", OvHold.Value.ToString("F0"));
     }
 
     private void Overlay_Changed(object sender, RoutedEventArgs e)
@@ -722,14 +734,14 @@ public partial class MainWindow : Window
     {
         _hotkeyRows.Clear();
         void Row(string key, string title, string desc) => _hotkeyRows.Add(new HotkeyRow { Key = key, Title = title, Description = desc });
-        Row(nameof(HotkeyConfig.PushToTalk), "按住说话", "按住时录音，松开后这句会完整翻译并发出");
-        Row(nameof(HotkeyConfig.CancelSentence), "取消本句", "丢弃正在录的和还没发出的英文（已播出的无法撤回）");
-        Row(nameof(HotkeyConfig.ToggleSend), "停止 / 恢复发送", "立即静音虚拟麦克风，清空待发内容");
-        Row(nameof(HotkeyConfig.HoldRawVoice), "按住说原声（不翻译）", "按住时麦克风原声直接发给队友，不识别、不翻译；还没播完的英文译音先暂停，松开后接着播");
-        Row(nameof(HotkeyConfig.HoldOriginal), "按住听原声", "暂停中文播报，队友原声恢复正常音量");
-        Row(nameof(HotkeyConfig.ReplayLast), "重播上一句中文", "只在自己耳机里重播，不会发给队友");
-        Row(nameof(HotkeyConfig.ToggleReceive), "停止 / 恢复中文播报", "队友原声照常能听到");
-        Row(nameof(HotkeyConfig.OverlayEdit), "编辑浮窗", "进入后可拖动、调整大小，并调背景透明度、字号、文字颜色；再按一次锁定");
+        Row(nameof(HotkeyConfig.PushToTalk), T("按住说话"), T("按住时录音，松开后这句会完整翻译并发出"));
+        Row(nameof(HotkeyConfig.CancelSentence), T("取消本句"), T("丢弃正在录的和还没发出的英文（已播出的无法撤回）"));
+        Row(nameof(HotkeyConfig.ToggleSend), T("停止 / 恢复发送"), T("立即静音虚拟麦克风，清空待发内容"));
+        Row(nameof(HotkeyConfig.HoldRawVoice), T("按住说原声（不翻译）"), T("按住时麦克风原声直接发给队友，不识别、不翻译；还没播完的英文译音先暂停，松开后接着播"));
+        Row(nameof(HotkeyConfig.HoldOriginal), T("按住听原声"), T("暂停中文播报，队友原声恢复正常音量"));
+        Row(nameof(HotkeyConfig.ReplayLast), T("重播上一句中文"), T("只在自己耳机里重播，不会发给队友"));
+        Row(nameof(HotkeyConfig.ToggleReceive), T("停止 / 恢复中文播报"), T("队友原声照常能听到"));
+        Row(nameof(HotkeyConfig.OverlayEdit), T("编辑浮窗"), T("进入后可拖动、调整大小，并调背景透明度、字号、文字颜色；再按一次锁定"));
         foreach (var r in _hotkeyRows) r.Display = KeyName(GetHotkey(r.Key));
         HotkeyList.ItemsSource = null;
         HotkeyList.ItemsSource = _hotkeyRows;
@@ -740,10 +752,10 @@ public partial class MainWindow : Window
 
     private static string KeyName(string key) => key switch
     {
-        "XButton1" => "鼠标后侧键",
-        "XButton2" => "鼠标前侧键",
-        "MiddleButton" => "鼠标中键",
-        "" => "未设置",
+        "XButton1" => T("鼠标后侧键"),
+        "XButton2" => T("鼠标前侧键"),
+        "MiddleButton" => T("鼠标中键"),
+        "" => T("未设置"),
         _ => key,
     };
 
@@ -752,7 +764,7 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: HotkeyRow row }) return;
         if (_rebinding != null) _rebinding.Display = KeyName(GetHotkey(_rebinding.Key));
         _rebinding = row;
-        row.Display = "请按下新按键…";
+        row.Display = T("请按下新按键…");
     }
 
     private void ResetHotkeys_Click(object sender, RoutedEventArgs e)
@@ -762,7 +774,7 @@ public partial class MainWindow : Window
         LoadHotkeys();
         LoadOverlaySettings();
         UpdateHero();
-        Toast("快捷键已恢复默认");
+        Toast(T("快捷键已恢复默认"));
     }
 
     private void OnKey(string name, bool down)
@@ -854,7 +866,7 @@ public partial class MainWindow : Window
         var list = r.Channel == "发送" ? _sendLat : _recvLat;
         list.Add(r.EndToPlayMs.Value);
         if (list.Count > 50) list.RemoveAt(0);
-        var text = $"上一句 {r.EndToPlayMs.Value / 1000:F2}s · 平均 {list.Average() / 1000:F2}s";
+        var text = T("上一句 {0}s · 平均 {1}s", (r.EndToPlayMs.Value / 1000).ToString("F2"), (list.Average() / 1000).ToString("F2"));
         if (r.Channel == "发送") SendLatency.Text = text; else RecvLatency.Text = text;
     }
 
@@ -875,20 +887,20 @@ public partial class MainWindow : Window
     {
         _cfg.Debug.SaveUtteranceAudio = SaveAudioCheck.IsChecked == true;
         _cfg.Save();
-        Toast(_cfg.Debug.SaveUtteranceAudio ? "下次开始翻译时会保存识别音频" : "已关闭保存识别音频");
+        Toast(_cfg.Debug.SaveUtteranceAudio ? T("下次开始翻译时会保存识别音频") : T("已关闭保存识别音频"));
     }
 
     private void OpenLogs_Click(object sender, RoutedEventArgs e)
         => Process.Start(new ProcessStartInfo("explorer.exe", Log.LogDirectory) { UseShellExecute = true });
 
-    private static string StageText(ChannelStage s, bool enabled) => !enabled ? "已关闭" : s switch
+    private static string StageText(ChannelStage s, bool enabled) => !enabled ? T("已关闭") : s switch
     {
-        ChannelStage.Idle => "待机",
-        ChannelStage.Listening => "正在听",
-        ChannelStage.Processing => "翻译中",
-        ChannelStage.Speaking => "正在播放",
-        ChannelStage.Error => "出错",
-        _ => "已关闭",
+        ChannelStage.Idle => T("待机"),
+        ChannelStage.Listening => T("正在听"),
+        ChannelStage.Processing => T("翻译中"),
+        ChannelStage.Speaking => T("正在播放"),
+        ChannelStage.Error => T("出错"),
+        _ => T("已关闭"),
     };
 
     private void SetStage(Ellipse dot, TextBlock text, ChannelStage stage, bool enabled, string activeBrush)
@@ -904,7 +916,7 @@ public partial class MainWindow : Window
         var s = _engine?.GetStatus();
         if (s == null || !s.Running)
         {
-            SendStage.Text = RecvStage.Text = "未运行";
+            SendStage.Text = RecvStage.Text = T("未运行");
             SendDot.Tag = RecvDot.Tag = false;
             SendDot.Fill = RecvDot.Fill = (Brush)FindResource("B.Text3");
             MicMeter.Push(-120);
@@ -914,15 +926,15 @@ public partial class MainWindow : Window
         }
         SetStage(SendDot, SendStage, s.PttDown ? ChannelStage.Listening : s.SendStage, s.SendEnabled, "B.Me");
         SetStage(RecvDot, RecvStage, s.ReceiveStage, s.ReceiveEnabled, "B.Mate");
-        if (s.PttDown) SendStage.Text = "录音中";
-        if (s.HoldOriginal) RecvStage.Text = "正在听原声";
-        if (s.RawVoice) { SendStage.Text = "原声直通"; SendDot.Tag = true; SendDot.Fill = (Brush)FindResource("B.Warn"); }
+        if (s.PttDown) SendStage.Text = T("录音中");
+        if (s.HoldOriginal) RecvStage.Text = T("正在听原声");
+        if (s.RawVoice) { SendStage.Text = T("原声直通"); SendDot.Tag = true; SendDot.Fill = (Brush)FindResource("B.Warn"); }
         MicMeter.Push(s.MicDb);
         SrcMeter.Push(s.SourceDb);
         SendToggle.IsChecked = s.SendEnabled;
         ReceiveToggle.IsChecked = s.ReceiveEnabled;
         var usage = _engine!.Usage;
-        SideCost.Text = $"本次 ¥{usage.CostYuan:F3}";
+        SideCost.Text = T("本次 ¥{0}", usage.CostYuan.ToString("F3"));
         if (BudgetPopup.IsOpen) UpdateBudgetTexts();
         if (!string.IsNullOrEmpty(s.Warning)) WarnText.Text = s.Warning;
         WarnBox.Visibility = string.IsNullOrEmpty(WarnText.Text) ? Visibility.Collapsed : Visibility.Visible;

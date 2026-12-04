@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls.Primitives;
@@ -8,6 +8,8 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using GVT.App.Models;
 using GVT.Core.Config;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
@@ -96,7 +98,7 @@ public partial class OverlayWindow : Window
         EditMode = on;
         ApplyClickThrough(!on);
         EditFrame.Visibility = Grip.Visibility = EditHint.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        EditHintText.Text = $"拖动移动 · 右下角改大小 · 滚轮改字号（{_cfg.Overlay.FontSize:F0}） · 再按 {_cfg.Hotkeys.OverlayEdit} 锁定";
+        EditHintText.Text = T("拖动移动 · 右下角改大小 · 滚轮改字号（{0}） · 再按 {1} 锁定", _cfg.Overlay.FontSize.ToString("F0"), _cfg.Hotkeys.OverlayEdit);
         if (on)
         {
             Activate();
@@ -138,7 +140,7 @@ public partial class OverlayWindow : Window
         if (!EditMode) return;
         _cfg.Overlay.FontSize = Math.Clamp(_cfg.Overlay.FontSize + (e.Delta > 0 ? 1 : -1), 12, 40);
         _view.FontSize = _cfg.Overlay.FontSize;
-        EditHintText.Text = $"拖动移动 · 右下角改大小 · 滚轮改字号（{_cfg.Overlay.FontSize:F0}） · 再按 {_cfg.Hotkeys.OverlayEdit} 锁定";
+        EditHintText.Text = T("拖动移动 · 右下角改大小 · 滚轮改字号（{0}） · 再按 {1} 锁定", _cfg.Overlay.FontSize.ToString("F0"), _cfg.Hotkeys.OverlayEdit);
         _toolbar?.LoadFromConfig();
         StyleChanged?.Invoke();
     }
@@ -157,10 +159,10 @@ public partial class OverlayWindow : Window
     {
         MeDot.Tag = recording;
         MeDot.Fill = recording ? (Brush)FindResource("B.Me") : running && sendOn ? (Brush)FindResource("B.Ok") : new SolidColorBrush(Color.FromArgb(0x55, 255, 255, 255));
-        MeState.Text = !running ? "未开始" : recording ? "我 · 录音中" : sendOn ? "我 · 发送开" : "我 · 发送关";
+        MeState.Text = !running ? T("未开始") : recording ? T("我 · 录音中") : sendOn ? T("我 · 发送开") : T("我 · 发送关");
         MateDot.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         MateDot.Fill = holdOriginal ? (Brush)FindResource("B.Mate") : running && recvOn ? (Brush)FindResource("B.Ok") : new SolidColorBrush(Color.FromArgb(0x55, 255, 255, 255));
-        MateState.Text = !running ? "" : holdOriginal ? "队友 · 听原声" : recvOn ? "队友 · 播报开" : "队友 · 播报关";
+        MateState.Text = !running ? "" : holdOriginal ? T("队友 · 听原声") : recvOn ? T("队友 · 播报开") : T("队友 · 播报关");
     }
 
     /// <summary>超过停留时间的字幕在 1 秒内淡出并移除；编辑模式下保留，方便看效果。</summary>

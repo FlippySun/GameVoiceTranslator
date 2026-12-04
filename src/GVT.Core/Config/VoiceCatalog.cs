@@ -13,7 +13,12 @@ public enum VoiceStyle
     Standard,
 }
 
-public sealed record VoiceInfo(string Id, string Model, string Name, string Description, string Language, bool SupportsStyle);
+public sealed record VoiceInfo(string Id, string Model, string Name, string Description, string Language, bool SupportsStyle)
+{
+    /// <summary>界面上显示的名字和描述（按当前界面语言）。</summary>
+    public string DisplayName => GVT.Core.Localization.Loc.T(Name);
+    public string DisplayDescription => GVT.Core.Localization.Loc.T(Description);
+}
 
 /// <summary>
 /// 可选音色。qwen-audio-3.1-tts-flash 与 CosyVoice 走同一套接口，但支持用自然语言指令控制说话风格，

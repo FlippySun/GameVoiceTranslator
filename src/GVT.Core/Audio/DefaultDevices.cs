@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 
+using static GVT.Core.Localization.Loc;
+
 namespace GVT.Core.Audio;
 
 /// <summary>
@@ -74,7 +76,7 @@ public static class DefaultDevices
         var all = en.EnumerateAudioEndPoints(flow, DeviceState.Active).ToList();
         var dev = all.FirstOrDefault(d => string.Equals(d.FriendlyName, name, StringComparison.OrdinalIgnoreCase))
             ?? all.FirstOrDefault(d => d.FriendlyName.Contains(name, StringComparison.OrdinalIgnoreCase))
-            ?? throw new DeviceNotFoundException($"找不到设备：{name}");
+            ?? throw new DeviceNotFoundException(T("找不到设备：{0}", name));
         var roles = communications switch
         {
             true => new[] { ERole.Communications },

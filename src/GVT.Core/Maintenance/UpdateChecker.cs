@@ -1,8 +1,10 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
 using GVT.Core.Pipeline;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.Core.Maintenance;
 
@@ -106,11 +108,11 @@ public sealed class UpdateChecker
     /// <summary>下载安装包并校验 SHA-256，返回本地路径。校验不通过删除文件并抛异常。progress：0~1。</summary>
     public async Task<string> DownloadAsync(ReleaseInfo r, IProgress<double>? progress, CancellationToken ct = default)
     {
-        if (r.InstallerUrl == null || r.InstallerName == null) throw new InvalidOperationException("这个版本没有安装包");
-        if (r.ShaUrl == null) throw new InvalidOperationException("这个版本没有校验文件（.sha256），为了安全不自动安装");
+        if (r.InstallerUrl == null || r.InstallerName == null) throw new InvalidOperationException(T("这个版本没有安装包"));
+        if (r.ShaUrl == null) throw new InvalidOperationException(T("这个版本没有校验文件（.sha256），为了安全不自动安装"));
 
         var expected = ParseSha(await _http.GetStringAsync(r.ShaUrl, ct).ConfigureAwait(false))
-            ?? throw new InvalidDataException("校验文件格式不对");
+            ?? throw new InvalidDataException(T("校验文件格式不对"));
 
         Directory.CreateDirectory(DownloadDirectory);
         var path = Path.Combine(DownloadDirectory, r.InstallerName);
@@ -138,7 +140,7 @@ public sealed class UpdateChecker
         if (actual != expected)
         {
             try { File.Delete(part); } catch { }
-            throw new InvalidDataException("下载的安装包校验不通过（可能下载不完整或被篡改），已删除");
+            throw new InvalidDataException(T("下载的安装包校验不通过（可能下载不完整或被篡改），已删除"));
         }
         File.Move(part, path, overwrite: true);
         progress?.Report(1);

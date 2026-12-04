@@ -1,7 +1,8 @@
-<Window x:Class="GVT.App.OverlayWindow"
+﻿<Window x:Class="GVT.App.OverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="游戏双译 · 浮窗" Icon="pack://application:,,,/Assets/app.ico"
+        xmlns:l="clr-namespace:GVT.App.Localization"
+        Title="{l:T '游戏双译 · 浮窗'}" Icon="pack://application:,,,/Assets/app.ico"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False"
         ResizeMode="NoResize" FontFamily="{StaticResource F.Ui}" UseLayoutRounding="True"
@@ -40,14 +41,14 @@
                 <DataTrigger Binding="{Binding IsMe}" Value="True">
                     <Setter TargetName="Bar" Property="Background" Value="{StaticResource B.MeGradient}"/>
                     <Setter TargetName="Tag" Property="Background" Value="#3338C6F4"/>
-                    <Setter TargetName="TagText" Property="Text" Value="我"/>
+                    <Setter TargetName="TagText" Property="Text" Value="{l:T '我'}"/>
                     <Setter TargetName="TagText" Property="Foreground" Value="{StaticResource B.Me}"/>
                     <Setter TargetName="Primary" Property="Foreground" Value="{Binding DataContext.MeBrush, RelativeSource={RelativeSource AncestorType=Window}}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSystem}" Value="True">
                     <Setter TargetName="Bar" Property="Background" Value="#66FFFFFF"/>
                     <Setter TargetName="Tag" Property="Background" Value="#22FFFFFF"/>
-                    <Setter TargetName="TagText" Property="Text" Value="提示"/>
+                    <Setter TargetName="TagText" Property="Text" Value="{l:T '提示'}"/>
                     <Setter TargetName="TagText" Property="Foreground" Value="#CCFFFFFF"/>
                     <Setter TargetName="Primary" Property="FontSize" Value="13"/>
                     <Setter TargetName="StateLine" Property="Visibility" Value="Collapsed"/>
@@ -82,9 +83,9 @@
                 <!-- 状态栏：两个方向的小灯 -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
                     <Ellipse x:Name="MeDot" Style="{StaticResource PulseDot}" Width="7" Height="7" Fill="#55FFFFFF" Tag="False"/>
-                    <TextBlock x:Name="MeState" Text="发送 关" FontSize="11" Foreground="#AAFFFFFF" Margin="6,0,14,0"/>
+                    <TextBlock x:Name="MeState" Text="{l:T '发送 关'}" FontSize="11" Foreground="#AAFFFFFF" Margin="6,0,14,0"/>
                     <Ellipse x:Name="MateDot" Width="7" Height="7" Fill="#55FFFFFF"/>
-                    <TextBlock x:Name="MateState" Text="播报 关" FontSize="11" Foreground="#AAFFFFFF" Margin="6,0,0,0"/>
+                    <TextBlock x:Name="MateState" Text="{l:T '播报 关'}" FontSize="11" Foreground="#AAFFFFFF" Margin="6,0,0,0"/>
                 </StackPanel>
                 <!-- 新消息在底部 -->
                 <ScrollViewer x:Name="LinesScroll" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"

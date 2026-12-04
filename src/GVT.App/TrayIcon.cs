@@ -1,6 +1,8 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Windows;
 using Forms = System.Windows.Forms;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
@@ -19,7 +21,7 @@ public sealed class TrayIcon : IDisposable
     }
 
     private readonly Forms.NotifyIcon _icon;
-    private readonly Forms.ToolStripMenuItem _power, _send, _recv, _overlay;
+    private readonly Forms.ToolStripMenuItem _open, _power, _send, _recv, _overlay, _exit;
 
     public event Action? OpenRequested;
     public event Action? PowerRequested;
@@ -39,25 +41,25 @@ public sealed class TrayIcon : IDisposable
             Font = new Font("Microsoft YaHei UI", 9.5f),
             Padding = new Forms.Padding(2, 4, 2, 4),
         };
-        var open = new Forms.ToolStripMenuItem("打开主窗口") { Font = new Font("Microsoft YaHei UI", 9.5f, System.Drawing.FontStyle.Bold) };
-        open.Click += (_, _) => OpenRequested?.Invoke();
-        _power = new Forms.ToolStripMenuItem("开始翻译");
+        var open = new Forms.ToolStripMenuItem(T("打开主窗口")) { Font = new Font("Microsoft YaHei UI", 9.5f, System.Drawing.FontStyle.Bold) };
+        _open.Click += (_, _) => OpenRequested?.Invoke();
+        _power = new Forms.ToolStripMenuItem(T("开始翻译"));
         _power.Click += (_, _) => PowerRequested?.Invoke();
-        _send = new Forms.ToolStripMenuItem("发送英文给队友") { ShortcutKeyDisplayString = "F8" };
+        _send = new Forms.ToolStripMenuItem(T("发送英文给队友")) { ShortcutKeyDisplayString = "F8" };
         _send.Click += (_, _) => SendToggleRequested?.Invoke();
-        _recv = new Forms.ToolStripMenuItem("中文播报") { ShortcutKeyDisplayString = "F11" };
+        _recv = new Forms.ToolStripMenuItem(T("中文播报")) { ShortcutKeyDisplayString = "F11" };
         _recv.Click += (_, _) => ReceiveToggleRequested?.Invoke();
-        _overlay = new Forms.ToolStripMenuItem("显示游戏内浮窗");
+        _overlay = new Forms.ToolStripMenuItem(T("显示游戏内浮窗"));
         _overlay.Click += (_, _) => OverlayToggleRequested?.Invoke();
-        var exit = new Forms.ToolStripMenuItem("退出");
+        var exit = new Forms.ToolStripMenuItem(T("退出"));
         exit.Click += (_, _) => ExitRequested?.Invoke();
-        menu.Items.AddRange(new Forms.ToolStripItem[] { open, new Forms.ToolStripSeparator(), _power, _send, _recv, _overlay, new Forms.ToolStripSeparator(), exit });
+        menu.Items.AddRange(new Forms.ToolStripItem[] { _open, new Forms.ToolStripSeparator(), _power, _send, _recv, _overlay, new Forms.ToolStripSeparator(), _exit });
         menu.Opening += (_, _) => Refresh();
 
         _icon = new Forms.NotifyIcon
         {
             Icon = LoadIcon(),
-            Text = "游戏双译",
+            Text = T("游戏双译"),
             ContextMenuStrip = menu,
             Visible = true,
         };
@@ -72,14 +74,14 @@ public sealed class TrayIcon : IDisposable
     }
 
     /// <summary>运行状态变化时更新托盘提示文字。</summary>
-    public void SetRunning(bool running) => _icon.Text = running ? "游戏双译 · 翻译中" : "游戏双译 · 未运行";
+    public void SetRunning(bool running) => _icon.Text = running ? T("游戏双译 · 翻译中") : T("游戏双译 · 未运行");
 
     public void ShowHint(string title, string text) => _icon.ShowBalloonTip(4000, title, text, Forms.ToolTipIcon.None);
 
     private void Refresh()
     {
         var s = GetState?.Invoke() ?? new MenuState();
-        _power.Text = s.Running ? "停止翻译" : "开始翻译";
+        _power.Text = s.Running ? T("停止翻译") : T("开始翻译");
         _send.Checked = s.SendOn;
         _recv.Checked = s.ReceiveOn;
         _send.Enabled = _recv.Enabled = s.Running;

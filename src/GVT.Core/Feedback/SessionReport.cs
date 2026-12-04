@@ -1,4 +1,6 @@
-using GVT.Core.Pipeline;
+﻿using GVT.Core.Pipeline;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.Core.Feedback;
 
@@ -18,17 +20,17 @@ public sealed class SessionReport
     /// <summary>跳过原因 → 给人看的说法。</summary>
     public static string OutcomeName(string outcome) => outcome switch
     {
-        "backchannel" => "语气词",
-        "already-target" => "说中文",
-        "empty" or "garbled" or "empty-translation" => "没听清",
-        "other-language" => "其他语言",
-        "fragment" => "半句话",
-        "echo" => "回声",
-        "cancelled" or "通道已关闭" => "已取消",
-        "stale" => "排队太久",
-        "skipped" => "卡住跳过",
-        "blocked" => "被平台拦截",
-        "error" => "出错",
+        "backchannel" => T("语气词"),
+        "already-target" => T("说中文"),
+        "empty" or "garbled" or "empty-translation" => T("没听清"),
+        "other-language" => T("其他语言"),
+        "fragment" => T("半句话"),
+        "echo" => T("回声"),
+        "cancelled" or "通道已关闭" => T("已取消"),
+        "stale" => T("排队太久"),
+        "skipped" => T("卡住跳过"),
+        "blocked" => T("被平台拦截"),
+        "error" => T("出错"),
         _ => outcome,
     };
 
@@ -49,26 +51,26 @@ public sealed class SessionReport
     public string Build(DateTime end, double costYuan, int flagged)
     {
         var dur = end - Start;
-        var durText = dur.TotalHours >= 1 ? $"{(int)dur.TotalHours} 小时 {dur.Minutes} 分" : dur.TotalMinutes >= 1 ? $"{(int)dur.TotalMinutes} 分钟" : $"{Math.Max(1, (int)dur.TotalSeconds)} 秒";
-        var lines = new List<string> { $"翻译已停止 · 本局 {durText} · 花费 ¥{costYuan:0.00}" };
+        var durText = dur.TotalHours >= 1 ? T("{0} 小时 {1} 分", (int)dur.TotalHours, dur.Minutes) : dur.TotalMinutes >= 1 ? T("{0} 分钟", (int)dur.TotalMinutes) : T("{0} 秒", Math.Max(1, (int)dur.TotalSeconds));
+        var lines = new List<string> { T("翻译已停止 · 本局 {0} · 花费 ¥{1}", durText, costYuan.ToString("0.00")) };
         var mate = Stats("接收");
         if (mate.Total > 0)
         {
-            var s = $"队友 {mate.Total} 句：播报 {mate.Done}";
+            var s = T("队友 {0} 句：播报 {1}", mate.Total, mate.Done);
             if (mate.Total > mate.Done)
-                s += $"，过滤 {mate.Total - mate.Done}（{string.Join(" / ", mate.Skipped.Take(3).Select(x => $"{x.Reason} {x.Count}"))}{(mate.Skipped.Count > 3 ? " / …" : "")}）";
-            if (mate.MedianMs != null) s += $" · 中位延迟 {mate.MedianMs.Value / 1000:0.0} 秒";
+                s += T("，过滤 {0}（{1}）", mate.Total - mate.Done, string.Join(" / ", mate.Skipped.Take(3).Select(x => $"{x.Reason} {x.Count}")) + (mate.Skipped.Count > 3 ? " / …" : ""));
+            if (mate.MedianMs != null) s += " · " + T("中位延迟 {0} 秒", (mate.MedianMs.Value / 1000).ToString("0.0"));
             lines.Add(s);
         }
         var me = Stats("发送");
         if (me.Total > 0 || flagged > 0)
         {
-            var s = $"我 {me.Total} 句：发出 {me.Done}";
-            if (me.MedianMs != null) s += $" · 中位延迟 {me.MedianMs.Value / 1000:0.0} 秒";
-            if (flagged > 0) s += $" · 标记问题 {flagged} 句";
+            var s = T("我 {0} 句：发出 {1}", me.Total, me.Done);
+            if (me.MedianMs != null) s += " · " + T("中位延迟 {0} 秒", (me.MedianMs.Value / 1000).ToString("0.0"));
+            if (flagged > 0) s += " · " + T("标记问题 {0} 句", flagged);
             lines.Add(s);
         }
-        if (mate.Total == 0 && me.Total == 0) lines.Add("这一局没有识别到说话");
+        if (mate.Total == 0 && me.Total == 0) lines.Add(T("这一局没有识别到说话"));
         return string.Join("\n", lines);
     }
 }

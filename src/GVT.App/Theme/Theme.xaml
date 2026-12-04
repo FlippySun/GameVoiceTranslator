@@ -1,5 +1,6 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:GVT.App.Localization"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <sys:Boolean x:Key="True">True</sys:Boolean>
@@ -559,7 +560,7 @@
         </Setter>
     </Style>
 
-    <!-- 说明问号：鼠标悬停时用气泡显示说明。用法：<ContentControl Style="{StaticResource HelpTip}" ToolTip="说明"/> -->
+    <!-- 说明问号：鼠标悬停时用气泡显示说明。用法：<ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '说明'}"/> -->
     <Style x:Key="HelpTip" TargetType="ContentControl">
         <Setter Property="Width" Value="15"/>
         <Setter Property="Height" Value="15"/>

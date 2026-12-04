@@ -1,8 +1,10 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using GVT.Core.Config;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
@@ -37,7 +39,7 @@ public partial class OverlayToolbar : Window
         OpacitySlider.Value = o.Opacity;
         FontSlider.Value = o.FontSize;
         ShowOriginalCheck.IsChecked = o.ShowOriginal;
-        DoneText.Text = $"完成并锁定（{_cfg.Hotkeys.OverlayEdit}）";
+        DoneText.Text = T("完成并锁定（{0}）", _cfg.Hotkeys.OverlayEdit);
         BuildSwatches(MeSwatches, o.MeTextColor, c => o.MeTextColor = c);
         BuildSwatches(MateSwatches, o.MateTextColor, c => o.MateTextColor = c);
         BuildSwatches(OrigSwatches, o.OriginalTextColor, c => o.OriginalTextColor = c);

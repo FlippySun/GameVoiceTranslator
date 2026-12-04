@@ -5,7 +5,7 @@
 #define AppName "游戏双译"
 #define AppExe "GameVoiceTranslator.exe"
 #ifndef AppVersion
-  #define AppVersion "1.0.3"
+  #define AppVersion "1.0.4"
 #endif
 
 [Setup]
@@ -36,23 +36,37 @@ OutputBaseFilename=GameVoiceTranslator-Setup-{#AppVersion}
 ; 安装 / 卸载时如果软件正在运行，提示先关闭
 AppMutex=GVT_GameVoiceTranslator_SingleInstance
 CloseApplications=yes
+ShowLanguageDialog=no
+LanguageDetectionMethod=uilanguage
 
 [Languages]
+; 按 Windows 界面语言自动选择，不弹语言选择框；中文系统用中文，其他用英文
 Name: "chs"; MessagesFile: "ChineseSimplified.isl"
+Name: "en"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+chs.ShortcutGroup=快捷方式：
+chs.CreateDesktopIcon=创建桌面快捷方式
+chs.UninstallApp=卸载 %1
+chs.LaunchApp=立即打开 %1
+en.ShortcutGroup=Shortcuts:
+en.CreateDesktopIcon=Create a desktop shortcut
+en.UninstallApp=Uninstall Game Voice Translator
+en.LaunchApp=Open Game Voice Translator now
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "快捷方式："
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:ShortcutGroup}"
 
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{group}\卸载 {#AppName}"; Filename: "{uninstallexe}"
+Name: "{group}\{cm:UninstallApp,{#AppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "立即打开 {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchApp,{#AppName}}"; Flags: nowait postinstall skipifsilent
 ; 软件内自动更新用的是静默安装：装完自动重新打开软件
 Filename: "{app}\{#AppExe}"; Flags: nowait skipifnotsilent
 

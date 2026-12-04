@@ -1,8 +1,10 @@
-using System.IO;
+﻿using System.IO;
 using System.Threading;
 using System.Windows;
 using GVT.Core.Config;
 using GVT.Core.Pipeline;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
@@ -40,7 +42,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, ex) =>
         {
             Log.Error("未处理异常：" + ex.Exception);
-            MessageBox.Show(ex.Exception.Message, "出错了");
+            MessageBox.Show(ex.Exception.Message, T("出错了"));
             ex.Handled = true;
         };
 
@@ -53,6 +55,11 @@ public partial class App : Application
         catch { }
 
         var cfg = AppConfig.LoadOrCreate();
+        // 界面语言：没选过就跟随系统语言，之后记住
+        if (string.IsNullOrEmpty(cfg.General.Language)) { cfg.General.Language = GVT.Core.Localization.Loc.SystemDefault(); cfg.Save(); }
+        // 截图调试用：--lang en 只影响这一次运行
+        var li = Array.IndexOf(e.Args, "--lang");
+        GVT.Core.Localization.Loc.Instance.SetLanguage(li >= 0 && li + 1 < e.Args.Length ? e.Args[li + 1] : cfg.General.Language);
         VoiceCatalog.LoadCustom(cfg);
         // 术语：1.0.2 的单文件词库迁移成“我的术语”（只迁用户改过的词），然后按当前游戏包合并
         var terms = new TermStore(AppConfig.ConfigDirectory);

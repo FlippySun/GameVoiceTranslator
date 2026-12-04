@@ -1,9 +1,11 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
 using GVT.Core.Speakers;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.Core.Pipeline;
 
@@ -131,7 +133,7 @@ public sealed class TranslationChannel
             }
             catch (Exception ex)
             {
-                Emit(u.Id, SubtitleKind.Error, "无法开始识别：" + ex.Message);
+                Emit(u.Id, SubtitleKind.Error, T("无法开始识别：") + ex.Message);
                 return;
             }
             u.Asr.Partial += t =>
@@ -206,7 +208,7 @@ public sealed class TranslationChannel
         _player.CancelBelowEpoch(Epoch, reason);
         // 不 Dispose：在途任务可能还会对它的 Token 注册回调
         try { old.Cancel(); } catch { }
-        Emit(0, SubtitleKind.Info, $"已取消（{reason}）");
+        Emit(0, SubtitleKind.Info, T("已取消（{0}）", T(reason)));
         SetStage(_enabled ? ChannelStage.Idle : ChannelStage.Off);
     }
 
@@ -283,7 +285,7 @@ public sealed class TranslationChannel
     /// <summary>用缓存的整句音频换一条新连接再识别一次。语种取这次识别自己的结果，不沿用原会话的。</summary>
     private async Task<(string Text, string? Language, string? English)> RetryAsrAsync(float[] audio, CancellationToken ct)
     {
-        if (audio.Length == 0) throw new TimeoutException("识别超时，且没有可重试的音频");
+        if (audio.Length == 0) throw new TimeoutException(T("识别超时，且没有可重试的音频"));
         var asr = StartAsrSession();
         try
         {
@@ -314,7 +316,7 @@ public sealed class TranslationChannel
 
     private Task ProcessAsync(Utterance u, LatencyRecord rec) => RunGuardedAsync(u, rec, voice: SpeakerVoiceAsync(u), body: async tts =>
     {
-        var asr = u.Asr ?? throw new InvalidOperationException("没有识别会话");
+        var asr = u.Asr ?? throw new InvalidOperationException(T("没有识别会话"));
         // 边说边翻：按着键时已经单独翻译播出的分句，松键后不再重复
         HashSet<long> consumed;
         string consumedText;
@@ -383,7 +385,7 @@ public sealed class TranslationChannel
             if (IsStale(u)) { Drop(slot, rec, "cancelled"); }
             else
             {
-                Emit(u.Id, SubtitleKind.Error, ex is TimeoutException ? "处理超时，本句已放弃" : "本句失败：" + ex.Message);
+                Emit(u.Id, SubtitleKind.Error, ex is TimeoutException ? T("处理超时，本句已放弃") : T("本句失败：") + ex.Message);
                 Log.Warn($"{_opt.Name}#{u.Id} 失败：{ex}");
                 Drop(slot, rec, "error");
             }
@@ -408,31 +410,31 @@ public sealed class TranslationChannel
 
         if (ShouldDropSource?.Invoke(source) == true)
         {
-            Emit(u.Id, SubtitleKind.Dropped, "疑似回声（与刚发出的译音相同），已忽略");
+            Emit(u.Id, SubtitleKind.Dropped, T("疑似回声（与刚发出的译音相同），已忽略"));
             Drop(slot, rec, "echo");
             return;
         }
         if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(source))
         {
-            Emit(u.Id, SubtitleKind.Info, _opt.Direction == Direction.EnToZh ? "对方说的是中文，不播报" : "已是英文，不翻译");
+            Emit(u.Id, SubtitleKind.Info, _opt.Direction == Direction.EnToZh ? T("对方说的是中文，不播报") : T("已是英文，不翻译"));
             Drop(slot, rec, "already-target");
             return;
         }
         if (_opt.Direction == Direction.EnToZh && IsOtherLanguage(language))
         {
-            Emit(u.Id, SubtitleKind.Info, $"对方说的不是英文（{language}），不播报");
+            Emit(u.Id, SubtitleKind.Info, T("对方说的不是英文（{0}），不播报", language));
             Drop(slot, rec, "other-language");
             return;
         }
         if (_opt.FilterBackchannel && IsBackchannel(source, _opt.KeepSingleWords))
         {
-            Emit(u.Id, SubtitleKind.Info, "语气词，不播报");
+            Emit(u.Id, SubtitleKind.Info, T("语气词，不播报"));
             Drop(slot, rec, "backchannel");
             return;
         }
         if (_opt.FilterBackchannel && IsDanglingFragment(source))
         {
-            Emit(u.Id, SubtitleKind.Info, "半句话，不播报");
+            Emit(u.Id, SubtitleKind.Info, T("半句话，不播报"));
             Drop(slot, rec, "fragment");
             return;
         }
@@ -449,20 +451,20 @@ public sealed class TranslationChannel
         if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
         if (tr.Confidence == TranslationConfidence.Blocked)
         {
-            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "内容被平台审核拦截，未播报" : "内容被平台审核拦截，未发送");
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? T("内容被平台审核拦截，未播报") : T("内容被平台审核拦截，未发送"));
             Drop(slot, rec, "blocked");
             return;
         }
         if (tr.Confidence == TranslationConfidence.Garbled)
         {
-            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "没听清，未播报" : "没听清，未发送，请再说一遍");
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? T("没听清，未播报") : T("没听清，未发送，请再说一遍"));
             Drop(slot, rec, "garbled");
             return;
         }
         if (tr.Confidence == TranslationConfidence.Low && IsTooShortToGuess(source))
         {
             // 一两个词还没把握：多半是噪音或听错的碎片，硬翻只会编出一句话
-            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? "没听清，未播报" : "没听清，未发送，请再说一遍");
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? T("没听清，未播报") : T("没听清，未发送，请再说一遍"));
             Drop(slot, rec, "garbled");
             return;
         }
@@ -635,8 +637,8 @@ public sealed class TranslationChannel
         if (_inFlight.TryRemove(slot.Id, out var e))
         {
             if (string.IsNullOrEmpty(e.R.Outcome)) e.R.Outcome = slot.EndReason ?? "done";
-            if (slot.EndReason == "stale") Emit(slot.Id, SubtitleKind.Dropped, "排队太久，已跳过过时内容：" + slot.Text);
-            if (slot.EndReason == "skipped") Emit(slot.Id, SubtitleKind.Dropped, "这句卡住太久，先播后面的" + (string.IsNullOrEmpty(slot.Text) ? "" : "：" + slot.Text));
+            if (slot.EndReason == "stale") Emit(slot.Id, SubtitleKind.Dropped, T("排队太久，已跳过过时内容：") + slot.Text);
+            if (slot.EndReason == "skipped") Emit(slot.Id, SubtitleKind.Dropped, T("这句卡住太久，先播后面的") + (string.IsNullOrEmpty(slot.Text) ? "" : "：" + slot.Text));
             if (slot.EndReason == "done" && slot.History.Count > 0)
             {
                 LastPlayed = (slot.Text, slot.History);

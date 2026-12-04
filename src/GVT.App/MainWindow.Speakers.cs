@@ -1,8 +1,11 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using GVT.App.Models;
 using GVT.Core.Speakers;
+
+using GVT.Core.Localization;
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
@@ -32,18 +35,18 @@ public partial class MainWindow
             SpMoveButtons.Children.Add(SpButton(SpeakerLabel(item.Session, k), () => MoveSentence(item, k)));
             if (item.SpeakerKey != null) SpMergeButtons.Children.Add(SpButton(SpeakerLabel(item.Session, k), () => MergeSpeaker(item, k)));
         }
-        SpMoveButtons.Children.Add(SpButton("新的队友", () => MoveSentence(item, null)));
+        SpMoveButtons.Children.Add(SpButton(T("新的队友"), () => MoveSentence(item, null)));
         SpMergeLabel.Visibility = SpMergeButtons.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         SpEditPanel.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
         SpNote.Text = editable
-            ? "改正之后，以后的判断会按改过的来。"
-            : "上一局的队友只能改名。";
+            ? T("改正之后，以后的判断会按改过的来。")
+            : T("上一局的队友只能改名。");
         SpeakerPopup.IsOpen = true;
         if (SpName.IsEnabled) Dispatcher.BeginInvoke(() => { SpName.Focus(); SpName.SelectAll(); }, System.Windows.Threading.DispatcherPriority.Input);
         e.Handled = true;
     }
 
-    private string SpeakerLabel(string session, string key) => _timeline.SpeakerName(session, key) is { } n ? $"{n}（{key}）" : "队友 " + key;
+    private string SpeakerLabel(string session, string key) => _timeline.SpeakerName(session, key) is { } n ? $"{n}（{key}）" : T("队友 {0}", key);
 
     private Button SpButton(string text, Action onClick)
     {
@@ -57,7 +60,7 @@ public partial class MainWindow
         if (_spItem?.SpeakerKey is not { } key) return;
         _timeline.RenameSpeaker(_spItem.Session, key, SpName.Text);
         SpeakerPopup.IsOpen = false;
-        Toast(string.IsNullOrWhiteSpace(SpName.Text) ? $"已恢复成“队友 {key}”" : $"队友 {key} 改名为“{SpName.Text.Trim()}”");
+        Toast(string.IsNullOrWhiteSpace(SpName.Text) ? T("已恢复成“{0}”", T("队友 {0}", key)) : T("{0} 改名为“{1}”", T("队友 {0}", key), SpName.Text.Trim()));
     }
 
     private void SpName_KeyDown(object sender, KeyEventArgs e)
@@ -74,7 +77,7 @@ public partial class MainWindow
         // 这句没有声纹（太短）：只改界面上的标注
         label ??= key ?? NextFreeLabel(item.Session);
         _timeline.SetSpeaker(item, label);
-        Toast($"这句改成了{_timeline.SpeakerName(item.Session, label) ?? "队友 " + label}");
+        Toast(T("这句改成了{0}", _timeline.SpeakerName(item.Session, label) ?? T("队友 {0}", label)));
     }
 
     private void MergeSpeaker(TimelineItem item, string into)
@@ -82,7 +85,7 @@ public partial class MainWindow
         if (item.SpeakerKey is not { } from) return;
         _engine?.Speakers?.Clusterer.Merge(from, into);
         _timeline.MergeSpeakers(item.Session, from, into);
-        Toast($"队友 {from} 已合并到{_timeline.SpeakerName(item.Session, into) ?? "队友 " + into}");
+        Toast(T("{0} 已合并到{1}", T("队友 {0}", from), _timeline.SpeakerName(item.Session, into) ?? T("队友 {0}", into)));
     }
 
     private string NextFreeLabel(string session)
@@ -106,7 +109,7 @@ public partial class MainWindow
     {
         SpeakerIdCheck.IsChecked = _cfg.Receive.SpeakerId;
         PerSpeakerCheck.IsChecked = _cfg.Receive.PerSpeakerVoices;
-        var choices = GVT.Core.Config.VoiceCatalog.ChineseAll.Select(v => new VoiceChoice(v.Id, $"{v.Name} · {v.Description}")).ToList();
+        var choices = GVT.Core.Config.VoiceCatalog.ChineseAll.Select(v => new VoiceChoice(v.Id, $"{v.DisplayName} · {v.DisplayDescription}")).ToList();
         var boxes = SpeakerVoiceBoxes;
         for (int i = 0; i < boxes.Length; i++)
         {
@@ -124,7 +127,7 @@ public partial class MainWindow
         PerSpeakerPanel.IsEnabled = _cfg.Receive.PerSpeakerVoices;
         PerSpeakerPanel.Opacity = _cfg.Receive.PerSpeakerVoices ? 1 : 0.5;
         SaveSpeakerVoices();
-        if (_cfg.Receive.PerSpeakerVoices && !_cfg.Receive.SpeakerId) Toast("还需要在“设备与接入”里打开“区分不同队友”");
+        if (_cfg.Receive.PerSpeakerVoices && !_cfg.Receive.SpeakerId) Toast(T("还需要在“设备与接入”里打开“区分不同队友”"));
     }
 
     private void SpeakerVoice_Changed(object sender, SelectionChangedEventArgs e)
@@ -150,6 +153,6 @@ public partial class MainWindow
         if (key == null) return;
         var tts = GVT.Core.Config.VoiceCatalog.Resolve(voiceId, _cfg.Receive.TtsRate, _cfg.Receive.Style, _cfg.Receive.CustomInstruction, _cfg.DashScope.TtsModel, "zh");
         try { await VoicePreview.PlayAsync(_cfg, key, tts, VoicePreview.ChineseSample); }
-        catch (Exception ex) { Toast("试听失败：" + ex.Message); }
+        catch (Exception ex) { Toast(T("试听失败：") + ex.Message); }
     }
 }

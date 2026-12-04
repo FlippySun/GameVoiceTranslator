@@ -1,7 +1,9 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App.Controls;
 
@@ -46,7 +48,7 @@ public partial class BudgetPicker : UserControl
         var s = CustomBox.Text.Trim().TrimStart('¥', '￥');
         if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) || v < 0.5 || v > 1000)
         {
-            ErrorText.Text = "请输入 0.5 到 1000 之间的金额";
+            ErrorText.Text = T("请输入 0.5 到 1000 之间的金额");
             ErrorText.Visibility = Visibility.Visible;
             return;
         }
@@ -60,5 +62,5 @@ public partial class BudgetPicker : UserControl
         Changed?.Invoke(v);
     }
 
-    public static string Describe(double v) => v <= 0 ? "不限" : $"¥{v:0.##}";
+    public static string Describe(double v) => v <= 0 ? T("不限") : $"¥{v:0.##}";
 }

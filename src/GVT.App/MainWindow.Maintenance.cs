@@ -1,9 +1,12 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using GVT.Core.Maintenance;
 using GVT.Core.Pipeline;
+
+using GVT.Core.Localization;
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
@@ -21,7 +24,7 @@ public partial class MainWindow
     {
         int mb = _cfg.Debug.LogsMaxMb;
         (mb switch { 200 => Logs200, 1000 => Logs1000, 2000 => Logs2000, <= 0 => Logs0, _ => Logs500 }).IsChecked = true;
-        VersionText.Text = "当前版本 " + UpdateChecker.CurrentVersion.ToString(3);
+        VersionText.Text = T("当前版本 {0}", UpdateChecker.CurrentVersion.ToString(3));
         AutoUpdateCheck.IsChecked = _cfg.Update.AutoCheck;
         _ = CleanLogsAsync(silent: true);
 
@@ -59,16 +62,16 @@ public partial class MainWindow
         try
         {
             var r = await Task.Run(() => LogJanitor.Clean(dir, max, protect));
-            LogsSizeText.Text = $"现在占用 {LogJanitor.Mb(r.BytesAfter)} MB" + (r.FilesDeleted > 0 ? $"，刚清理了 {r.FilesDeleted} 个旧文件" : "");
+            LogsSizeText.Text = T("现在占用 {0} MB", LogJanitor.Mb(r.BytesAfter)) + (r.FilesDeleted > 0 ? T("，刚清理了 {0} 个旧文件", r.FilesDeleted) : "");
             if (!silent)
-                Toast(max <= 0 ? "当前设置为不限大小，没有清理"
-                    : r.FilesDeleted > 0 ? $"已删除 {r.FilesDeleted} 个旧文件，释放 {LogJanitor.Mb(r.BytesBefore - r.BytesAfter)} MB"
-                    : "没有超过上限，不需要清理");
+                Toast(max <= 0 ? T("当前设置为不限大小，没有清理")
+                    : r.FilesDeleted > 0 ? T("已删除 {0} 个旧文件，释放 {1} MB", r.FilesDeleted, LogJanitor.Mb(r.BytesBefore - r.BytesAfter))
+                    : T("没有超过上限，不需要清理"));
         }
         catch (Exception ex)
         {
             Log.Warn("日志清理失败：" + ex.Message);
-            if (!silent) Toast("清理失败：" + ex.Message);
+            if (!silent) Toast(T("清理失败：") + ex.Message);
         }
     }
 
@@ -97,23 +100,23 @@ public partial class MainWindow
         if (_checkingUpdate) return;
         _checkingUpdate = true;
         CheckUpdateBtn.IsEnabled = false;
-        UpdateCheckText.Text = "正在检查…";
+        UpdateCheckText.Text = T("正在检查…");
         try
         {
             // 手动检查时不理会“跳过这个版本”
             var r = await _updater.CheckAsync(UpdateChecker.CurrentVersion, manual ? null : _cfg.Update.SkippedVersion);
             _cfg.Update.LastCheckUtc = DateTime.UtcNow;
             _cfg.Save();
-            UpdateCheckText.Text = $"上次检查：{DateTime.Now:MM-dd HH:mm}，" + (r == null ? "已是最新版本" : $"有新版本 {r.Version.ToString(3)}");
-            if (r == null) { if (manual) Toast("已是最新版本"); return; }
+            UpdateCheckText.Text = T("上次检查：{0}，", DateTime.Now.ToString("MM-dd HH:mm")) + (r == null ? T("已是最新版本") : T("有新版本 {0}", r.Version.ToString(3)));
+            if (r == null) { if (manual) Toast(T("已是最新版本")); return; }
             Log.Info($"发现新版本 {r.Version.ToString(3)}");
             ShowUpdateBanner(r);
         }
         catch (Exception ex)
         {
-            UpdateCheckText.Text = "检查失败：" + ShortError(ex);
+            UpdateCheckText.Text = T("检查失败：") + ShortError(ex);
             Log.Warn("检查更新失败：" + ex.Message);
-            if (manual) Toast("检查更新失败：" + ShortError(ex));
+            if (manual) Toast(T("检查更新失败：") + ShortError(ex));
         }
         finally
         {
@@ -124,9 +127,9 @@ public partial class MainWindow
 
     private static string ShortError(Exception ex) => ex switch
     {
-        TaskCanceledException => "连接 GitHub 超时",
-        System.Net.Http.HttpRequestException h when h.StatusCode is System.Net.HttpStatusCode.Forbidden => "GitHub 暂时限制了访问，稍后再试",
-        System.Net.Http.HttpRequestException => "连不上 GitHub",
+        TaskCanceledException => T("连接 GitHub 超时"),
+        System.Net.Http.HttpRequestException h when h.StatusCode is System.Net.HttpStatusCode.Forbidden => T("GitHub 暂时限制了访问，稍后再试"),
+        System.Net.Http.HttpRequestException => T("连不上 GitHub"),
         _ => ex.Message,
     };
 
@@ -134,12 +137,12 @@ public partial class MainWindow
     {
         _release = r;
         _downloaded = null;
-        UpdateTitle.Text = $"发现新版本 {r.Version.ToString(3)}";
-        UpdateStatus.Text = $"当前 {UpdateChecker.CurrentVersion.ToString(3)}。点“更新”会在后台下载并校验，装好后自动重新打开。";
-        UpdateNotes.Text = string.IsNullOrWhiteSpace(r.Notes) ? "（这个版本没有写更新说明）" : CleanMarkdown(r.Notes);
+        UpdateTitle.Text = T("发现新版本 {0}", r.Version.ToString(3));
+        UpdateStatus.Text = T("当前 {0}。点“更新”会在后台下载并校验，装好后自动重新打开。", UpdateChecker.CurrentVersion.ToString(3));
+        UpdateNotes.Text = string.IsNullOrWhiteSpace(r.Notes) ? T("（这个版本没有写更新说明）") : CleanMarkdown(r.Notes);
         UpdateNotesBox.Visibility = Visibility.Collapsed;
         UpdateProgress.Visibility = Visibility.Collapsed;
-        SetUpdateButtons(go: "更新", goEnabled: true, skip: true, later: true, page: false);
+        SetUpdateButtons(go: T("更新"), goEnabled: true, skip: true, later: true, page: false);
         UpdateBanner.Visibility = Visibility.Visible;
     }
 
@@ -182,7 +185,7 @@ public partial class MainWindow
         {
             _cfg.Update.SkippedVersion = _release.Version.ToString(3);
             _cfg.Save();
-            Toast($"已跳过 {_cfg.Update.SkippedVersion}，有更新的版本时再提醒");
+            Toast(T("已跳过 {0}，有更新的版本时再提醒", _cfg.Update.SkippedVersion));
         }
         _downloadCts?.Cancel();
         UpdateBanner.Visibility = Visibility.Collapsed;
@@ -192,7 +195,7 @@ public partial class MainWindow
     private void UpdatePage_Click(object sender, RoutedEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo(_release?.PageUrl ?? UpdateChecker.ReleasesPage) { UseShellExecute = true }); }
-        catch (Exception ex) { Toast("打不开浏览器：" + ex.Message); }
+        catch (Exception ex) { Toast(T("打不开浏览器：") + ex.Message); }
     }
 
     private async void UpdateGo_Click(object sender, RoutedEventArgs e)
@@ -201,33 +204,33 @@ public partial class MainWindow
         if (_downloaded != null) { InstallUpdate(); return; }
 
         _downloadCts = new CancellationTokenSource();
-        SetUpdateButtons(go: "正在下载…", goEnabled: false, skip: false, later: true, page: false);
-        UpdateLaterBtn.Content = "取消";
+        SetUpdateButtons(go: T("正在下载…"), goEnabled: false, skip: false, later: true, page: false);
+        UpdateLaterBtn.Content = T("取消");
         UpdateProgress.Value = 0;
         UpdateProgress.Visibility = Visibility.Visible;
         var progress = new Progress<double>(p =>
         {
             UpdateProgress.Value = p;
-            UpdateStatus.Text = $"正在下载安装包… {p:P0}";
+            UpdateStatus.Text = T("正在下载安装包… {0}", p.ToString("P0"));
         });
         try
         {
             _downloaded = await _updater.DownloadAsync(_release, progress, _downloadCts.Token);
             UpdateProgress.Visibility = Visibility.Collapsed;
-            UpdateLaterBtn.Content = "稍后";
+            UpdateLaterBtn.Content = T("稍后");
             RefreshInstallButton();
         }
         catch (OperationCanceledException) when (_downloadCts.IsCancellationRequested)
         {
-            UpdateLaterBtn.Content = "稍后";
+            UpdateLaterBtn.Content = T("稍后");
         }
         catch (Exception ex)
         {
             Log.Warn("下载更新失败：" + ex.Message);
             UpdateProgress.Visibility = Visibility.Collapsed;
-            UpdateLaterBtn.Content = "稍后";
-            UpdateStatus.Text = "下载失败：" + ShortError(ex) + "。可以稍后再试，或者打开下载页手动安装。";
-            SetUpdateButtons(go: "重试", goEnabled: true, skip: true, later: true, page: true);
+            UpdateLaterBtn.Content = T("稍后");
+            UpdateStatus.Text = T("下载失败：") + ShortError(ex) + T("。可以稍后再试，或者打开下载页手动安装。");
+            SetUpdateButtons(go: T("重试"), goEnabled: true, skip: true, later: true, page: true);
         }
     }
 
@@ -237,9 +240,9 @@ public partial class MainWindow
         if (_downloaded == null || UpdateBanner.Visibility != Visibility.Visible) return;
         bool running = _engine != null;
         UpdateStatus.Text = running
-            ? "安装包已下载并校验通过。正在翻译，不会打断；停止翻译后点“安装并重启”。"
-            : "安装包已下载并校验通过。安装大约需要半分钟，装好后会自动重新打开。";
-        SetUpdateButtons(go: running ? "停止翻译后安装" : "安装并重启", goEnabled: !running, skip: false, later: true, page: false);
+            ? T("安装包已下载并校验通过。正在翻译，不会打断；停止翻译后点“安装并重启”。")
+            : T("安装包已下载并校验通过。安装大约需要半分钟，装好后会自动重新打开。");
+        SetUpdateButtons(go: running ? T("停止翻译后安装") : T("安装并重启"), goEnabled: !running, skip: false, later: true, page: false);
     }
 
     private void InstallUpdate()
@@ -251,7 +254,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            UpdateStatus.Text = "无法启动安装：" + ex.Message;
+            UpdateStatus.Text = T("无法启动安装：") + ex.Message;
             SetUpdateButtons(go: null, goEnabled: false, skip: false, later: true, page: true);
             return;
         }

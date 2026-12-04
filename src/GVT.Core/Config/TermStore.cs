@@ -1,6 +1,8 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Text.Json;
 using GVT.Core.Pipeline;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.Core.Config;
 
@@ -21,7 +23,7 @@ public sealed class TermPack
     [System.Text.Json.Serialization.JsonIgnore]
     public bool BuiltIn { get; set; }
 
-    public override string ToString() => Name;
+    public override string ToString() => GVT.Core.Localization.Loc.T(Name);
 }
 
 /// <summary>“我的术语”文件：用户自己加的、改写内置的、屏蔽内置的词条。</summary>
@@ -116,7 +118,7 @@ public sealed class TermStore
 
     public Glossary Build(string? packId, string teammateNote)
     {
-        var pack = Find(packId) ?? Find(DefaultPackId) ?? _packs.Values.FirstOrDefault() ?? new TermPack { Id = "empty", Name = "（无）" };
+        var pack = Find(packId) ?? Find(DefaultPackId) ?? _packs.Values.FirstOrDefault() ?? new TermPack { Id = "empty", Name = T("（无）") };
         var chain = new List<TermPack>();
         for (var p = pack; p != null && !chain.Contains(p) && chain.Count < 8; p = Find(p.Extends)) chain.Insert(0, p);
 
@@ -176,8 +178,8 @@ public sealed class TermStore
     public TermPack Import(string file)
     {
         var p = JsonSerializer.Deserialize<TermPack>(File.ReadAllText(file), AppConfig.JsonOptions)
-            ?? throw new InvalidDataException("不是有效的术语包文件");
-        if (p.Entries.Count == 0) throw new InvalidDataException("术语包里没有词条");
+            ?? throw new InvalidDataException(T("不是有效的术语包文件"));
+        if (p.Entries.Count == 0) throw new InvalidDataException(T("术语包里没有词条"));
         if (string.IsNullOrWhiteSpace(p.Id)) p.Id = Path.GetFileNameWithoutExtension(file);
         p.Id = new string(p.Id.Trim().ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '-').ToArray());
         if (string.IsNullOrWhiteSpace(p.Name)) p.Name = p.Id;

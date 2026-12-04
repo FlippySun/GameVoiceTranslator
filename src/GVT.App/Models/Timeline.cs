@@ -1,7 +1,9 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using GVT.Core.Pipeline;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App.Models;
 
@@ -51,7 +53,7 @@ public sealed class TimelineItem : Observable
     public bool IsMate => Channel == "接收";
     public bool IsSystem => !IsMe && !IsMate;
 
-    public string Who => IsMe ? "我" : IsMate ? (SpeakerName ?? (SpeakerKey != null ? "队友 " + SpeakerKey : "队友")) : "系统";
+    public string Who => IsMe ? T("我") : IsMate ? (SpeakerName ?? (SpeakerKey != null ? T("队友 {0}", SpeakerKey) : T("队友"))) : T("系统");
 
     // ---------- 区分队友 ----------
 
@@ -117,8 +119,8 @@ public sealed class TimelineItem : Observable
     public System.Windows.Media.SolidColorBrush WhoSoftBrush => BrushFor(WhoColor, 0x1A);
     /// <summary>浮窗里名字标签的底色（略深一点，游戏画面上更显眼）。</summary>
     public System.Windows.Media.SolidColorBrush WhoTagBrush => BrushFor(WhoColor, 0x33);
-    public string? WhoTip => IsMate && SpeakerKey != null ? "点击给这个队友改名，或者改正这句是谁说的" : null;
-    public string Route => IsMe ? "中 → EN" : IsMate ? "EN → 中" : "";
+    public string? WhoTip => IsMate && SpeakerKey != null ? T("点击给这个队友改名，或者改正这句是谁说的") : null;
+    public string Route => IsMe ? T("中 → EN") : IsMate ? T("EN → 中") : "";
     public string TimeText => Time.ToString("HH:mm:ss");
 
     public string Source { get => _source; set { if (Set(ref _source, value)) RaiseTexts(); } }
@@ -134,7 +136,7 @@ public sealed class TimelineItem : Observable
     public int AudioRate { get; set; } = 48000;
     public bool HasAudio => _audio is { Length: > 0 };
     public bool IsPlaying { get => _isPlaying; set => Set(ref _isPlaying, value); }
-    public string PlayTip => IsMe ? "在耳机里听队友听到的英文（不会再发出去）" : "在耳机里重听这句中文";
+    public string PlayTip => IsMe ? T("在耳机里听队友听到的英文（不会再发出去）") : T("在耳机里重听这句中文");
 
     /// <summary>浮窗淡出用。</summary>
     public double Opacity { get => _opacity; set => Set(ref _opacity, value); }
@@ -151,11 +153,11 @@ public sealed class TimelineItem : Observable
 
     public string StateText => State switch
     {
-        ItemState.Listening => "正在听",
-        ItemState.Translating => "翻译中",
-        ItemState.Done => IsMe ? "已发给队友" : "已播报",
-        ItemState.Skipped => string.IsNullOrEmpty(Note) ? "已跳过" : Note,
-        ItemState.Error => string.IsNullOrEmpty(Note) ? "失败" : Note,
+        ItemState.Listening => T("正在听"),
+        ItemState.Translating => T("翻译中"),
+        ItemState.Done => IsMe ? T("已发给队友") : T("已播报"),
+        ItemState.Skipped => string.IsNullOrEmpty(Note) ? T("已跳过") : Note,
+        ItemState.Error => string.IsNullOrEmpty(Note) ? T("失败") : Note,
         _ => "",
     };
 
@@ -166,7 +168,17 @@ public sealed class TimelineItem : Observable
     private bool _hasFeedback;
     /// <summary>这句已经反馈过（卡片上一直显示“已反馈”）。</summary>
     public bool HasFeedback { get => _hasFeedback; set { if (Set(ref _hasFeedback, value)) Raise(nameof(FeedbackText)); } }
-    public string FeedbackText => HasFeedback ? "已反馈" : "反馈";
+    public string FeedbackText => HasFeedback ? T("已反馈") : T("反馈");
+
+    /// <summary>界面语言切换后重新取一遍显示文字。</summary>
+    public void RefreshLanguage()
+    {
+        RaiseTexts();
+        RaiseWho();
+        Raise(nameof(Route));
+        Raise(nameof(PlayTip));
+        Raise(nameof(FeedbackText));
+    }
 
     private void RaiseTexts()
     {
@@ -197,7 +209,7 @@ public sealed class TimelineStore
         if (e.UtteranceId <= 0 || e.Channel is not ("发送" or "接收"))
         {
             // 系统提示 / 取消提示 / 重播提示
-            if (e.Kind == SubtitleKind.Info && e.Text.StartsWith("已取消")) return; // 取消由对应卡片状态体现
+            if (e.Kind == SubtitleKind.Info && e.Text.StartsWith(T("已取消"))) return; // 取消由对应卡片状态体现
             var sys = new TimelineItem(e.Channel is "发送" or "接收" ? e.Channel + "·提示" : "系统", 0)
             {
                 Note = e.Text,
@@ -295,7 +307,7 @@ public sealed class TimelineStore
         if (item.State is ItemState.Listening or ItemState.Translating)
         {
             if (outcome is "empty" or "empty-translation") { Remove(item); return; }
-            if (outcome is "cancelled" or "取消本句" or "停止" or "通道已关闭") { item.Note = "已取消"; item.State = ItemState.Skipped; }
+            if (outcome is "cancelled" or "取消本句" or "停止" or "通道已关闭") { item.Note = T("已取消"); item.State = ItemState.Skipped; }
         }
     }
 

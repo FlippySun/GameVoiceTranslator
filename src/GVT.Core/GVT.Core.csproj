@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- 内置术语包和 1.0.2 默认词库（迁移时比较用），编进程序 -->
     <EmbeddedResource Include="Terms\**\*.json" />
+    <!-- 界面语言表（中文 → 其他语言） -->
+    <EmbeddedResource Include="Localization\*.json" />
   </ItemGroup>
 
 </Project>

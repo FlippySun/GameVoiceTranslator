@@ -1,6 +1,8 @@
-using GVT.Core.Aliyun;
+﻿using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.Core.Pipeline;
 
@@ -99,9 +101,9 @@ public sealed class Engine : IDisposable
         var micDev = DeviceCatalog.FindCapture(c.MicDevice);
         var outDev = DeviceCatalog.FindRender(c.OutputDevice);
         if (DeviceCatalog.LooksVirtualCable(micDev.FriendlyName))
-            Warn($"“我的麦克风”是虚拟设备（{micDev.FriendlyName}），请确认这不是游戏用的那条虚拟线，否则会回环。");
+            Warn(T("“我的麦克风”是虚拟设备（{0}），请确认这不是游戏用的那条虚拟线，否则会回环。", micDev.FriendlyName));
         if (!DeviceCatalog.LooksVirtualCable(outDev.FriendlyName))
-            Warn($"译音输出设备“{outDev.FriendlyName}”不像虚拟线。英文译音会直接从这个设备放出来。");
+            Warn(T("译音输出设备“{0}”不像虚拟线。英文译音会直接从这个设备放出来。", outDev.FriendlyName));
 
         _sendOut = Track(new OutputMixer(outDev));
         var player = new SpeechQueuePlayer(_sendOut.SampleRate, _sendOut.Channels, _services.TtsSampleRate)
@@ -162,9 +164,9 @@ public sealed class Engine : IDisposable
         var srcDev = DeviceCatalog.FindCapture(c.SourceDevice);
         var hpDev = DeviceCatalog.FindRender(c.HeadphoneDevice);
         if (DeviceCatalog.LooksVirtualCable(hpDev.FriendlyName))
-            throw new InvalidOperationException($"“我的耳机”解析成了虚拟设备 {hpDev.FriendlyName}。请在设置里指定真实耳机，否则会产生回环。");
+            throw new InvalidOperationException(T("“我的耳机”解析成了虚拟设备 {0}。请在设置里指定真实耳机，否则会产生回环。", hpDev.FriendlyName));
         if (string.Equals(srcDev.FriendlyName, _mic?.DeviceName, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("“队友声音来源”和“我的麦克风”是同一个设备，会把自己的话当成队友的话翻译。");
+            throw new InvalidOperationException(T("“队友声音来源”和“我的麦克风”是同一个设备，会把自己的话当成队友的话翻译。"));
 
         _hpOut = Track(new OutputMixer(hpDev));
         _passthrough = new PassthroughProvider(_hpOut.SampleRate, _hpOut.Channels) { TargetGain = OriginalGain(false) };
@@ -371,7 +373,7 @@ public sealed class Engine : IDisposable
         var slot = Receive.Player.Enqueue(-1, Receive.Epoch, last.Value.Text);
         foreach (var chunk in last.Value.Audio.ToList()) Receive.Player.Append(slot, chunk);
         Receive.Player.Complete(slot);
-        Subtitle?.Invoke(new SubtitleEvent("接收", -1, SubtitleKind.Info, "重播：" + last.Value.Text, DateTime.Now));
+        Subtitle?.Invoke(new SubtitleEvent("接收", -1, SubtitleKind.Info, T("重播：") + last.Value.Text, DateTime.Now));
     }
 
     /// <summary>音色、风格、语速改动后调用，下一句开始生效。</summary>
@@ -426,7 +428,7 @@ public sealed class Engine : IDisposable
             BudgetPaused = true;
             if (Send != null) Send.Enabled = false;
             if (Receive != null) Receive.Enabled = false;
-            Warn($"已达到本次预算 ¥{_usage.BudgetYuan:F2}，两个方向都已暂停（原声照常）。可以点“再加 ¥5 继续”。");
+            Warn(T("已达到本次预算 ¥{0}，两个方向都已暂停（原声照常）。可以点“再加 ¥5 继续”。", _usage.BudgetYuan.ToString("F2")));
         }
     }
 
@@ -452,8 +454,8 @@ public sealed class Engine : IDisposable
     {
         if (!Running) return;
         if (isSend && Send != null) Send.Enabled = false;
-        Warn($"{what}已停止工作{(ex != null ? $"：{ex.Message}" : "")}。" +
-             (isSend ? "发送已暂停，不会改用其他设备。" : "中文播报已中断；如果原声也听不到，请把游戏语音输出改回耳机。"));
+        Warn(T("{0}已停止工作", T(what)) + (ex != null ? T("：") + ex.Message : "") + T("。") +
+             (isSend ? T("发送已暂停，不会改用其他设备。") : T("中文播报已中断；如果原声也听不到，请把游戏语音输出改回耳机。")));
     }
 
     private void Warn(string msg)

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,6 +10,9 @@ using GVT.Core.Audio;
 using GVT.Core.Config;
 using GVT.Core.Pipeline;
 using GVT.Core.Setup;
+
+using GVT.Core.Localization;
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
@@ -74,7 +77,7 @@ public partial class MainWindow
     private void CreateKey_Click(object sender, RoutedEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo(ApiKeyUrl) { UseShellExecute = true }); }
-        catch (Exception ex) { Toast("打不开浏览器：" + ex.Message); }
+        catch (Exception ex) { Toast(T("打不开浏览器：") + ex.Message); }
     }
 
     private void GoToApiKey()
@@ -98,7 +101,7 @@ public partial class MainWindow
             var names = new List<string>();
             if (!d.SendCable) names.Add("VB-CABLE");
             if (!d.RecvCable) names.Add("Hi-Fi Cable");
-            EnvMissingText.Text = $"缺少虚拟声卡 {string.Join(" 和 ", names)}。点右上角“安装环境”一键装好（需要联网，会弹一次管理员授权）。";
+            EnvMissingText.Text = T("缺少虚拟声卡 {0}。点右上角“安装环境”一键装好（需要联网，会弹一次管理员授权）。", string.Join(T(" 和 "), names));
         }
     }
 
@@ -107,16 +110,16 @@ public partial class MainWindow
     private async Task InstallEnvironmentAsync()
     {
         if (_installing) return;
-        if (_engine != null) { Toast("请先停止翻译，再安装环境"); return; }
+        if (_engine != null) { Toast(T("请先停止翻译，再安装环境")); return; }
         _installing = true;
         InstallEnvBtn.IsEnabled = false;
-        InstallEnvText.Text = "正在安装…";
+        InstallEnvText.Text = T("正在安装…");
         InstallEnvIcon.Text = "";
         var spin = new RotateTransform();
         InstallEnvIcon.RenderTransformOrigin = new Point(0.5, 0.5);
         InstallEnvIcon.RenderTransform = spin;
         spin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.1)) { RepeatBehavior = RepeatBehavior.Forever });
-        Toast("先从 VB-Audio 官网下载安装包，之后请在弹出的窗口里点“是”");
+        Toast(T("先从 VB-Audio 官网下载安装包，之后请在弹出的窗口里点“是”"));
         DriverInstaller.Result result;
         try { result = await DriverInstaller.InstallAsync(_cfg, new Progress<string>(s => InstallEnvText.Text = s)); }
         catch (Exception ex) { result = new(DriverInstaller.Outcome.Failed, ex.Message); }
@@ -124,7 +127,7 @@ public partial class MainWindow
         {
             spin.BeginAnimation(RotateTransform.AngleProperty, null);
             InstallEnvIcon.Text = "";
-            InstallEnvText.Text = "安装环境";
+            InstallEnvText.Text = T("安装环境");
             InstallEnvBtn.IsEnabled = true;
             _installing = false;
         }
@@ -142,12 +145,12 @@ public partial class MainWindow
                 ShowInstalledNotice(result.Message);
                 break;
             case DriverInstaller.Outcome.NeedsRestart:
-                ShowNotice("warn", "还差一步：重启电脑", result.Message, new List<NoticeRow>(), preflight: false);
+                ShowNotice("warn", T("还差一步：重启电脑"), result.Message, new List<NoticeRow>(), preflight: false);
                 break;
             default:
-                ShowNotice("danger", "安装没有完成", result.Message, new List<NoticeRow>
+                ShowNotice("danger", T("安装没有完成"), result.Message, new List<NoticeRow>
                 {
-                    new() { Glyph = "", GlyphBrush = Res("B.Text2"), Title = "再试一次", Detail = "会再弹出一次管理员授权。", ActionText = "重新安装", Action = () => _ = InstallEnvironmentAsync() },
+                    new() { Glyph = "", GlyphBrush = Res("B.Text2"), Title = T("再试一次"), Detail = T("会再弹出一次管理员授权。"), ActionText = T("重新安装"), Action = () => _ = InstallEnvironmentAsync() },
                 }, preflight: false);
                 break;
         }
@@ -157,13 +160,13 @@ public partial class MainWindow
     {
         var rows = new List<NoticeRow>
         {
-            new() { Glyph = "", GlyphBrush = Res("B.Me"), Title = "游戏 / 语音软件的麦克风", Detail = "选 CABLE Output (VB-Audio Virtual Cable)" },
-            new() { Glyph = "", GlyphBrush = Res("B.Mate"), Title = "游戏 / 语音软件的语音输出", Detail = "选 Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)，游戏音效仍用你的耳机",
-                    ActionText = "查看设置方法", Action = () => { NavSetup.IsChecked = true; Dispatcher.BeginInvoke(() => GuideCard.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded); } },
+            new() { Glyph = "", GlyphBrush = Res("B.Me"), Title = T("游戏 / 语音软件的麦克风"), Detail = T("选 CABLE Output (VB-Audio Virtual Cable)") },
+            new() { Glyph = "", GlyphBrush = Res("B.Mate"), Title = T("游戏 / 语音软件的语音输出"), Detail = T("选 Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)，游戏音效仍用你的耳机"),
+                    ActionText = T("查看设置方法"), Action = () => { NavSetup.IsChecked = true; Dispatcher.BeginInvoke(() => GuideCard.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded); } },
         };
         if (!SecretStore.HasApiKey)
-            rows.Add(new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = "还没有配置 API Key", Detail = "保存后就可以开始翻译了。", ActionText = "去配置", Action = GoToApiKey });
-        ShowNotice("ok", "环境已装好", message + "最后在游戏和语音软件里选好下面两项：", rows, preflight: false);
+            rows.Add(new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = T("还没有配置 API Key"), Detail = T("保存后就可以开始翻译了。"), ActionText = T("去配置"), Action = GoToApiKey });
+        ShowNotice("ok", T("环境已装好"), message + T("最后在游戏和语音软件里选好下面两项："), rows, preflight: false);
     }
 
     // =====================================================================
@@ -175,15 +178,15 @@ public partial class MainWindow
     {
         var issues = EnvironmentCheck.Run(_cfg, SecretStore.HasApiKey);
         if (issues.Count == 0) { if (_noticeIsPreflight) HideNotice(); return true; }
-        ShowNotice("danger", "还不能开始翻译", $"发现 {issues.Count} 个问题，处理好后再点开始：", issues.Select(ToRow).ToList(), preflight: true);
+        ShowNotice("danger", T("还不能开始翻译"), T("发现 {0} 个问题，处理好后再点开始：", issues.Count), issues.Select(ToRow).ToList(), preflight: true);
         return false;
     }
 
     private NoticeRow ToRow(EnvIssue i) => i.Fix switch
     {
-        EnvFix.ApiKey => new() { Glyph = "", GlyphBrush = Res("B.Danger"), Title = i.Title, Detail = i.Detail, ActionText = "去配置", Action = GoToApiKey },
-        EnvFix.InstallDrivers => new() { Glyph = "", GlyphBrush = Res("B.Danger"), Title = i.Title, Detail = i.Detail, ActionText = "安装环境", Action = () => { GoToDevices(); _ = InstallEnvironmentAsync(); } },
-        _ => new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = i.Title, Detail = i.Detail, ActionText = "去选择", Action = GoToDevices },
+        EnvFix.ApiKey => new() { Glyph = "", GlyphBrush = Res("B.Danger"), Title = i.Title, Detail = i.Detail, ActionText = T("去配置"), Action = GoToApiKey },
+        EnvFix.InstallDrivers => new() { Glyph = "", GlyphBrush = Res("B.Danger"), Title = i.Title, Detail = i.Detail, ActionText = T("安装环境"), Action = () => { GoToDevices(); _ = InstallEnvironmentAsync(); } },
+        _ => new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = i.Title, Detail = i.Detail, ActionText = T("去选择"), Action = GoToDevices },
     };
 
     private void GoToDevices()
@@ -207,13 +210,13 @@ public partial class MainWindow
         var issues = EnvironmentCheck.Run(_cfg, SecretStore.HasApiKey);
         if (issues.Count > 0)
         {
-            NoticeSub.Text = $"还有 {issues.Count} 个问题，处理好后再点开始：";
+            NoticeSub.Text = T("还有 {0} 个问题，处理好后再点开始：", issues.Count);
             NoticeList.ItemsSource = issues.Select(ToRow).ToList();
             return;
         }
-        ShowNotice("ok", "都准备好了", "可以开始翻译了。", new List<NoticeRow>
+        ShowNotice("ok", T("都准备好了"), T("可以开始翻译了。"), new List<NoticeRow>
         {
-            new() { Glyph = "", GlyphBrush = Res("B.Ok"), Title = "开始翻译", Detail = $"之后也可以按控制台的开始按钮。", ActionText = "开始", Action = () => { NavHome.IsChecked = true; StartEngine(); } },
+            new() { Glyph = "", GlyphBrush = Res("B.Ok"), Title = T("开始翻译"), Detail = T("之后也可以按控制台的开始按钮。"), ActionText = T("开始"), Action = () => { NavHome.IsChecked = true; StartEngine(); } },
         }, preflight: false);
         _noticeHide = DispatcherTimerHolder.Once(TimeSpan.FromSeconds(8), HideNotice);
     }
@@ -289,16 +292,16 @@ public partial class MainWindow
         UpdateBudgetTexts();
         _engine?.ResumeIfBudgetAllows();
         if (_engine?.BudgetPaused == false) WarnText.Text = "";
-        Toast(yuan <= 0 ? "单次花费上限：不限" : $"单次花费上限：¥{yuan:0.##}");
+        Toast(yuan <= 0 ? T("单次花费上限：不限") : T("单次花费上限：¥{0}", yuan.ToString("0.##")));
     }
 
     private void UpdateBudgetTexts()
     {
         var limit = BudgetPicker.Describe(_cfg.Budget.SessionBudgetYuan);
-        SideBudget.Text = $"上限 {limit}";
+        SideBudget.Text = T("上限 {0}", limit);
         DiagBudget.Value = _cfg.Budget.SessionBudgetYuan;
         var cost = _engine?.Usage.CostYuan ?? 0;
-        PopupCost.Text = _engine == null ? "当前没有在翻译。" : $"这次已花费 ¥{cost:F3}。";
+        PopupCost.Text = _engine == null ? T("当前没有在翻译。") : T("这次已花费 ¥{0}。", cost.ToString("F3"));
     }
 
     // =====================================================================
@@ -408,7 +411,7 @@ public partial class MainWindow
         Hide();
         if (!_cfg.General.TrayHintShown)
         {
-            _tray.ShowHint("游戏双译仍在后台运行", _engine != null ? "翻译和快捷键照常工作。双击右下角的图标可以重新打开。" : "双击右下角的图标可以重新打开，右键可以开始翻译或退出。");
+            _tray.ShowHint(T("游戏双译仍在后台运行"), _engine != null ? T("翻译和快捷键照常工作。双击右下角的图标可以重新打开。") : T("双击右下角的图标可以重新打开，右键可以开始翻译或退出。"));
             _cfg.General.TrayHintShown = true;
             _cfg.Save();
         }
@@ -468,10 +471,10 @@ public partial class MainWindow
         NavHome.IsChecked = true;
         var fakeCfg = new AppConfig();
         var issues = EnvironmentCheck.Run(fakeCfg, hasApiKey: false, render: new[] { "扬声器 (USB Audio)" }, capture: new[] { "麦克风 (USB Audio)" }, defaultRender: "扬声器 (USB Audio)", defaultCapture: "麦克风 (USB Audio)");
-        ShowNotice("danger", "还不能开始翻译", $"发现 {issues.Count} 个问题，处理好后再点开始：", issues.Select(ToRow).ToList(), preflight: false);
+        ShowNotice("danger", T("还不能开始翻译"), T("发现 {0} 个问题，处理好后再点开始：", issues.Count), issues.Select(ToRow).ToList(), preflight: false);
         await Task.Delay(600);
         SavePng(this, P("notice"));
-        ShowInstalledNotice("虚拟声卡已装好，软件里的设备也已自动选好。");
+        ShowInstalledNotice(T("虚拟声卡已装好，软件里的设备也已自动选好。"));
         await Task.Delay(400);
         SavePng(this, P("notice-installed"));
         HideNotice();
