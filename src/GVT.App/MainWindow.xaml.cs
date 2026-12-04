@@ -10,6 +10,7 @@ using GVT.App.Models;
 using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
+using GVT.Core.Feedback;
 using GVT.Core.Pipeline;
 
 namespace GVT.App;
@@ -96,6 +97,7 @@ public partial class MainWindow : Window
         InitTerms();
         UpdatePackLabel();
         InitMaintenance();
+        InitFeedback();
         InitShell();
         UpdateHero();
         _loading = false;
@@ -145,6 +147,24 @@ public partial class MainWindow : Window
         await Task.Delay(600);
         SavePng(this, System.IO.Path.Combine(dir, "update.png"));
         UpdateBanner.Visibility = Visibility.Collapsed;
+        if (_timeline.Items.FirstOrDefault(i => i.IsMate && i.Id == 1) is { } fbItem)
+        {
+            Feedback_Click(new Button { Tag = fbItem }, new RoutedEventArgs());
+            ((CheckBox)FbTypes.Children[1]).IsChecked = true;
+            FbTermToggle.IsChecked = true;
+            FbTermPanel.Visibility = Visibility.Visible;
+            FbTermWord.Text = "cracked";
+            await Task.Delay(500);
+            SavePng(this, System.IO.Path.Combine(dir, "feedback.png"));
+            FeedbackDialog.Visibility = Visibility.Collapsed;
+        }
+        var demoReport = new SessionReport(DateTime.Now.AddMinutes(-83));
+        foreach (var (ch, outcome, ms) in new[] { ("接收", "done", 1100.0), ("接收", "done", 1200.0), ("接收", "backchannel", 0), ("接收", "already-target", 0), ("发送", "done", 1000.0) })
+            demoReport.Add(new LatencyRecord { Channel = ch, Outcome = outcome, EndToPlayMs = outcome == "done" ? ms : null });
+        ShowReport(demoReport.Build(DateTime.Now, 1.84, 3));
+        await Task.Delay(500);
+        SavePng(this, System.IO.Path.Combine(dir, "report.png"));
+        ReportBox.Visibility = Visibility.Collapsed;
         await Task.Delay(300);
         if (args_EditOverlay()) { _overlay.SetEditMode(true); await Task.Delay(400); }
         SavePng(_overlay, System.IO.Path.Combine(dir, "float.png"));
@@ -363,6 +383,7 @@ public partial class MainWindow : Window
         WarnText.Text = "";
         try
         {
+            BeginSessionReport();
             var glossary = _terms.Current;
             var services = new DashScopeServices(_cfg.DashScope, key, glossary);
             _engine = new Engine(_cfg, services, glossary, AppContext.BaseDirectory);
@@ -388,13 +409,14 @@ public partial class MainWindow : Window
 
     private void StopEngine()
     {
+        if (_engine != null) EndSessionReport(_engine);
         _engine?.Dispose();
         _engine = null;
         StopWatchdog();
         _tray?.SetRunning(false);
         UpdateHero();
         UpdateBudgetTexts();
-        Toast("翻译已停止");
+        // 停止后弹出本局报告（代替原来的“翻译已停止”提示）
         RefreshInstallButton();
         _ = CleanLogsAsync(silent: true);
     }
@@ -404,6 +426,7 @@ public partial class MainWindow : Window
         _timer.Stop();
         _updateTimer.Stop();
         _downloadCts?.Cancel();
+        RebuildCorpusOnExit();
         _engine?.Dispose();
         _engine = null;
         StopWatchdog();
@@ -794,6 +817,7 @@ public partial class MainWindow : Window
 
     private void OnLatency(LatencyRecord r)
     {
+        RecordLatency(r);
         _timeline.Complete(r.Channel, r.Id, r.Outcome);
         AddLog(r.ToString());
         if (r.Outcome != "done" || r.EndToPlayMs == null) return;
@@ -893,5 +917,6 @@ public partial class MainWindow : Window
         _timeline.AttachAudio("发送", 2, tone, 48000);
         _timeline.AttachAudio("接收", 1, tone, 48000);
         _timeline.Items.First(i => i.IsMe && i.Id == 2).IsPlaying = true;
+        _timeline.Items.First(i => i.IsMate && i.Id == 2).HasFeedback = true;
     }
 }

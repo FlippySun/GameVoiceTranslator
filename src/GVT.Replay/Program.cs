@@ -235,24 +235,29 @@ catch (Exception ex)
 }
 
 static List<(string Text, string[] MustHave)> LoadCorpus(string path)
+    => LoadCorpusWithReference(path).Select(c => (c.Text, c.MustHave)).ToList();
+
+/// <summary>第三列（可选）是参考译文：软件内反馈里用户填的正确译文，没有关键词时只并排打印、人工核对。</summary>
+static List<(string Text, string[] MustHave, string? Reference)> LoadCorpusWithReference(string path)
     => File.ReadAllLines(path)
         .Where(l => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith('#'))
         .Select(l =>
         {
             var parts = l.Split('\t');
             var must = parts.Length > 1 ? parts[1].Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) : Array.Empty<string>();
-            return (parts[0].Trim(), must);
+            var reference = parts.Length > 2 && !string.IsNullOrWhiteSpace(parts[2]) ? parts[2].Trim() : null;
+            return (parts[0].Trim(), must, reference);
         }).ToList();
 
 async Task<int> RunMt(string corpusPath)
 {
     var (_, svc) = Services();
-    var corpus = LoadCorpus(corpusPath);
+    var corpus = LoadCorpusWithReference(corpusPath);
     var outPath = Path.Combine(Log.LogDirectory, $"mt-{cfg.DashScope.Translator}-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
     var sb = new StringBuilder("source,translation,ms,missing\n");
     var latencies = new List<double>();
-    int fails = 0;
-    foreach (var (text, must) in corpus)
+    int fails = 0, manual = 0;
+    foreach (var (text, must, reference) in corpus)
     {
         var sw = Stopwatch.StartNew();
         string tr;
@@ -273,13 +278,21 @@ async Task<int> RunMt(string corpusPath)
                         m.Length == 2 ? System.Text.RegularExpressions.RegexOptions.None : System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 : !m.Split('/').Any(alt => tr.Contains(alt, StringComparison.OrdinalIgnoreCase)))
             .ToArray();
+        if (must.Length == 0 && reference != null)
+        {
+            // 只有参考译文、没有关键词：不判对错，并排打印给人看
+            manual++;
+            Console.WriteLine($"? {sw.ElapsedMilliseconds,5}ms  {text}  →  {tr}   参考：{reference}（需人工核对）");
+            sb.AppendLine($"\"{text.Replace("\"", "\"\"")}\",\"{tr.Replace("\"", "\"\"")}\",{sw.ElapsedMilliseconds},\"参考：{reference.Replace("\"", "\"\"")}\"");
+            continue;
+        }
         if (missing.Length > 0) fails++;
         Console.WriteLine($"{(missing.Length > 0 ? "✗" : "✓")} {sw.ElapsedMilliseconds,5}ms  {text}  →  {tr}{(missing.Length > 0 ? "   缺少: " + string.Join(", ", missing) : "")}");
         sb.AppendLine($"\"{text.Replace("\"", "\"\"")}\",\"{tr.Replace("\"", "\"\"")}\",{sw.ElapsedMilliseconds},\"{string.Join(" ", missing)}\"");
     }
     File.WriteAllText(outPath, sb.ToString(), new UTF8Encoding(true));
     PrintPercentiles("翻译耗时", latencies);
-    Console.WriteLine($"关键词检查未通过：{fails}/{corpus.Count}。结果：{outPath}");
+    Console.WriteLine($"关键词检查未通过：{fails}/{corpus.Count - manual}" + (manual > 0 ? $"，另有 {manual} 句需人工核对" : "") + $"。结果：{outPath}");
     return 0;
 }
 

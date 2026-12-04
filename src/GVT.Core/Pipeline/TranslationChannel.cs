@@ -115,7 +115,7 @@ public sealed class TranslationChannel
         {
             if (_current != null) EndUtteranceLocked();
             u = new Utterance(Interlocked.Increment(ref _nextId), Epoch, _epochCts.Token);
-            if (_opt.SaveAudioDir != null) u.Recorded = new List<float>();
+            u.Recorded = new List<float>(); // 反馈时附上这句的录音（最近 60 句留在内存里）
             try
             {
                 u.Asr = StartAsrSession();
@@ -159,6 +159,7 @@ public sealed class TranslationChannel
         _current = null;
         if (u == null) return;
         u.EndTicks = Stopwatch.GetTimestamp();
+        RememberAudio(u.Id, u.Recorded);
         // 在句末就占好播放顺序，后面的句子即使先翻译完也要排在它后面
         u.Slot = _player.Enqueue(u.Id, u.Epoch);
         var rec = new LatencyRecord { Channel = _opt.Name, Id = u.Id };
@@ -328,7 +329,7 @@ public sealed class TranslationChannel
                 (source, language) = (r.Text, r.Language);
             }
             rec.Source = source;
-            if (u.Recorded != null) SaveRecording(u, source);
+            if (u.Recorded != null && _opt.SaveAudioDir != null) SaveRecording(u, source);
             if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
 
             if (IsNoise(source)) { Drop(slot, rec, "empty"); return; }
@@ -534,6 +535,24 @@ public sealed class TranslationChannel
         }
         if (_player.PendingCount == 0 && Volatile.Read(ref _processing) == 0 && _enabled)
             SetStage(IsCapturing ? ChannelStage.Listening : ChannelStage.Idle);
+    }
+
+    private const int RecentAudioMax = 60;
+    private readonly ConcurrentDictionary<long, float[]> _recentAudio = new();
+    private readonly ConcurrentQueue<long> _recentAudioOrder = new();
+
+    /// <summary>最近 60 句的识别音频（16 kHz 单声道），反馈时附上；找不到返回 null。</summary>
+    public float[]? RecentAudio(long id) => _recentAudio.TryGetValue(id, out var a) ? a : null;
+
+    /// <summary>最近几句的识别音频（停止翻译时留一份，停止后还能反馈）。</summary>
+    public IReadOnlyDictionary<long, float[]> RecentAudioSnapshot() => new Dictionary<long, float[]>(_recentAudio);
+
+    private void RememberAudio(long id, List<float>? recorded)
+    {
+        if (recorded == null || recorded.Count == 0) return;
+        _recentAudio[id] = recorded.ToArray();
+        _recentAudioOrder.Enqueue(id);
+        while (_recentAudioOrder.Count > RecentAudioMax && _recentAudioOrder.TryDequeue(out var old)) _recentAudio.TryRemove(old, out _);
     }
 
     private void SaveRecording(Utterance u, string recognized)

@@ -109,6 +109,26 @@
                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"/>
                                 <TextBlock Text="{Binding StateText}" Style="{StaticResource T.Caption}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="{Binding TimeText}" Style="{StaticResource T.Caption}" Margin="10,0,0,0" VerticalAlignment="Center" Opacity="0.7"/>
+                                <!-- 反馈：鼠标移到卡片上时出现；反馈过的句子一直显示“已反馈” -->
+                                <Button x:Name="FbBtn" Margin="10,-4,0,-4" Padding="7,2" Cursor="Hand" Visibility="Hidden" FocusVisualStyle="{x:Null}"
+                                        Click="Feedback_Click" Tag="{Binding}" ToolTip="这句听错了、翻错了或者不该跳过？标记一下，或者直接改正术语">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" CornerRadius="8" Background="{StaticResource B.Surface3}" BorderBrush="{StaticResource B.BorderStrong}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource B.Text3}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="FbGlyph" Text="&#xE7C1;" FontFamily="{StaticResource F.Icon}" FontSize="11" Foreground="{StaticResource B.Text2}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="FbText" Text="{Binding FeedbackText}" FontSize="11.5" Foreground="{StaticResource B.Text2}" Margin="5,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                             <TextBlock x:Name="Primary" Text="{Binding Primary}" FontSize="16" FontWeight="Medium"
                                        Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="23"/>
@@ -148,6 +168,18 @@
                 <DataTrigger Binding="{Binding IsError}" Value="True">
                     <Setter TargetName="Bar" Property="Background" Value="{StaticResource B.Danger}"/>
                     <Setter TargetName="SysText" Property="Foreground" Value="{StaticResource B.Danger}"/>
+                </DataTrigger>
+                <Trigger SourceName="Card" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="FbBtn" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding HasFeedback}" Value="True">
+                    <Setter TargetName="FbBtn" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="FbGlyph" Property="Foreground" Value="{StaticResource B.Warn}"/>
+                    <Setter TargetName="FbText" Property="Foreground" Value="{StaticResource B.Warn}"/>
+                </DataTrigger>
+                <!-- 还在识别 / 翻译的句子不能反馈 -->
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                    <Setter TargetName="FbBtn" Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
                     <BeginStoryboard>
@@ -223,6 +255,32 @@
 
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource T.Label}">
             <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+
+        <!-- 可多选的小标签（反馈的问题类型） -->
+        <Style x:Key="ChipCheck" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Bd" CornerRadius="999" Padding="12,5" Background="{StaticResource B.Surface3}" BorderBrush="{StaticResource B.BorderStrong}" BorderThickness="1">
+                            <TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{StaticResource B.Text2}" FontSize="12.5"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource B.Text3}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource B.Me}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource B.MeSoft}"/>
+                                <Setter TargetName="T" Property="Foreground" Value="{StaticResource B.Text}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
@@ -1110,6 +1168,19 @@
                                         </StackPanel>
                                         <TextBlock x:Name="LogsSizeText" Style="{StaticResource T.Caption}" Margin="2,6,0,0"/>
                                     </StackPanel>
+                                    <StackPanel Margin="0,12,40,4">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                            <TextBlock Text="反馈" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="在控制台的对话记录里，把鼠标移到某句话上可以标记问题或改正术语。&#x0a;导出的反馈包里有标记过的句子、对应日期的运行日志和我的术语，可以附在 GitHub Issue 里。&#x0a;日志里有你和队友说过的话，分享前请确认；API Key 不在里面。"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Style="{StaticResource BtnBase}" Content="导出反馈包…" Click="ExportFeedback_Click" VerticalAlignment="Center"/>
+                                            <CheckBox x:Name="ExportAudioCheck" Style="{StaticResource Toggle}" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="包含录音" Foreground="{StaticResource B.Text}"/>
+                                            </CheckBox>
+                                        </StackPanel>
+                                        <TextBlock x:Name="FeedbackCountText" Style="{StaticResource T.Caption}" Margin="2,6,0,0"/>
+                                    </StackPanel>
                                     <StackPanel Margin="0,12,0,4">
                                         <TextBlock Text="关于与更新" Style="{StaticResource FieldLabel}"/>
                                         <StackPanel Orientation="Horizontal">
@@ -1193,6 +1264,109 @@
         </Border>
 
         <!-- 关闭方式对话框 -->
+        <!-- 本局报告：停止翻译后弹出，约 10 秒后自动收起，点 × 关闭 -->
+        <Border x:Name="ReportBox" Grid.Column="1" Style="{StaticResource FloatCard}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                Margin="0,0,0,26" Padding="18,14" MaxWidth="620" Visibility="Collapsed">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Padding="6,2" VerticalAlignment="Top" Margin="12,-4,-8,0" Click="ReportClose_Click">
+                    <TextBlock Text="&#xE711;" FontFamily="{StaticResource F.Icon}" FontSize="11"/>
+                </Button>
+                <TextBlock DockPanel.Dock="Left" Text="&#xE9D9;" FontFamily="{StaticResource F.Icon}" FontSize="16" Foreground="{StaticResource B.Me}" VerticalAlignment="Top" Margin="0,2,12,0"/>
+                <TextBlock x:Name="ReportText" Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="22"/>
+            </DockPanel>
+        </Border>
+
+        <!-- 反馈一句话 -->
+        <Grid x:Name="FeedbackDialog" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#99000000">
+            <Border Style="{StaticResource FloatCard}" Width="600" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel>
+                    <TextBlock x:Name="FbTitle" Text="反馈这句话" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" FontFamily="{StaticResource F.Display}"/>
+                    <Border Style="{StaticResource Inset}" Margin="0,12,0,14">
+                        <StackPanel>
+                            <TextBlock x:Name="FbSource" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="FbTranslation" Foreground="{StaticResource B.Text2}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="FbStatus" Style="{StaticResource T.Caption}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="哪里有问题（可多选）" Style="{StaticResource FieldLabel}"/>
+                    <WrapPanel x:Name="FbTypes">
+                        <CheckBox Style="{StaticResource ChipCheck}" Content="听错了"/>
+                        <CheckBox Style="{StaticResource ChipCheck}" Content="翻错了"/>
+                        <CheckBox Style="{StaticResource ChipCheck}" Content="不该跳过"/>
+                        <CheckBox Style="{StaticResource ChipCheck}" Content="不该播报"/>
+                        <CheckBox Style="{StaticResource ChipCheck}" Content="太慢了"/>
+                        <CheckBox Style="{StaticResource ChipCheck}" Content="其他"/>
+                    </WrapPanel>
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="正确的原话（听错时填）" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="FbExpectedSource"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="正确的译文（翻错时填）" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="FbExpectedTranslation"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="备注（可选）" Style="{StaticResource FieldLabel}" Margin="0,12,0,6"/>
+                    <TextBox x:Name="FbNote"/>
+
+                    <CheckBox x:Name="FbTermToggle" Style="{StaticResource Toggle}" Margin="0,16,0,0" Click="FbTermToggle_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="改正并调整术语" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
+                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="把某个词以后该怎么翻、常被听成什么记到“我的术语”里，下一句就按新的说法翻译。&#x0a;识别方面的改动（被听成了）对翻译立即生效。"/>
+                        </StackPanel>
+                    </CheckBox>
+                    <Border x:Name="FbTermPanel" Style="{StaticResource Inset}" Margin="0,10,0,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock x:Name="FbTermWordLabel" Text="英文词" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="FbTermWord" LostFocus="FbTermWord_LostFocus"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock x:Name="FbTermTargetLabel" Text="应该翻成" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="FbTermTarget"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="识别时被听成了（可选）" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="FbTermMisheard"/>
+                                </StackPanel>
+                            </Grid>
+                            <WrapPanel Margin="0,10,0,0">
+                                <CheckBox x:Name="FbTermKeep" Style="{StaticResource Toggle}" Margin="0,0,20,0">
+                                    <TextBlock Text="中文里保留英文原名" Foreground="{StaticResource B.Text}"/>
+                                </CheckBox>
+                                <CheckBox x:Name="FbTermThisPack" Style="{StaticResource Toggle}">
+                                    <TextBlock x:Name="FbTermThisPackText" Text="只在当前游戏生效" Foreground="{StaticResource B.Text}"/>
+                                </CheckBox>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <DockPanel Margin="0,20,0,0">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{StaticResource BtnGhost}" Content="取消" Click="FbCancel_Click" IsCancel="True"/>
+                            <Button Style="{StaticResource BtnPrimary}" Content="保存" Margin="8,0,0,0" Padding="22,7" Click="FbSave_Click"/>
+                        </StackPanel>
+                        <Button x:Name="FbDeleteBtn" DockPanel.Dock="Left" Style="{StaticResource BtnGhost}" Content="撤销这条反馈" Click="FbDelete_Click" Visibility="Collapsed"/>
+                        <TextBlock x:Name="FbError" Foreground="{StaticResource B.Danger}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="10,0"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
         <Grid x:Name="CloseDialog" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#99000000">
             <Border x:Name="CloseCard" Style="{StaticResource FloatCard}" Width="440" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Border.RenderTransform><ScaleTransform x:Name="CloseScale" CenterX="220" CenterY="140"/></Border.RenderTransform>

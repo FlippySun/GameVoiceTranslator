@@ -425,5 +425,17 @@ public sealed class Engine : IDisposable
         StatusChanged?.Invoke();
     }
 
+    /// <summary>某一句的识别音频（16 kHz 单声道，最近 60 句）。</summary>
+    public float[]? RecentAudio(string channel, long id) => (channel == Send?.Name ? Send : channel == Receive?.Name ? Receive : null)?.RecentAudio(id);
+
+    /// <summary>两个方向最近几句的识别音频，停止前留一份。</summary>
+    public Dictionary<(string Channel, long Id), float[]> RecentAudioSnapshot()
+    {
+        var d = new Dictionary<(string, long), float[]>();
+        foreach (var ch in new[] { Send, Receive })
+            if (ch != null) foreach (var (id, a) in ch.RecentAudioSnapshot()) d[(ch.Name, id)] = a;
+        return d;
+    }
+
     public void Dispose() => Stop();
 }

@@ -42,6 +42,8 @@ public sealed class TimelineItem : Observable
     }
 
     public string Channel { get; }
+    /// <summary>属于哪一局（反馈时区分不同局里编号相同的句子）。</summary>
+    public string Session { get; init; } = "";
     public long Id { get; }
     public DateTime Time { get; }
 
@@ -95,6 +97,11 @@ public sealed class TimelineItem : Observable
     public bool IsFaded => State is ItemState.Skipped;
     public bool IsError => State is ItemState.Error;
 
+    private bool _hasFeedback;
+    /// <summary>这句已经反馈过（卡片上一直显示“已反馈”）。</summary>
+    public bool HasFeedback { get => _hasFeedback; set { if (Set(ref _hasFeedback, value)) Raise(nameof(FeedbackText)); } }
+    public string FeedbackText => HasFeedback ? "已反馈" : "反馈";
+
     private void RaiseTexts()
     {
         Raise(nameof(Primary));
@@ -137,7 +144,7 @@ public sealed class TimelineStore
         var key = (e.Channel, e.UtteranceId);
         if (!_index.TryGetValue(key, out var item))
         {
-            item = new TimelineItem(e.Channel, e.UtteranceId);
+            item = new TimelineItem(e.Channel, e.UtteranceId) { Session = Session };
             _index[key] = item;
             Add(item);
         }
@@ -188,6 +195,15 @@ public sealed class TimelineStore
             if (outcome is "empty" or "empty-translation") { Remove(item); return; }
             if (outcome is "cancelled" or "取消本句" or "停止" or "通道已关闭") { item.Note = "已取消"; item.State = ItemState.Skipped; }
         }
+    }
+
+    /// <summary>当前这一局的标识（反馈用）。每次点开始换一个，旧卡片保留但不再接收新字幕（新一局的句子编号会从 1 重新开始）。</summary>
+    public string Session { get; private set; } = "";
+
+    public void NewSession(string session)
+    {
+        Session = session;
+        _index.Clear();
     }
 
     public void Clear()
