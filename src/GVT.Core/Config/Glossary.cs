@@ -72,6 +72,37 @@ public sealed class Glossary
         return JsonSerializer.Deserialize<Glossary>(File.ReadAllText(path), AppConfig.JsonOptions) ?? new Glossary();
     }
 
+    private Dictionary<string, string> _callouts = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>报点表（键已按 QuickTranslations.Normalize 归一化）：整句只说了这个时直接用中文，不调用翻译模型。</summary>
+    public Dictionary<string, string> Callouts
+    {
+        get => Volatile.Read(ref _callouts);
+        set => Volatile.Write(ref _callouts, new Dictionary<string, string>(value, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private int _revision;
+    private (int Revision, string Value)? _signature;
+
+    /// <summary>每次整体替换（换包、改术语）加一。</summary>
+    [JsonIgnore] public int Revision => Volatile.Read(ref _revision);
+
+    /// <summary>词条和报点表内容的哈希：本机译文快取用它判断术语有没有变过。</summary>
+    [JsonIgnore] public string Signature
+    {
+        get
+        {
+            var rev = Revision;
+            if (_signature is { } s && s.Revision == rev) return s.Value;
+            var sb = new System.Text.StringBuilder(PackId).Append('|');
+            foreach (var (a, b) in TermsFor(Direction.EnToZh).Concat(TermsFor(Direction.ZhToEn))) sb.Append(a).Append('>').Append(b).Append(';');
+            foreach (var (k, v) in Callouts.OrderBy(p => p.Key, StringComparer.Ordinal)) sb.Append(k).Append('=').Append(v).Append(';');
+            var value = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sb.ToString())))[..12];
+            _signature = (rev, value);
+            return value;
+        }
+    }
+
     /// <summary>换成另一份合并结果（词条、场景说明），已经拿着这个对象的翻译器下一句就用新的。</summary>
     public void ReplaceWith(Glossary other)
     {
@@ -81,6 +112,8 @@ public sealed class Glossary
         GameEn = other.GameEn;
         TeammateNote = other.TeammateNote;
         Entries = other.Entries.ToList();
+        Callouts = other.Callouts;
+        Interlocked.Increment(ref _revision);
     }
 
     private static bool HasCjk(string s) => s.Any(GVT.Core.Pipeline.TextUtil.IsCjk);

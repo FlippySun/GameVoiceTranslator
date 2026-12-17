@@ -39,6 +39,8 @@ static class Regress
             return new QwenTranslator(cfg.DashScope, key, store.Build(p, ""));
         });
         var fingerprint = translators.Values.First().PromptFingerprint();
+        // 英译中先走和软件里一样的短报点快查（报点表、整句术语；不用本机快取），查到就不调用模型
+        var quick = cases.Select(c => c.Pack).Distinct().ToDictionary(p => p, p => new GVT.Core.Pipeline.QuickTranslations(store.Build(p, ""), null));
 
         Console.WriteLine($"回归测试：{cases.Count} 句 × {o.Runs} 次，{cfg.DashScope.Translator} {Model(cfg)}，提示词指纹 {fingerprint}，并发 {o.Parallel}");
         var results = new CaseResult[cases.Count];
@@ -47,7 +49,17 @@ static class Regress
         var tasks = cases.Select(async (c, i) =>
         {
             var r = new CaseResult { Id = c.Id, Direction = c.Direction, Pack = c.Pack, Section = c.Section, Source = c.Source, Manual = c.Manual };
-            for (int run = 0; run < o.Runs; run++)
+            if (c.Direction == "en2zh" && quick[c.Pack].TryLookup(c.Source, out var q, out var how))
+            {
+                r.Quick = how;
+                for (int run = 0; run < o.Runs; run++)
+                {
+                    r.Translations.Add(q);
+                    r.Ms.Add(0);
+                    r.Missing.Add(c.Manual ? Array.Empty<string>() : Regression.Missing(q, c.Must));
+                }
+            }
+            for (int run = r.Runs; run < o.Runs; run++)
             {
                 await gate.WaitAsync();
                 Stopwatch sw = new();
@@ -75,7 +87,7 @@ static class Regress
             }
             results[i] = r;
             var n = Interlocked.Increment(ref done);
-            Console.WriteLine($"{(r.Manual ? "?" : r.Pass ? "✓" : r.Unstable ? "~" : "✗")} {n,3}/{cases.Count} {r.Ms.Average(),5:F0}ms  {c.Source}  →  {r.Translations[0]}"
+            Console.WriteLine($"{(r.Manual ? "?" : r.Pass ? "✓" : r.Unstable ? "~" : "✗")} {n,3}/{cases.Count} {(r.Quick != "" ? "快查 " + r.Quick : $"{r.Ms.Average(),5:F0}ms")}  {c.Source}  →  {r.Translations[0]}"
                 + (r.Missing.FirstOrDefault(m => m.Length > 0) is { } miss ? "   缺少: " + string.Join(", ", miss) : "")
                 + (c.Reference != null && c.Manual ? "   参考：" + c.Reference : ""));
         });

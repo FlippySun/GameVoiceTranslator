@@ -235,5 +235,25 @@
     { "Zh": "Ultra 极品", "En": "Ultra", "ZhAliases": [ "红色" ], "Category": "其他", "Note": "最高稀有度（红） [攻略:metaradar/dmzmap]。简中官方名未查到" },
     { "Zh": "毒圈", "En": "gas", "ZhAliases": [ "辐射区" ], "EnAliases": [ "radiation", "the zone", "radiation zone", "radiation storm" ], "Category": "地点", "Note": "MW4 DMZ 里是辐射风暴（radiation），玩家仍常说毒圈" },
     { "Zh": "钥匙", "En": "key", "ZhAliases": [ "门卡" ], "EnAliases": [ "keys" ], "Category": "物品" }
-  ]
+  ],
+  "Callouts": {
+    "plates": "甲板",
+    "need plates": "要甲板",
+    "plating": "在插甲",
+    "plate up": "插甲",
+    "i'm plating": "我在插甲",
+    "exfil": "撤离",
+    "let's exfil": "撤离吧",
+    "uav": "有无人机",
+    "uav up": "无人机开了",
+    "self res": "自救",
+    "chopper": "直升机",
+    "chopper incoming": "直升机来了",
+    "contract": "接任务",
+    "loadout": "空投装备",
+    "boss": "Boss 来了",
+    "juggernaut": "重甲兵",
+    "ai": "人机",
+    "bots": "人机"
+  }
 }

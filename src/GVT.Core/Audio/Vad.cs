@@ -115,6 +115,14 @@ public sealed class VadSegmenter
     public event Action<float[]>? SpeechStart; // 参数：预缓冲 + 已确认的开头
     public event Action<float[]>? SpeechAudio;
     public event Action? SpeechEnd;
+    /// <summary>一句话中间静音达到 PauseMs（参数：已经静音了多少毫秒）。每段停顿只触发一次；推测翻译用。</summary>
+    public event Action<int>? SpeechPause;
+    /// <summary>触发过 SpeechPause 之后又开始说话（这句还没结束）。</summary>
+    public event Action? SpeechResume;
+
+    /// <summary>静音多久算“停顿”（触发 SpeechPause）；0 = 不触发。应小于 EndSilenceMs。</summary>
+    public int PauseMs { get; set; }
+    private bool _pauseSignaled;
 
     public bool InSpeech => _inSpeech;
     /// <summary>静音已够结束一句时再问一次：返回 true（这句话明显没说完）就改用 UnfinishedEndSilenceMs。</summary>
@@ -176,7 +184,18 @@ public sealed class VadSegmenter
         SpeechAudio?.Invoke(frame);
         _utteranceFrames++;
         if (p < _cfg.EndThreshold) _silenceFrames++;
-        else { _silenceFrames = 0; _speechFrames++; }
+        else
+        {
+            _silenceFrames = 0;
+            _speechFrames++;
+            if (_pauseSignaled) { _pauseSignaled = false; SpeechResume?.Invoke(); }
+        }
+
+        if (PauseMs > 0 && !_pauseSignaled && _silenceFrames == MsToFrames(PauseMs))
+        {
+            _pauseSignaled = true;
+            SpeechPause?.Invoke(_silenceFrames * Frame / 16);
+        }
 
         bool silentEnough = _silenceFrames >= MsToFrames(_cfg.EndSilenceMs)
             && (_silenceFrames >= MsToFrames(Math.Max(_cfg.EndSilenceMs, _cfg.UnfinishedEndSilenceMs)) || LooksUnfinished?.Invoke() != true);
@@ -184,6 +203,7 @@ public sealed class VadSegmenter
         {
             _inSpeech = false;
             _silenceFrames = 0;
+            _pauseSignaled = false;
             SpeechEnd?.Invoke();
         }
     }
@@ -198,7 +218,7 @@ public sealed class VadSegmenter
     /// <summary>强制结束当前句（例如关闭通道时）。</summary>
     public void ForceEnd()
     {
-        if (_inSpeech) { _inSpeech = false; SpeechEnd?.Invoke(); }
+        if (_inSpeech) { _inSpeech = false; _pauseSignaled = false; SpeechEnd?.Invoke(); }
         _candidate.Clear(); _candidateFrames = 0;
     }
 }

@@ -51,6 +51,14 @@ public sealed class ChannelOptions
     public SpeakerTracker? Speakers { get; init; }
     /// <summary>某个队友（标签，判断不了为 null）用哪个音色；空 = 都用 Tts。每句调用，设置改了下一句生效。</summary>
     public Func<string?, TtsVoice>? VoiceForSpeaker { get; set; }
+    /// <summary>推测翻译：停顿时（SpeechPaused）先用识别中间结果翻译，最终结果相同就直接用。</summary>
+    public bool Speculate { get; init; }
+    /// <summary>一句话最多推测几次。</summary>
+    public int MaxSpeculations { get; init; } = 2;
+    /// <summary>短报点快查（英译中）；null = 不用。</summary>
+    public QuickTranslations? Quick { get; init; }
+    /// <summary>快查命中的短句，同一局里再出现时复用合成好的声音；null = 不缓存。</summary>
+    public SpeechClipCache? ClipCache { get; init; }
 }
 
 public enum ChannelStage { Off, Idle, Listening, Processing, Speaking, Error }
@@ -141,9 +149,19 @@ public sealed class TranslationChannel
                 u.LastPartial = t;
                 string shown;
                 long id;
-                lock (_lock) { shown = RemoveSpokenPrefix(t, u.ConsumedText); id = u.Id; }
+                bool paused;
+                lock (_lock) { shown = RemoveSpokenPrefix(t, u.ConsumedText); id = u.Id; paused = u.Paused && _current == u; }
                 if (shown.Length > 0) Emit(id, SubtitleKind.Partial, shown);
+                // 停顿中识别结果还在更新（识别比声音慢一点）：用新的结果再推测一次
+                if (paused) TrySpeculate(u, SpeculationText(u));
             };
+            if (u.Asr is DualLanguageAsr dual)
+                dual.EnglishPartialChanged += _ =>
+                {
+                    bool paused;
+                    lock (_lock) paused = u.Paused && _current == u;
+                    if (paused) TrySpeculate(u, SpeculationText(u));
+                };
             if (_opt.StreamSentences && u.Asr is ISentenceAsr sentences) sentences.SentenceFinal += (sid, text) => OnSentenceFinal(u, sid, text);
             u.Asr.Push(preRoll16k);
             u.Recorded?.AddRange(preRoll16k.ToArray());
@@ -172,12 +190,70 @@ public sealed class TranslationChannel
         lock (_lock) EndUtteranceLocked();
     }
 
+    /// <summary>
+    /// 语音检测发现正在说的这句停顿了 silentMs 毫秒（还没到判定结束的时长）。记下真正停止说话的时间（统计延迟用）；
+    /// 开了推测翻译时，用此刻的识别中间结果先发起翻译。
+    /// </summary>
+    public void SpeechPaused(int silentMs)
+    {
+        Utterance? u;
+        lock (_lock)
+        {
+            u = _current;
+            if (u == null) return;
+            u.Paused = true;
+            u.PauseTicks = Stopwatch.GetTimestamp() - (long)(silentMs / 1000.0 * Stopwatch.Frequency);
+        }
+        TrySpeculate(u, SpeculationText(u));
+    }
+
+    /// <summary>
+    /// 推测用哪段中间结果：自动判断语种那一路是拉丁字母（多半是英文）就用它；否则（认成了阿拉伯文、中文等）
+    /// 用指定英文那一路的，因为最终多半也会改用英文读法。
+    /// </summary>
+    private static string SpeculationText(Utterance u)
+    {
+        var p = u.LastPartial;
+        if (u.Asr is DualLanguageAsr d && !LooksLatin(p) && d.EnglishPartial.Trim().Length > 0) return d.EnglishPartial;
+        return p;
+    }
+
+    /// <summary>文字里的字母大多是英文字母。</summary>
+    internal static bool LooksLatin(string s)
+    {
+        int letters = 0, latin = 0;
+        foreach (var c in s)
+        {
+            if (!char.IsLetter(c)) continue;
+            letters++;
+            if (c < 128) latin++;
+        }
+        return letters > 0 && latin >= letters * 0.8;
+    }
+
+    /// <summary>停顿之后又说话了：之前的推测作废（还没返回的取消，省钱）。</summary>
+    public void SpeechResumed()
+    {
+        Speculation? spec;
+        lock (_lock)
+        {
+            var u = _current;
+            if (u == null) return;
+            u.Paused = false;
+            u.PauseTicks = 0;
+            spec = u.Spec;
+            u.Spec = null;
+        }
+        spec?.Cancel();
+    }
+
     private void EndUtteranceLocked()
     {
         var u = _current;
         _current = null;
         if (u == null) return;
         u.EndTicks = Stopwatch.GetTimestamp();
+        if (u.PauseTicks == 0) u.PauseTicks = u.EndTicks;
         RememberAudio(u.Id, u.Recorded);
         // 在句末就占好播放顺序，后面的句子即使先翻译完也要排在它后面
         u.Slot = _player.Enqueue(u.Id, u.Epoch);
@@ -373,7 +449,8 @@ public sealed class TranslationChannel
         try
         {
             // 合成连接与识别收尾、翻译并行预热
-            tts = _services.PrepareTts(voice != null ? await voice.ConfigureAwait(false) : _opt.Tts);
+            u.Voice = voice != null ? await voice.ConfigureAwait(false) : _opt.Tts;
+            tts = _services.PrepareTts(u.Voice);
             await body(tts).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -392,6 +469,11 @@ public sealed class TranslationChannel
         }
         finally
         {
+            // 这句被过滤或出错时，停顿时先发的翻译不再需要
+            Speculation? spec, ready;
+            lock (_lock) { spec = u.Spec; u.Spec = null; ready = u.Ready; u.Ready = null; }
+            spec?.Cancel();
+            ready?.Cancel();
             if (tts != null) _ = tts.DisposeAsync().AsTask();
             if (Interlocked.Decrement(ref _processing) == 0 && Stage == ChannelStage.Processing)
                 SetStage(_player.IsActive ? ChannelStage.Speaking : ChannelStage.Idle);
@@ -440,12 +522,9 @@ public sealed class TranslationChannel
         }
 
         var context = RecentContext(source, u.Speaker);
-        var tr = await Hedge.RunAsync(
-            ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
-            ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct),
-            TimeSpan.FromMilliseconds(_opt.MtBackupAfterMs), u.Token,
-            why => Log.Warn($"{_opt.Name}#{u.Id} 翻译{why}，再发一次")).ConfigureAwait(false);
-        _usage.AddMt(tr.InputTokens, tr.OutputTokens);
+        var (tr, charged) = await TranslateAsync(u, rec, source, context).ConfigureAwait(false);
+        if (!charged) _usage.AddMt(tr.InputTokens, tr.OutputTokens);
+        if (rec.Quick == "") _opt.Quick?.Observe(source, tr.Text, tr.Confidence);
         rec.EndToMtMs = MsSinceEnd(u);
         rec.Translation = tr.Text;
         if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
@@ -481,8 +560,40 @@ public sealed class TranslationChannel
 
         // 前一句卡住太久时播放器会先跳过它、播后面的；已经跳过就不必再合成
         if (slot.Cancelled) { Drop(slot, rec, slot.EndReason ?? "cancelled"); return; }
-        int chars = await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
-        _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken));
+
+        // 快查的短句：这一局合成过同样的话（同一个音色）就直接播上次的声音
+        var clipKey = rec.Quick != "" && _opt.ClipCache != null && u.Voice != null && SpeechClipCache.Cacheable(spoken)
+            ? SpeechClipCache.Key(u.Voice, spoken) : null;
+        Speculation? ready;
+        lock (_lock) { ready = u.Ready; u.Ready = null; }
+        bool played = false;
+        if (ready?.Audio != null && ready.Spoken == spoken && Equals(ready.Voice, u.Voice))
+        {
+            // 停顿时已经按同样的译文、同样的音色合成了（可能还在合成）：边取边播
+            bool first = true;
+            played = await ready.Audio.StreamAsync(pcm =>
+            {
+                if (first) { first = false; rec.EndToTtsFirstMs = MsSinceEnd(u); }
+                _player.Append(slot, pcm);
+            }, u.Token).ConfigureAwait(false);
+            if (played && clipKey != null && ready.Audio.Complete is { } all) _opt.ClipCache!.Put(clipKey, all);
+            if (!played) Log.Warn($"{_opt.Name}#{u.Id} 提前合成的声音不能用，重新合成");
+        }
+        else ready?.Cancel();
+
+        if (played) { }
+        else if (clipKey != null && _opt.ClipCache!.TryGet(clipKey, out var clip))
+        {
+            rec.EndToTtsFirstMs = MsSinceEnd(u);
+            foreach (var pcm in clip) _player.Append(slot, pcm);
+        }
+        else
+        {
+            int before = slot.History.Count;
+            int chars = await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
+            _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken));
+            if (clipKey != null && !IsStale(u) && !slot.Cancelled) _opt.ClipCache!.Put(clipKey, slot.History.Skip(before).ToList());
+        }
 
         if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
         _player.Complete(slot);
@@ -628,7 +739,10 @@ public sealed class TranslationChannel
     private void OnSlotStarted(SpeechSlot slot)
     {
         if (_inFlight.TryGetValue(slot.Id, out var e))
+        {
             e.R.EndToPlayMs = Stopwatch.GetElapsedTime(e.U.EndTicks).TotalMilliseconds;
+            e.R.SpeechEndToPlayMs = Stopwatch.GetElapsedTime(e.U.PauseTicks != 0 ? e.U.PauseTicks : e.U.EndTicks).TotalMilliseconds;
+        }
         SetStage(ChannelStage.Speaking);
     }
 
@@ -689,25 +803,232 @@ public sealed class TranslationChannel
     private readonly Dictionary<string, List<string>> _recentBySpeaker = new();
 
     /// <summary>
-    /// 翻译参考的前几句。区分队友时按队友分开（不把两个人的话串在一起理解）；判断不了是谁时用所有人的。
+    /// 翻译参考的前几句，并把这句记进去。区分队友时按队友分开（不把两个人的话串在一起理解）；判断不了是谁时用所有人的。
     /// </summary>
     private List<string> RecentContext(string source, string? speaker = null)
     {
         lock (_recentSource)
         {
-            List<string> ctx;
+            var ctx = PeekContext(speaker);
             if (speaker != null)
             {
-                if (!_recentBySpeaker.TryGetValue(speaker, out var mine)) _recentBySpeaker[speaker] = mine = new();
-                ctx = mine.ToList();
+                var mine = _recentBySpeaker[speaker];
                 mine.Add(source);
                 if (mine.Count > 6) mine.RemoveAt(0);
             }
-            else ctx = _recentSource.ToList();
             _recentSource.Add(source);
             if (_recentSource.Count > 6) _recentSource.RemoveAt(0);
             return ctx;
         }
+    }
+
+    /// <summary>只读前几句、不把这句记进去（推测翻译用：推测的文字不一定是最终说的话）。</summary>
+    private List<string> PeekContext(string? speaker)
+    {
+        lock (_recentSource)
+        {
+            if (speaker == null) return _recentSource.ToList();
+            if (!_recentBySpeaker.TryGetValue(speaker, out var mine)) _recentBySpeaker[speaker] = mine = new();
+            return mine.ToList();
+        }
+    }
+
+    // ---------- 推测翻译 ----------
+
+    /// <summary>停顿时先发出的一次翻译。</summary>
+    private sealed class Speculation(string source, CancellationTokenSource cts)
+    {
+        public string Source { get; } = source;
+        public CancellationToken Token => cts.Token;
+        public Task<TranslationResult> Task { get; set; } = null!;
+        /// <summary>译文出来后马上开始合成的声音（只对有把握的译文）；没合成为 null。</summary>
+        public SpeechBuffer? Audio { get; set; }
+        /// <summary>合成的是哪段文字、用的哪个音色：和正式播报的不一样就不能用。</summary>
+        public string? Spoken { get; set; }
+        public TtsVoice? Voice { get; set; }
+        public void Cancel() { try { cts.Cancel(); } catch (ObjectDisposedException) { } }
+    }
+
+    /// <summary>
+    /// 推测的译文出来后马上合成（停顿还没结束、识别还没收尾时就开始），最终文字对上时直接播，省掉合成首包的时间。
+    /// 区分队友且按队友换音色时，这时还不知道是谁，用默认音色猜；猜错了就不用。
+    /// </summary>
+    private void StartSpeculativeSpeech(Utterance u, Speculation spec, string spoken)
+    {
+        if (spec.Token.IsCancellationRequested || IsStale(u)) return;
+        var voice = _opt.VoiceForSpeaker?.Invoke(null) ?? _opt.Tts;
+        if (_opt.ClipCache != null && SpeechClipCache.Cacheable(spoken) && _opt.ClipCache.TryGet(SpeechClipCache.Key(voice, spoken), out _)) return;
+        var buffer = new SpeechBuffer();
+        (spec.Spoken, spec.Voice, spec.Audio) = (spoken, voice, buffer);
+        _ = Task.Run(async () =>
+        {
+            ITtsSession? tts = null;
+            try
+            {
+                tts = _services.PrepareTts(voice);
+                int chars = await tts.SpeakAsync(spoken, buffer.Add, spec.Token).ConfigureAwait(false);
+                _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken)); // 用没用上都要计费
+                buffer.Finish(ok: true);
+            }
+            catch (Exception ex)
+            {
+                buffer.Finish(ok: false);
+                if (ex is not OperationCanceledException) Log.Warn($"{_opt.Name}#{u.Id} 提前合成失败：{ex.Message}");
+            }
+            finally
+            {
+                if (tts != null) _ = tts.DisposeAsync().AsTask();
+            }
+        });
+    }
+
+    /// <summary>边合成边取的一段声音：播放方可以在合成还没结束时就开始取。</summary>
+    internal sealed class SpeechBuffer
+    {
+        private readonly object _lock = new();
+        private readonly List<float[]> _chunks = new();
+        private bool _done, _failed;
+        private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Add(float[] chunk)
+        {
+            lock (_lock) { _chunks.Add(chunk); Signal(); }
+        }
+
+        public void Finish(bool ok)
+        {
+            lock (_lock) { _done = true; _failed = !ok; Signal(); }
+        }
+
+        private void Signal()
+        {
+            var s = _changed;
+            _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            s.TrySetResult();
+        }
+
+        /// <summary>合成完整结束时的全部声音（还没结束或失败返回 null）。</summary>
+        public List<float[]>? Complete { get { lock (_lock) return _done && !_failed ? _chunks.ToList() : null; } }
+
+        /// <summary>把已有的和之后合成出来的声音依次交给 sink。一段声音都没有就失败时返回 false（由调用方重新合成）。</summary>
+        public async Task<bool> StreamAsync(Action<float[]> sink, CancellationToken ct)
+        {
+            int i = 0;
+            while (true)
+            {
+                Task wait;
+                lock (_lock)
+                {
+                    while (i < _chunks.Count) sink(_chunks[i++]);
+                    if (_done) return !_failed || i > 0;
+                    wait = _changed.Task;
+                }
+                await wait.WaitAsync(ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 比较推测用的文字和最终识别结果：只比字母、数字、汉字和问号（大小写、标点、停顿省略号不算），
+    /// 问号要比：“You're down?” 和 “You're down.” 意思不一样。
+    /// </summary>
+    internal static bool SameText(string a, string b)
+    {
+        static string Norm(string s) => new(s.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c is '?' or '？').Select(c => c == '？' ? '?' : c).ToArray());
+        var na = Norm(a);
+        return na.Length > 0 && na == Norm(b);
+    }
+
+    /// <summary>
+    /// 停顿时用这段中间结果先翻译。过滤规则和正式处理一样：语气词、回声、已经是中文、半截话、快查能查到的，都不推测（不花冤枉钱）。
+    /// 和上一次推测的文字相同就不重复发；每句最多 MaxSpeculations 次。
+    /// </summary>
+    private void TrySpeculate(Utterance u, string partial)
+    {
+        if (!_opt.Speculate) return;
+        var text = partial.Trim();
+        if (!WorthTranslating(text) || EndsWithFunctionWord(text)) return;
+        // 快查能查到的：不用翻译，只提前合成
+        string? quick = _opt.Quick != null && _opt.Quick.TryLookup(text, out var q, out _) ? q : null;
+
+        Speculation? old;
+        Speculation spec;
+        lock (_lock)
+        {
+            if (_current != u || !u.Paused || IsStale(u) || u.ConsumedText.Length > 0) return;
+            if (u.Spec != null && SameText(u.Spec.Source, text)) return;
+            if (u.SpecCount >= _opt.MaxSpeculations) return;
+            old = u.Spec;
+            spec = new Speculation(text, CancellationTokenSource.CreateLinkedTokenSource(u.Token));
+            var ctx = PeekContext(u.Speaker);
+            if (quick == null) u.SpecCount++;
+            spec.Task = quick != null
+                ? Task.FromResult(new TranslationResult(quick, 0, 0))
+                : Task.Run(async () =>
+                {
+                    var r = await _services.Translator.TranslateAsync(text, _opt.Direction, ctx, spec.Token).ConfigureAwait(false);
+                    _usage.AddMt(r.InputTokens, r.OutputTokens); // 推测的调用不管用没用上都要计费
+                    // 有把握的译文马上开始合成；放在这个任务里，等它返回的一方拿到结果时合成已经开始了
+                    if (r.Confidence == TranslationConfidence.High && !string.IsNullOrWhiteSpace(r.Text)) StartSpeculativeSpeech(u, spec, r.Text);
+                    return r;
+                }, spec.Token);
+            _ = spec.Task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+            u.Spec = spec;
+        }
+        old?.Cancel();
+        if (quick != null) StartSpeculativeSpeech(u, spec, quick);
+        Log.Info($"{_opt.Name}#{u.Id} 停顿，先{(quick != null ? "合成" : "翻译")}：{text}");
+    }
+
+    /// <summary>值得翻译（推测和正式处理共用的过滤）：不是噪声、回声、已经是目标语言、语气词或半句话。</summary>
+    private bool WorthTranslating(string source)
+    {
+        if (IsNoise(source)) return false;
+        if (ShouldDropSource?.Invoke(source) == true) return false;
+        if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(source)) return false;
+        if (_opt.FilterBackchannel && (IsBackchannel(source, _opt.KeepSingleWords) || IsDanglingFragment(source))) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// 翻译这句：快查命中直接用；推测过且最终文字相同就等推测的结果（迟迟不来时照常再发一次，谁先到用谁）；
+    /// 否则作废推测，照常翻译。返回结果和它是否已经计过费。
+    /// </summary>
+    private async Task<(TranslationResult Result, bool Charged)> TranslateAsync(Utterance u, LatencyRecord rec, string source, List<string> context)
+    {
+        Speculation? spec;
+        lock (_lock) { spec = u.Spec; u.Spec = null; rec.Speculations = u.SpecCount; }
+
+        if (_opt.Quick != null && _opt.Quick.TryLookup(source, out var quick, out var how))
+        {
+            // 停顿时已经按同一句提前合成了：留着用
+            if (spec != null && SameText(spec.Source, source)) u.Ready = spec; else spec?.Cancel();
+            rec.Quick = how;
+            Log.Info($"{_opt.Name}#{u.Id} 快查（{how}）：{source} → {quick}");
+            return (new TranslationResult(quick, 0, 0), true);
+        }
+
+        Func<CancellationToken, Task<TranslationResult>> fresh = ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct);
+        if (spec != null && SameText(spec.Source, source) && !spec.Task.IsFaulted && !spec.Task.IsCanceled)
+        {
+            rec.Speculation = "hit";
+            u.Ready = spec;
+            var r = await Hedge.RunAsync(ct => spec.Task.WaitAsync(ct), fresh,
+                TimeSpan.FromMilliseconds(_opt.MtBackupAfterMs), u.Token,
+                why => Log.Warn($"{_opt.Name}#{u.Id} 推测的翻译{why}，再发一次")).ConfigureAwait(false);
+            bool fromSpec = spec.Task.IsCompletedSuccessfully && ReferenceEquals(r, spec.Task.Result);
+            return (r, fromSpec);
+        }
+        if (spec != null)
+        {
+            rec.Speculation = "miss";
+            spec.Cancel();
+            Log.Info($"{_opt.Name}#{u.Id} 推测没用上：先翻的“{spec.Source}”，最终是“{source}”");
+        }
+        var tr = await Hedge.RunAsync(fresh, fresh,
+            TimeSpan.FromMilliseconds(_opt.MtBackupAfterMs), u.Token,
+            why => Log.Warn($"{_opt.Name}#{u.Id} 翻译{why}，再发一次")).ConfigureAwait(false);
+        return (tr, false);
     }
 
     /// <summary>
@@ -892,5 +1213,16 @@ public sealed class TranslationChannel
         public volatile string? Speaker;
         /// <summary>边说边翻：已经出终稿、但还没凑成完整句子的分句。</summary>
         public List<(long Id, string Text)> PendingSentences { get; } = new();
+        /// <summary>正在停顿（语音检测报告了停顿，还没恢复说话）。</summary>
+        public bool Paused { get; set; }
+        /// <summary>真正停止说话的时刻（最后一次停顿开始；没有停顿记录时等于 EndTicks）。</summary>
+        public long PauseTicks { get; set; }
+        /// <summary>停顿时先发出的翻译（还没用上）。</summary>
+        public Speculation? Spec { get; set; }
+        /// <summary>最终文字对上了的那次推测：它提前合成的声音在播报时可以直接用。</summary>
+        public Speculation? Ready { get; set; }
+        public int SpecCount { get; set; }
+        /// <summary>这句实际用的合成音色。</summary>
+        public TtsVoice? Voice { get; set; }
     }
 }

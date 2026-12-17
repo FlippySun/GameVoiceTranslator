@@ -36,6 +36,8 @@ public sealed class CaseResult
     public List<string[]> Missing { get; set; } = new();
     public List<double> Ms { get; set; } = new();
     public bool Manual { get; set; }
+    /// <summary>英译中短句走了快查（callout / term），没调用翻译模型。</summary>
+    public string Quick { get; set; } = "";
 
     public int Runs => Translations.Count;
     public int FailedRuns => Missing.Count(m => m.Length > 0);
@@ -177,7 +179,8 @@ public static class Regression
     {
         var judged = cases.Where(c => !c.Manual).ToList();
         int runs = judged.Sum(c => c.Runs), failed = judged.Sum(c => c.FailedRuns);
-        var ms = cases.SelectMany(c => c.Ms).OrderBy(x => x).ToList();
+        // 快查的句子不调用模型（0 ms），不算进翻译延迟
+        var ms = cases.Where(c => c.Quick == "").SelectMany(c => c.Ms).OrderBy(x => x).ToList();
         return new RegressionSummary
         {
             Cases = cases.Count,

@@ -171,8 +171,17 @@ public sealed class LatencyRecord
     public double? EndToTtsFirstMs { get; set; }
     public double? EndToPlayMs { get; set; }
     public string Outcome { get; set; } = "";
+    /// <summary>推测翻译：hit（用上了停顿时先翻的结果）/ miss（最终文字不同，重翻）/ 空（没推测）。</summary>
+    public string Speculation { get; set; } = "";
+    /// <summary>短报点快查：callout（报点表）/ term（术语）/ cache（本机快取）/ 空（走了翻译模型）。</summary>
+    public string Quick { get; set; } = "";
+    /// <summary>从队友真正停止说话（静音开始）到开始播报；比 EndToPlayMs 多算了判定一句结束的那段等待。</summary>
+    public double? SpeechEndToPlayMs { get; set; }
+    /// <summary>这句一共推测翻译了几次（花了几次额外的翻译调用）。</summary>
+    public int Speculations { get; set; }
 
-    public const string CsvHeader = "time,channel,id,audio_s,end_to_asr_ms,end_to_mt_ms,end_to_tts_first_ms,end_to_play_ms,outcome,source,translation";
+    // 新列只加在最后：旧版本和历史记录按列号读前面的列
+    public const string CsvHeader = "time,channel,id,audio_s,end_to_asr_ms,end_to_mt_ms,end_to_tts_first_ms,end_to_play_ms,outcome,source,translation,speculation,quick,speech_end_to_play_ms,speculations";
 
     public string ToCsv()
     {
@@ -180,13 +189,15 @@ public sealed class LatencyRecord
         static string Q(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
         return string.Join(',', DateTime.Now.ToString("HH:mm:ss.fff"), Channel, Id,
             AudioSeconds.ToString("F2", CultureInfo.InvariantCulture),
-            F(EndToAsrMs), F(EndToMtMs), F(EndToTtsFirstMs), F(EndToPlayMs), Outcome, Q(Source), Q(Translation));
+            F(EndToAsrMs), F(EndToMtMs), F(EndToTtsFirstMs), F(EndToPlayMs), Outcome, Q(Source), Q(Translation),
+            Speculation, Quick, F(SpeechEndToPlayMs), Speculations.ToString(CultureInfo.InvariantCulture));
     }
 
     public override string ToString()
     {
         static string F(double? v) => v.HasValue ? $"{v.Value:F0}" : "-";
-        return $"[{Channel}#{Id}] 识别 {F(EndToAsrMs)} / 翻译 {F(EndToMtMs)} / 合成首包 {F(EndToTtsFirstMs)} / 开播 {F(EndToPlayMs)} ms · {Outcome}";
+        var extra = (Speculation != "" ? $" · 推测 {Speculation}" : "") + (Quick != "" ? $" · 快查 {Quick}" : "");
+        return $"[{Channel}#{Id}] 识别 {F(EndToAsrMs)} / 翻译 {F(EndToMtMs)} / 合成首包 {F(EndToTtsFirstMs)} / 开播 {F(EndToPlayMs)} ms · {Outcome}{extra}";
     }
 }
 

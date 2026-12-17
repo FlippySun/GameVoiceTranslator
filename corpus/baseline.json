@@ -1,5 +1,5 @@
 {
-  "Date": "2026-12-17T17:07:06.7124498+08:00",
+  "Date": "2026-12-17T17:16:56.1541448+08:00",
   "Env": "local",
   "Translator": "Llm",
   "Model": "qwen-flash",
@@ -8,13 +8,13 @@
   "Summary": {
     "Cases": 158,
     "Runs": 316,
-    "FailedRuns": 22,
-    "FailRate": 0.06962025316455696,
+    "FailedRuns": 24,
+    "FailRate": 0.0759493670886076,
     "Unstable": 4,
-    "P50Ms": 401,
-    "P95Ms": 741,
+    "P50Ms": 422,
+    "P95Ms": 767,
     "FailRateBySection": {
-      "zh2en/cod/否定": 0,
+      "zh2en/cod/否定": 0.07142857142857142,
       "zh2en/cod/方位与楼层": 0,
       "zh2en/cod/改口": 0.6666666666666666,
       "zh2en/cod/数量与人称": 0,
@@ -28,17 +28,17 @@
       "zh2en/cod/1.0.5 短报点": 0.05,
       "zh2en/cod/1.0.5 数字与距离": 0,
       "zh2en/cod/1.0.5 否定与条件": 0,
-      "zh2en/cod/1.0.5 提问": 0,
+      "zh2en/cod/1.0.5 提问": 0.1,
       "zh2en/cod/1.0.5 口语": 0.2,
-      "en2zh/cod/-": 0.025,
+      "en2zh/cod/-": 0.05,
       "en2zh/cod/识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）": 0,
       "en2zh/cod/11-22 实测：中文里混英文、只剩数字、补全瞎编": 0.07142857142857142,
       "en2zh/cod/1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）": 0.2,
       "en2zh/cod/1.0.5 短报点（也是本机快查要覆盖的说法）": 0,
-      "en2zh/cod/1.0.5 数字与距离": 0.08333333333333333,
+      "en2zh/cod/1.0.5 数字与距离": 0.16666666666666666,
       "en2zh/cod/1.0.5 否定与条件": 0,
       "en2zh/cod/1.0.5 提问（必须翻译问题，不能回答）": 0,
-      "en2zh/cod/1.0.5 口语与俚语": 0.125
+      "en2zh/cod/1.0.5 口语与俚语": 0
     }
   },
   "Cases": [
@@ -57,10 +57,11 @@
         []
       ],
       "Ms": [
-        538,
-        407
+        536,
+        403
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -74,18 +75,19 @@
       "Section": "否定",
       "Source": "先别冲，等我到了再推",
       "Translations": [
-        "Don't rush yet, wait for me to get there before pushing.",
-        "Don't rush yet, push when I'm there"
+        "Don't rush yet, push when I'm in",
+        "Don't rush yet, wait for me to get there before pushing."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        619,
-        456
+        524,
+        854
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -99,18 +101,19 @@
       "Section": "否定",
       "Source": "不是左边，是右边",
       "Translations": [
-        "No, right side",
-        "No, right side"
+        "no, right",
+        "No, not left, right"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        516,
-        365
+        559,
+        428
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -125,22 +128,25 @@
       "Source": "我没有子弹了",
       "Translations": [
         "I'm out of ammo",
-        "I'm out of ammo"
+        "I'm out of bullets"
       ],
       "Missing": [
         [],
-        []
+        [
+          "no ammo/out of ammo/no bullets"
+        ]
       ],
       "Ms": [
-        507,
-        531
+        594,
+        361
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "5bfc56292b",
@@ -157,10 +163,11 @@
         []
       ],
       "Ms": [
-        696,
-        353
+        405,
+        356
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -174,18 +181,19 @@
       "Section": "否定",
       "Source": "别捡那个，有雷",
       "Translations": [
-        "Don't grab that one, there's a mine.",
-        "Don't pick that one, there's a mine."
+        "Don't pick that up, there's a mine.",
+        "Don't pick that up, there's a mine"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        412,
-        408
+        458,
+        416
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -207,10 +215,11 @@
         []
       ],
       "Ms": [
-        397,
-        376
+        454,
+        396
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -225,17 +234,18 @@
       "Source": "左边二楼有一个人",
       "Translations": [
         "left, second floor, one guy",
-        "Left, second floor, one guy"
+        "left, second floor, one guy"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        346,
-        339
+        407,
+        414
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -249,7 +259,7 @@
       "Section": "方位与楼层",
       "Source": "右后方有人",
       "Translations": [
-        "Behind us, right",
+        "behind us, right",
         "behind us, right"
       ],
       "Missing": [
@@ -257,10 +267,11 @@
         []
       ],
       "Ms": [
-        384,
-        342
+        409,
+        441
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -274,7 +285,7 @@
       "Section": "方位与楼层",
       "Source": "敌人在你身后",
       "Translations": [
-        "enemy behind you",
+        "Enemy behind you",
         "enemy behind you"
       ],
       "Missing": [
@@ -282,10 +293,11 @@
         []
       ],
       "Ms": [
-        394,
-        329
+        408,
+        403
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -307,10 +319,11 @@
         []
       ],
       "Ms": [
-        450,
-        418
+        341,
+        388
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -332,10 +345,11 @@
         []
       ],
       "Ms": [
-        374,
-        378
+        354,
+        373
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -357,10 +371,11 @@
         []
       ],
       "Ms": [
-        381,
-        347
+        393,
+        338
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -374,8 +389,8 @@
       "Section": "改口",
       "Source": "左边……不对，右边那个楼",
       "Translations": [
-        "left... no, right one there",
-        "left... no, right one, the building"
+        "[Low] left... no, right one",
+        "left... no, right one building"
       ],
       "Missing": [
         [
@@ -386,10 +401,11 @@
         ]
       ],
       "Ms": [
-        473,
-        448
+        481,
+        423
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -403,8 +419,8 @@
       "Section": "改口",
       "Source": "两个人，哦不，三个",
       "Translations": [
-        "Two people, no wait, three",
-        "Two people, no, three"
+        "Two people, oh no, three",
+        "Two people, oh no, three"
       ],
       "Missing": [
         [
@@ -415,10 +431,11 @@
         ]
       ],
       "Ms": [
-        520,
-        408
+        513,
+        367
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -432,18 +449,19 @@
       "Section": "改口",
       "Source": "去A点，算了，去B点",
       "Translations": [
-        "Go to B point",
-        "go to B point"
+        "go to B point",
+        "go to B"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        375,
-        390
+        440,
+        581
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -465,10 +483,11 @@
         []
       ],
       "Ms": [
-        324,
-        361
+        351,
+        287
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -482,18 +501,19 @@
       "Section": "数量与人称",
       "Source": "我倒了，快拉我",
       "Translations": [
-        "I'm downed, revive me quick",
-        "I'm downed, revive me"
+        "I'm downed, hurry and revive me",
+        "I'm downed, revive me quick"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        522,
-        445
+        549,
+        393
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -515,10 +535,11 @@
         []
       ],
       "Ms": [
-        440,
-        368
+        672,
+        409
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -532,18 +553,19 @@
       "Section": "数量与人称",
       "Source": "打掉一个了，还有一个",
       "Translations": [
-        "Got one, one left",
-        "Got one, one more left"
+        "Got one, one more left",
+        "Got one, one left"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        402,
-        543
+        379,
+        1091
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -557,7 +579,7 @@
       "Section": "数量与人称",
       "Source": "我破甲了",
       "Translations": [
-        "my armor's broken",
+        "my armor is broken",
         "my armor's broken"
       ],
       "Missing": [
@@ -565,10 +587,11 @@
         []
       ],
       "Ms": [
-        429,
-        393
+        326,
+        390
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -590,10 +613,11 @@
         []
       ],
       "Ms": [
-        413,
-        366
+        361,
+        398
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -615,10 +639,11 @@
         []
       ],
       "Ms": [
-        357,
-        346
+        501,
+        454
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -640,10 +665,11 @@
         []
       ],
       "Ms": [
-        837,
-        358
+        420,
+        332
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -657,18 +683,19 @@
       "Section": "时间与状态",
       "Source": "等直升机来了再一起撤离",
       "Translations": [
-        "We'll exfil together when the chopper gets here.",
-        "We'll exfil together when the chopper gets here"
+        "We'll exfil together when the chopper gets here",
+        "Wait for the chopper before exfilin'"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        398,
-        390
+        458,
+        519
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -682,7 +709,7 @@
       "Section": "条件",
       "Source": "你掩护我，我去拿钥匙",
       "Translations": [
-        "Cover me, I'm going to grab the key",
+        "Cover me, I'm gonna grab the key",
         "Cover me, I'm gonna grab the key"
       ],
       "Missing": [
@@ -690,10 +717,11 @@
         []
       ],
       "Ms": [
-        451,
-        512
+        416,
+        742
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -707,8 +735,8 @@
       "Section": "条件",
       "Source": "如果他们开枪我们就撤",
       "Translations": [
-        "if they start shooting, we're outta here",
-        "If they start shooting, we're outta here."
+        "If they start shooting, we're outta here.",
+        "if they start shooting, we're outta here"
       ],
       "Missing": [
         [
@@ -719,10 +747,11 @@
         ]
       ],
       "Ms": [
-        402,
-        357
+        459,
+        496
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -744,10 +773,11 @@
         []
       ],
       "Ms": [
-        515,
-        339
+        1853,
+        393
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -769,10 +799,11 @@
         []
       ],
       "Ms": [
-        288,
-        430
+        419,
+        400
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -786,18 +817,19 @@
       "Section": "提问（必须翻译问题，不能回答）",
       "Source": "撤离点在哪里",
       "Translations": [
-        "Exfil point where?",
-        "exfil point where?"
+        "Where's the exfil point?",
+        "exfil point where"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        494,
-        741
+        366,
+        400
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -819,10 +851,11 @@
         []
       ],
       "Ms": [
-        267,
-        379
+        346,
+        394
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -844,10 +877,11 @@
         []
       ],
       "Ms": [
-        382,
-        453
+        489,
+        285
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -861,18 +895,19 @@
       "Section": "中英夹杂",
       "Source": "我去 B，你 cover 我",
       "Translations": [
-        "I'm going B, cover me",
-        "I'm going B, you cover me"
+        "I'm going to B, cover me",
+        "I'm going to B, cover me"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        411,
-        374
+        687,
+        450
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -894,10 +929,11 @@
         []
       ],
       "Ms": [
-        437,
-        361
+        384,
+        445
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -919,10 +955,11 @@
         []
       ],
       "Ms": [
-        401,
-        334
+        553,
+        388
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -936,18 +973,19 @@
       "Section": "交涉",
       "Source": "我们只做任务，不打人",
       "Translations": [
-        "We're just doing the contract, not fighting.",
-        "We're just doing the contract, not fighting."
+        "We're only doing contracts, not fighting.",
+        "We're only doing contracts, not fighting."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        448,
-        337
+        454,
+        347
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -969,10 +1007,11 @@
         []
       ],
       "Ms": [
-        563,
-        361
+        481,
+        435
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -986,18 +1025,19 @@
       "Section": "交涉",
       "Source": "你们是几个人",
       "Translations": [
-        "How many of you?",
-        "how many of you?"
+        "How many of you are there?",
+        "How many of you?"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        337,
-        396
+        396,
+        385
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1019,10 +1059,11 @@
         []
       ],
       "Ms": [
-        613,
-        383
+        452,
+        401
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1036,8 +1077,8 @@
       "Section": "识别丢了停顿/听错英文词的情况",
       "Source": "先别噗血，等我。",
       "Translations": [
-        "Don't bleed yet, wait for me.",
-        "Don't bleed yet, wait for me."
+        "Don't pop blood yet, wait for me.",
+        "Don't pop blood yet, wait for me."
       ],
       "Missing": [
         [
@@ -1048,10 +1089,11 @@
         ]
       ],
       "Ms": [
-        397,
-        412
+        636,
+        373
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -1066,7 +1108,7 @@
       "Source": "这个地方可以x feel吗？",
       "Translations": [
         "[Low] Can we x feel this spot?",
-        "[Low] Can we x feel here?"
+        "[Low] Can we x feel this spot?"
       ],
       "Missing": [
         [
@@ -1077,10 +1119,11 @@
         ]
       ],
       "Ms": [
-        338,
-        424
+        516,
+        491
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -1094,12 +1137,13 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "呃，你把这两个人给吃了吧。",
       "Translations": [
-        "You got those two, right?",
+        "You eat those two guys.",
         "You eat those two guys."
       ],
       "Missing": [
         [
-          "loot/grab/take"
+          "loot/grab/take",
+          "!eat"
         ],
         [
           "loot/grab/take",
@@ -1107,10 +1151,11 @@
         ]
       ],
       "Ms": [
-        371,
-        493
+        427,
+        437
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -1132,10 +1177,11 @@
         []
       ],
       "Ms": [
-        517,
-        404
+        513,
+        583
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1149,18 +1195,19 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "呃，你可以先把楼上的东西都吃了。",
       "Translations": [
-        "Uh, you can grab all the stuff upstairs first.",
-        "You can grab all the stuff upstairs first."
+        "You can grab all the stuff upstairs first.",
+        "Uh, you can grab all the stuff upstairs first."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        364,
-        443
+        457,
+        727
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1174,18 +1221,19 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "好，里面我什么都没吃，太可惜了。",
       "Translations": [
-        "I didn't grab anything inside, man. Too bad.",
-        "Yeah, I didn't grab anything inside, man. Such a waste."
+        "Yeah, I didn't grab anything inside, man. Such a waste.",
+        "I didn't grab anything inside, man. Too bad."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        436,
-        490
+        447,
+        467
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1199,18 +1247,19 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "你快舔，你快舔，把能拿走的全部都拿走。",
       "Translations": [
-        "Loot, loot fast, grab everything you can carry.",
-        "Loot, loot, grab everything you can."
+        "Loot fast, loot fast, grab everything you can take.",
+        "Loot, loot fast, grab everything you can take."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        396,
-        383
+        466,
+        395
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1224,7 +1273,7 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "在这门门口放点扩建地雷。",
       "Translations": [
-        "put some claymores at the door.",
+        "Put some claymores at the door.",
         "Put some claymores at the door."
       ],
       "Missing": [
@@ -1232,10 +1281,11 @@
         []
       ],
       "Ms": [
-        442,
-        504
+        390,
+        381
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1249,18 +1299,19 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "顺便多放点扩肩肌肋。",
       "Translations": [
-        "and throw a few more claymores, too",
-        "throw a few more claymores, too"
+        "and toss a few more claymores, man",
+        "And put down a few more claymores, too."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        474,
-        418
+        443,
+        547
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1282,10 +1333,11 @@
         []
       ],
       "Ms": [
-        441,
-        318
+        508,
+        298
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1299,18 +1351,19 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "因为他们有卡，所以他们也能刷…刷卡进来。",
       "Translations": [
-        "They got cards, so they can swipe in too.",
-        "They got cards, so they can just swipe in."
+        "They got cards, so they can swipe in too...",
+        "They got cards, so they can swipe in too..."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        840,
-        422
+        426,
+        432
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1324,7 +1377,7 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "哎，你来守着，我上去…随便刮一下。",
       "Translations": [
-        "Hey, you hold this spot, I'm gonna go up... just quick loot the area.",
+        "Hey, you hold the spot, I'm gonna go up... just quick loot.",
         "Hey, you hold the spot, I'm gonna go up... just quick loot."
       ],
       "Missing": [
@@ -1332,10 +1385,11 @@
         []
       ],
       "Ms": [
-        530,
-        592
+        510,
+        537
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1349,18 +1403,19 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "差不多走吧，就2分钟。",
       "Translations": [
-        "Let's get outta here, just 2 minutes.",
-        "Let's go, just two minutes."
+        "Let's go, just 2 minutes.",
+        "Let's go, just 2 minutes."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        1087,
-        341
+        602,
+        404
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1374,18 +1429,19 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "嗯，我推荐你的战术装备带上烟雾弹和扩建地雷。",
       "Translations": [
-        "I'm recommending you bring smoke and claymores.",
-        "yeah, i recommend you bring smoke and claymores."
+        "Yeah, I recommend you pack smoke and claymores.",
+        "Yeah, I recommend you bring smoke and claymore."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        404,
-        508
+        545,
+        477
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1399,7 +1455,7 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "我操，他们好肥呀！",
       "Translations": [
-        "Damn, they're loaded!",
+        "Damn, they're so loaded!",
         "Damn, they're loaded!"
       ],
       "Missing": [
@@ -1407,10 +1463,11 @@
         []
       ],
       "Ms": [
-        353,
-        312
+        466,
+        422
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1432,10 +1489,11 @@
         []
       ],
       "Ms": [
-        378,
-        355
+        321,
+        239
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1449,20 +1507,21 @@
       "Section": "1.0.5 短报点",
       "Source": "后面有人",
       "Translations": [
-        "someone's behind me",
-        "Back there, someone's coming"
+        "back there, someone's coming",
+        "Someone's behind me"
       ],
       "Missing": [
-        [],
         [
           "behind"
-        ]
+        ],
+        []
       ],
       "Ms": [
-        346,
-        278
+        362,
+        358
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 1,
       "Pass": false,
@@ -1476,7 +1535,7 @@
       "Section": "1.0.5 短报点",
       "Source": "他残血了",
       "Translations": [
-        "He's one shot",
+        "He's one shot.",
         "He's one shot."
       ],
       "Missing": [
@@ -1484,10 +1543,11 @@
         []
       ],
       "Ms": [
-        379,
-        420
+        517,
+        359
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1509,10 +1569,11 @@
         []
       ],
       "Ms": [
-        432,
-        365
+        442,
+        328
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1534,10 +1595,11 @@
         []
       ],
       "Ms": [
-        445,
-        388
+        348,
+        389
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1552,17 +1614,18 @@
       "Source": "跟我走",
       "Translations": [
         "Follow me",
-        "Let's go together"
+        "Follow me"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        314,
-        394
+        425,
+        369
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1584,10 +1647,11 @@
         []
       ],
       "Ms": [
-        306,
-        562
+        278,
+        391
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1609,10 +1673,11 @@
         []
       ],
       "Ms": [
-        391,
-        380
+        404,
+        545
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1627,17 +1692,18 @@
       "Source": "小心",
       "Translations": [
         "Watch out",
-        "Watch out"
+        "Be careful"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        316,
-        347
+        405,
+        293
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1659,10 +1725,11 @@
         []
       ],
       "Ms": [
-        335,
-        434
+        269,
+        330
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1684,10 +1751,11 @@
         []
       ],
       "Ms": [
-        392,
-        454
+        435,
+        330
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1701,7 +1769,7 @@
       "Section": "1.0.5 数字与距离",
       "Source": "他只剩一个了",
       "Translations": [
-        "He's down to one.",
+        "He's got one left.",
         "He's down to one."
       ],
       "Missing": [
@@ -1709,10 +1777,11 @@
         []
       ],
       "Ms": [
-        398,
-        254
+        396,
+        412
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1726,7 +1795,7 @@
       "Section": "1.0.5 数字与距离",
       "Source": "等我十秒",
       "Translations": [
-        "wait for me ten seconds",
+        "Wait for me ten seconds",
         "Wait for me ten seconds"
       ],
       "Missing": [
@@ -1734,10 +1803,11 @@
         []
       ],
       "Ms": [
-        410,
-        309
+        389,
+        319
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1759,10 +1829,11 @@
         []
       ],
       "Ms": [
-        392,
-        327
+        357,
+        407
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1776,7 +1847,7 @@
       "Section": "1.0.5 否定与条件",
       "Source": "别拉我，太危险了",
       "Translations": [
-        "Don't revive me, it's too dangerous.",
+        "Don't revive me, it's too dangerous",
         "Don't revive me, it's too dangerous"
       ],
       "Missing": [
@@ -1784,10 +1855,11 @@
         []
       ],
       "Ms": [
-        518,
-        337
+        675,
+        481
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1801,7 +1873,7 @@
       "Section": "1.0.5 否定与条件",
       "Source": "别露头",
       "Translations": [
-        "Don't stick your head out",
+        "Don't pop your head out",
         "Don't stick your head out"
       ],
       "Missing": [
@@ -1809,10 +1881,11 @@
         []
       ],
       "Ms": [
-        405,
-        334
+        366,
+        433
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1834,10 +1907,11 @@
         []
       ],
       "Ms": [
-        378,
-        377
+        473,
+        480
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1859,10 +1933,11 @@
         []
       ],
       "Ms": [
-        364,
-        366
+        395,
+        488
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1884,10 +1959,11 @@
         []
       ],
       "Ms": [
-        310,
-        463
+        307,
+        368
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1901,7 +1977,7 @@
       "Section": "1.0.5 提问",
       "Source": "谁有甲板",
       "Translations": [
-        "Who got armor plates?",
+        "Who's got armor plates?",
         "Who got armor plates?"
       ],
       "Missing": [
@@ -1909,10 +1985,11 @@
         []
       ],
       "Ms": [
-        623,
-        330
+        541,
+        340
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1926,23 +2003,26 @@
       "Section": "1.0.5 提问",
       "Source": "他死了没",
       "Translations": [
-        "Is he dead?",
+        "Did he die?",
         "Is he dead?"
       ],
       "Missing": [
-        [],
+        [
+          "dead"
+        ],
         []
       ],
       "Ms": [
-        391,
+        311,
         378
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "3f5b2ec94b",
@@ -1951,7 +2031,7 @@
       "Section": "1.0.5 提问",
       "Source": "哪栋楼",
       "Translations": [
-        "which building",
+        "Which building?",
         "which building"
       ],
       "Missing": [
@@ -1959,10 +2039,11 @@
         []
       ],
       "Ms": [
-        512,
-        357
+        325,
+        359
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -1984,10 +2065,11 @@
         []
       ],
       "Ms": [
-        414,
-        287
+        388,
+        492
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2009,10 +2091,11 @@
         []
       ],
       "Ms": [
-        659,
-        405
+        318,
+        394
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2034,10 +2117,11 @@
         []
       ],
       "Ms": [
-        291,
-        346
+        384,
+        297
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2051,18 +2135,19 @@
       "Section": "1.0.5 口语",
       "Source": "走了走了",
       "Translations": [
-        "Gotta go, gotta go",
-        "Let's go, let's go"
+        "Let's go, let's go",
+        "Gotta go, gotta go"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        419,
-        296
+        406,
+        467
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2076,18 +2161,19 @@
       "Section": "1.0.5 口语",
       "Source": "再来一把",
       "Translations": [
-        "Let's do it again",
-        "One more round"
+        "Let's do one more round",
+        "Let's go again"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        344,
-        381
+        363,
+        512
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2101,8 +2187,8 @@
       "Section": "1.0.5 口语",
       "Source": "有人劝架",
       "Translations": [
-        "Someone's calling for a medic.",
-        "Someone's trying to mediate."
+        "Someone's trying to calm things down",
+        "Someone's trying to calm things down"
       ],
       "Missing": [
         [
@@ -2113,10 +2199,11 @@
         ]
       ],
       "Ms": [
-        338,
-        376
+        304,
+        476
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -2138,10 +2225,11 @@
         []
       ],
       "Ms": [
-        483,
-        360
+        531,
+        403
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2163,10 +2251,11 @@
         []
       ],
       "Ms": [
-        413,
-        373
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "term",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2180,18 +2269,19 @@
       "Section": "",
       "Source": "Two on the left, second floor",
       "Translations": [
-        "左边二楼有两人",
-        "左边二楼有两人"
+        "左边二楼有两个",
+        "左边两人，二楼"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        755,
-        569
+        807,
+        661
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2205,18 +2295,19 @@
       "Section": "",
       "Source": "One behind you",
       "Translations": [
-        "你身后有一个……",
-        "你身后有一个……"
+        "身后一个",
+        "身后一个"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        432,
-        432
+        534,
+        312
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2238,10 +2329,11 @@
         []
       ],
       "Ms": [
-        425,
-        487
+        385,
+        413
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2263,10 +2355,11 @@
         []
       ],
       "Ms": [
-        298,
-        389
+        464,
+        513
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2288,10 +2381,11 @@
         []
       ],
       "Ms": [
-        464,
-        372
+        435,
+        363
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2313,10 +2407,11 @@
         []
       ],
       "Ms": [
-        393,
-        424
+        398,
+        517
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2330,18 +2425,19 @@
       "Section": "",
       "Source": "I'm not there yet",
       "Translations": [
-        "我还没到……",
-        "我还没到那"
+        "我还没到那儿",
+        "我还没到那儿"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        377,
-        448
+        494,
+        359
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2355,7 +2451,7 @@
       "Section": "",
       "Source": "Don't go in there, it's a trap",
       "Translations": [
-        "别进去，是陷阱……",
+        "别进去，是陷阱",
         "别进去，是陷阱"
       ],
       "Missing": [
@@ -2363,10 +2459,11 @@
         []
       ],
       "Ms": [
-        636,
-        445
+        394,
+        462
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2388,10 +2485,11 @@
         []
       ],
       "Ms": [
-        359,
-        462
+        385,
+        409
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2413,10 +2511,11 @@
         []
       ],
       "Ms": [
-        387,
-        322
+        529,
+        503
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2430,18 +2529,19 @@
       "Section": "",
       "Source": "How many of you are there",
       "Translations": [
-        "你们有几个人？",
-        "你们有几个人？"
+        "你们有几人？",
+        "你们有多少人？"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        378,
-        517
+        403,
+        343
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2456,17 +2556,18 @@
       "Source": "Cover me, I'm reloading",
       "Translations": [
         "掩护我，我正在换弹",
-        "掩护我，我在换弹"
+        "掩护我，我正在换弹"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        405,
-        362
+        358,
+        436
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2488,10 +2589,11 @@
         []
       ],
       "Ms": [
-        377,
-        682
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2513,10 +2615,11 @@
         []
       ],
       "Ms": [
-        358,
-        359
+        393,
+        398
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2538,10 +2641,11 @@
         []
       ],
       "Ms": [
-        407,
-        384
+        364,
+        413
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2555,18 +2659,19 @@
       "Section": "",
       "Source": "Wait for the chopper",
       "Translations": [
-        "等一下直升机……",
-        "等直升机"
+        "等直升机……",
+        "等直升机……"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        373,
-        390
+        534,
+        441
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2588,10 +2693,11 @@
         []
       ],
       "Ms": [
-        392,
-        391
+        468,
+        417
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2606,24 +2712,27 @@
       "Source": "Left... no, right building",
       "Translations": [
         "左边……不对，右边那栋楼",
-        "右边那栋楼……"
+        "左边……不对，右边那栋楼"
       ],
       "Missing": [
         [
           "!左"
         ],
-        []
+        [
+          "!左"
+        ]
       ],
       "Ms": [
-        442,
-        357
+        639,
+        459
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
-      "FailedRuns": 1,
+      "FailedRuns": 2,
       "Pass": false,
-      "Fail": false,
-      "Unstable": true
+      "Fail": true,
+      "Unstable": false
     },
     {
       "Id": "85d24c0e22",
@@ -2632,7 +2741,7 @@
       "Section": "识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）",
       "Source": "left… no… right building.",
       "Translations": [
-        "右边那栋楼……",
+        "左边……不对，右边那栋楼。",
         "左边……不对，右边那栋楼。"
       ],
       "Missing": [
@@ -2640,10 +2749,11 @@
         []
       ],
       "Ms": [
-        323,
-        485
+        426,
+        479
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2658,17 +2768,18 @@
       "Source": "he is down. no wait, he is dead.",
       "Translations": [
         "他倒地了。不对，他死了。",
-        "他倒地了。不对，他死了。"
+        "他死了。不对，他已经倒地了。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        454,
-        647
+        494,
+        415
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2690,10 +2801,11 @@
         []
       ],
       "Ms": [
-        477,
-        449
+        549,
+        904
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2707,7 +2819,7 @@
       "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
       "Source": "Oh, definitely.",
       "Translations": [
-        "嗯，肯定的。",
+        "当然了。",
         "当然了。"
       ],
       "Missing": [
@@ -2715,10 +2827,11 @@
         []
       ],
       "Ms": [
-        865,
-        385
+        432,
+        346
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2733,22 +2846,26 @@
       "Source": "Right.",
       "Translations": [
         "好的。",
-        "好的。"
+        "right."
       ],
       "Missing": [
         [],
-        []
+        [
+          "对/好/行",
+          "!right"
+        ]
       ],
       "Ms": [
-        2226,
-        835
+        770,
+        698
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "ebd3c9ca38",
@@ -2765,10 +2882,11 @@
         []
       ],
       "Ms": [
-        639,
-        1466
+        767,
+        672
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2790,10 +2908,11 @@
         []
       ],
       "Ms": [
-        316,
-        325
+        679,
+        634
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2815,10 +2934,11 @@
         []
       ],
       "Ms": [
-        398,
-        310
+        375,
+        289
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2832,7 +2952,7 @@
       "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
       "Source": "Make some room, Jesus.",
       "Translations": [
-        "让开点，天哪。",
+        "让一下，天哪。",
         "让一下，天哪。"
       ],
       "Missing": [
@@ -2840,10 +2960,11 @@
         []
       ],
       "Ms": [
-        413,
-        346
+        355,
+        376
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2857,25 +2978,24 @@
       "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
       "Source": "Big forr.",
       "Translations": [
-        "[Low] 大部队……",
-        "[Low] 大个子，前面……"
+        "[Low] 大……",
+        "[Low] 大……"
       ],
       "Missing": [
         [],
-        [
-          "!大个子"
-        ]
+        []
       ],
       "Ms": [
-        422,
-        410
+        303,
+        529
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
-      "FailedRuns": 1,
-      "Pass": false,
+      "FailedRuns": 0,
+      "Pass": true,
       "Fail": false,
-      "Unstable": true
+      "Unstable": false
     },
     {
       "Id": "0ad0f4c104",
@@ -2884,7 +3004,7 @@
       "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
       "Source": "I have an incredible cardinal.",
       "Translations": [
-        "我有张不可思议的……",
+        "[Low] 我有张 incredible cardinal……",
         "[Low] 我有个 incredible cardinal……"
       ],
       "Missing": [
@@ -2896,10 +3016,11 @@
         ]
       ],
       "Ms": [
-        815,
-        955
+        972,
+        819
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 2,
       "Pass": false,
@@ -2913,18 +3034,19 @@
       "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
       "Source": "Right, patriot XML.",
       "Translations": [
-        "右边，Patriot XMR。",
-        "right, Patriot XMR."
+        "right, Patriot XMR.",
+        "好的，Patriot XMR。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        545,
-        728
+        842,
+        966
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2946,10 +3068,11 @@
         []
       ],
       "Ms": [
-        404,
-        459
+        421,
+        464
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2963,18 +3086,19 @@
       "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
       "Source": "Oh, I got Viper since finally.",
       "Translations": [
-        "天哪，我终于拿到Viper Sense了。",
-        "天哪，我终于拿到Viper Sense了。"
+        "我终于拿到Viper Sense了。",
+        "哦，我终于拿到Viper Sense了。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        506,
-        548
+        331,
+        392
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -2988,7 +3112,7 @@
       "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
       "Source": "Are we going into EXO?",
       "Translations": [
-        "我们去X01吗？",
+        "我们进X01吗？",
         "我们进X01吗？"
       ],
       "Missing": [
@@ -2996,10 +3120,11 @@
         []
       ],
       "Ms": [
-        500,
-        417
+        494,
+        390
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3014,17 +3139,18 @@
       "Source": "Left.",
       "Translations": [
         "左边",
-        "左边。"
+        "左边"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        586,
-        400
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3039,17 +3165,18 @@
       "Source": "Behind.",
       "Translations": [
         "后面",
-        "后面……"
+        "后面"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        544,
-        433
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3063,18 +3190,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "Behind you!",
       "Translations": [
-        "身后！",
-        "身后！"
+        "你身后",
+        "你身后"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        378,
-        401
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3088,18 +3216,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "One shot.",
       "Translations": [
-        "一枪",
-        "一枪"
+        "残血，一枪就倒",
+        "残血，一枪就倒"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        395,
-        360
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3113,18 +3242,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "He's one shot.",
       "Translations": [
-        "一枪毙命。",
-        "一枪毙命。"
+        "他残血了，一枪就倒",
+        "他残血了，一枪就倒"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        405,
-        296
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3146,10 +3276,11 @@
         []
       ],
       "Ms": [
-        394,
-        416
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3163,18 +3294,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "Need ammo.",
       "Translations": [
-        "需要弹药。",
-        "需要弹药。"
+        "要子弹",
+        "要子弹"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        398,
-        318
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3188,18 +3320,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "I'm out of ammo.",
       "Translations": [
-        "我子弹没了。",
-        "子弹没了。"
+        "子弹没了。",
+        "我没子弹了。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        414,
-        329
+        408,
+        387
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3213,18 +3346,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "On me.",
       "Translations": [
-        "我这边……",
-        "我这里……"
+        "跟我走",
+        "跟我走"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        697,
-        654
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3238,18 +3372,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "Push!",
       "Translations": [
-        "压上去！",
-        "压上去！"
+        "压上去",
+        "压上去"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        413,
-        343
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3263,18 +3398,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "Rotate.",
       "Translations": [
-        "转一下。",
-        "转一下。"
+        "转点",
+        "转点"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        312,
-        298
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3296,10 +3432,11 @@
         []
       ],
       "Ms": [
-        411,
-        386
+        442,
+        488
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3313,18 +3450,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "Nice shot.",
       "Translations": [
-        "好枪法。",
-        "打得好。"
+        "好枪",
+        "好枪"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        351,
-        787
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3338,18 +3476,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "Thanks.",
       "Translations": [
-        "谢谢。",
-        "谢谢。"
+        "谢了",
+        "谢了"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        355,
-        295
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3363,18 +3502,19 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "Sorry.",
       "Translations": [
-        "抱歉。",
-        "抱歉。"
+        "抱歉",
+        "抱歉"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        467,
-        305
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3388,11 +3528,15 @@
       "Section": "1.0.5 数字与距离",
       "Source": "Three of them, two hundred meters north.",
       "Translations": [
-        "他们三个，两百米北边。",
+        "<错误> The operation was canceled.",
         "<错误> The operation was canceled."
       ],
       "Missing": [
-        [],
+        [
+          "三/3",
+          "200/两百",
+          "北"
+        ],
         [
           "三/3",
           "200/两百",
@@ -3400,15 +3544,16 @@
         ]
       ],
       "Ms": [
-        658,
-        8009
+        8004,
+        8007
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
-      "FailedRuns": 1,
+      "FailedRuns": 2,
       "Pass": false,
-      "Fail": false,
-      "Unstable": true
+      "Fail": true,
+      "Unstable": false
     },
     {
       "Id": "77e7e8ece4",
@@ -3417,7 +3562,7 @@
       "Section": "1.0.5 数字与距离",
       "Source": "Two left on the bridge.",
       "Translations": [
-        "桥上还有两个。",
+        "桥上有两人。",
         "桥上还有两个。"
       ],
       "Missing": [
@@ -3425,10 +3570,11 @@
         []
       ],
       "Ms": [
-        401,
-        433
+        573,
+        583
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3450,10 +3596,11 @@
         []
       ],
       "Ms": [
-        368,
-        398
+        430,
+        400
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3475,10 +3622,11 @@
         []
       ],
       "Ms": [
-        613,
-        601
+        737,
+        526
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3492,18 +3640,19 @@
       "Section": "1.0.5 数字与距离",
       "Source": "He's at 50 HP.",
       "Translations": [
-        "他50点血",
-        "他50点血量。"
+        "他还有50点血",
+        "他50点血"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        782,
-        776
+        769,
+        679
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3525,10 +3674,11 @@
         []
       ],
       "Ms": [
-        725,
-        806
+        772,
+        740
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3550,10 +3700,11 @@
         []
       ],
       "Ms": [
-        490,
-        441
+        553,
+        445
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3575,10 +3726,11 @@
         []
       ],
       "Ms": [
-        437,
-        422
+        371,
+        418
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3600,10 +3752,11 @@
         []
       ],
       "Ms": [
-        478,
-        377
+        351,
+        380
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3625,10 +3778,11 @@
         []
       ],
       "Ms": [
-        469,
-        444
+        448,
+        439
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3650,10 +3804,11 @@
         []
       ],
       "Ms": [
-        376,
-        376
+        392,
+        539
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3675,10 +3830,11 @@
         []
       ],
       "Ms": [
-        400,
-        348
+        436,
+        354
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3700,10 +3856,11 @@
         []
       ],
       "Ms": [
-        331,
-        274
+        355,
+        378
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3725,10 +3882,11 @@
         []
       ],
       "Ms": [
-        420,
-        373
+        498,
+        477
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3750,10 +3908,11 @@
         []
       ],
       "Ms": [
-        392,
-        311
+        717,
+        426
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3775,10 +3934,11 @@
         []
       ],
       "Ms": [
-        344,
-        414
+        483,
+        265
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3800,10 +3960,11 @@
         []
       ],
       "Ms": [
-        356,
-        378
+        334,
+        396
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3825,10 +3986,11 @@
         []
       ],
       "Ms": [
-        402,
-        432
+        345,
+        344
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3842,26 +4004,23 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "He's lit.",
       "Translations": [
-        "他被点燃了。",
-        "他被击倒了。"
+        "他被打残了",
+        "他被打残了"
       ],
       "Missing": [
-        [
-          "打/伤/残/中"
-        ],
-        [
-          "打/伤/残/中"
-        ]
+        [],
+        []
       ],
       "Ms": [
-        400,
-        413
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
-      "FailedRuns": 2,
-      "Pass": false,
-      "Fail": true,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
       "Unstable": false
     },
     {
@@ -3871,18 +4030,19 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "Let's dip.",
       "Translations": [
-        "我们撤了。",
-        "我们溜了。"
+        "撤了",
+        "撤了"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        366,
-        393
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3904,10 +4064,11 @@
         []
       ],
       "Ms": [
-        435,
-        419
+        465,
+        388
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3921,7 +4082,7 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "That guy is cracked at the game.",
       "Translations": [
-        "那个人游戏技术真厉害。",
+        "那家伙游戏打得真厉害。",
         "那家伙游戏打得真厉害。"
       ],
       "Missing": [
@@ -3929,10 +4090,11 @@
         []
       ],
       "Ms": [
-        420,
-        442
+        415,
+        461
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3946,18 +4108,19 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "My bad.",
       "Translations": [
-        "抱歉。",
-        "抱歉。"
+        "我的锅",
+        "我的锅"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        350,
-        312
+        0,
+        0
       ],
       "Manual": false,
+      "Quick": "callout",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -3972,17 +4135,18 @@
       "Source": "Bro what was that.",
       "Translations": [
         "兄弟，那是什么……",
-        "兄弟，那是什么……"
+        "兄弟，刚才那是什么……"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        320,
-        460
+        402,
+        480
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -4004,10 +4168,11 @@
         []
       ],
       "Ms": [
-        498,
-        351
+        439,
+        457
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,
@@ -4021,18 +4186,19 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "They're third partying us.",
       "Translations": [
-        "他们在第三方交火。",
-        "他们在第三方交火"
+        "他们在打我们，是第三方。",
+        "他们在第三方……"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        432,
-        644
+        370,
+        425
       ],
       "Manual": false,
+      "Quick": "",
       "Runs": 2,
       "FailedRuns": 0,
       "Pass": true,

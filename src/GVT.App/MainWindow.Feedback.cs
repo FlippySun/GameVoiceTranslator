@@ -230,6 +230,13 @@ public partial class MainWindow
         }
         catch (Exception ex) { FbError.Text = T("保存失败：") + ex.Message; return; }
 
+        // 队友这句翻错了：本机快取里如果有这句，删掉，下次重新交给翻译模型
+        if (!item.IsMe && types.Contains(FeedbackTypes.Mistranslated) && !string.IsNullOrWhiteSpace(item.Source))
+        {
+            if (_engine?.Quick is { } quick) quick.Forget(item.Source);
+            else TranslationCache.ForgetInFile(System.IO.Path.Combine(AppConfig.ConfigDirectory, "translation-cache.json"), QuickTranslations.Normalize(item.Source));
+        }
+
         item.HasFeedback = true;
         FeedbackDialog.Visibility = Visibility.Collapsed;
         UpdateFeedbackCount();

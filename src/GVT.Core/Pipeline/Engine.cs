@@ -198,18 +198,28 @@ public sealed class Engine : IDisposable
             AsrBackupAfterMs = _cfg.DashScope.AsrBackupAfterMs,
             MtBackupAfterMs = _cfg.DashScope.MtBackupAfterMs,
             TtsBackupAfterMs = _cfg.DashScope.TtsBackupAfterMs,
-            KeepSingleWords = _glossary.SingleWordTerms(Direction.EnToZh),
+            KeepSingleWords = KeepSingleWordsForReceive(),
             Speakers = Speakers,
             VoiceForSpeaker = VoiceForSpeaker,
+            Speculate = c.SpeculativeTranslate,
+            MaxSpeculations = c.MaxSpeculationsPerUtterance,
+            Quick = Quick = c.QuickCallouts ? new QuickTranslations(_glossary, LoadTranslationCache()) : null,
+            ClipCache = c.QuickCallouts ? new SpeechClipCache() : null,
         }, _services, player, _usage) { Enabled = c.Enabled };
         Wire(Receive);
         AttachVocabulary(Receive, Direction.EnToZh, "en", c.AsrModel);
         Receive.ShouldDropSource = _echo.IsEcho;
 
         var vad = Track(VoiceDetectorFactory.Create(_cfg.Vad, _baseDir, Log.Warn));
-        _recvVad = new VadSegmenter(vad, _cfg.Vad);
+        _recvVad = new VadSegmenter(vad, _cfg.Vad)
+        {
+            // 停顿信号：推测翻译用；没开推测也要，用来统计“真正停止说话 → 开始播报”的延迟
+            PauseMs = Math.Clamp(c.SpeculateAfterSilenceMs, 64, Math.Max(64, _cfg.Vad.EndSilenceMs - 64)),
+        };
         _recvVad.SpeechStart += pre => Receive.BeginUtterance(pre);
         _recvVad.SpeechAudio += a => Receive.PushAudio(a, _lastPan);
+        _recvVad.SpeechPause += ms => Receive.SpeechPaused(ms);
+        _recvVad.SpeechResume += () => Receive.SpeechResumed();
         _recvVad.SpeechEnd += () => Receive.EndUtterance();
         _recvVad.LooksUnfinished = () => Receive.CurrentLooksUnfinished;
 
@@ -468,9 +478,29 @@ public sealed class Engine : IDisposable
 
     private T Track<T>(T d) where T : IDisposable { _disposables.Add(d); return d; }
 
+    /// <summary>接收方向的短报点快查（没开时为 null）。卡片上反馈“翻错了”时用它删掉快取。</summary>
+    public QuickTranslations? Quick { get; private set; }
+
+    /// <summary>术语里的单词，加上报点表里的单词：队友单独喊出来也要播报（不当成不成句的单个词）。</summary>
+    private IReadOnlySet<string> KeepSingleWordsForReceive()
+    {
+        var set = new HashSet<string>(_glossary.SingleWordTerms(Direction.EnToZh), StringComparer.OrdinalIgnoreCase);
+        if (_cfg.Receive.QuickCallouts)
+            foreach (var k in _glossary.Callouts.Keys.Where(k => !k.Contains(' '))) set.Add(k);
+        return set;
+    }
+
+    private TranslationCache LoadTranslationCache()
+    {
+        var fingerprint = (_services.Translator as QwenTranslator)?.PromptFingerprint() ?? _services.Translator.GetType().Name;
+        return new TranslationCache(Path.Combine(AppConfig.ConfigDirectory, "translation-cache.json"), fingerprint);
+    }
+
     public void Stop()
     {
         Running = false;
+        Quick?.Cache?.Save();
+        Quick = null;
         _duckTimer?.Dispose();
         _duckTimer = null;
         _warmTimer?.Dispose();

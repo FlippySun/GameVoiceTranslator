@@ -34,7 +34,12 @@ public sealed class SessionReport
         _ => outcome,
     };
 
-    public sealed record ChannelStats(int Total, int Done, IReadOnlyList<(string Reason, int Count)> Skipped, double? MedianMs);
+    /// <param name="SpecHits">推测翻译用上了几句。</param>
+    /// <param name="SpecTried">推测过几句（用上 + 没用上）。</param>
+    /// <param name="SpecCalls">推测一共多发了几次翻译。</param>
+    /// <param name="Quick">快查（不调用翻译模型）几句。</param>
+    public sealed record ChannelStats(int Total, int Done, IReadOnlyList<(string Reason, int Count)> Skipped, double? MedianMs,
+        int SpecHits = 0, int SpecTried = 0, int SpecCalls = 0, int Quick = 0);
 
     public ChannelStats Stats(string channel)
     {
@@ -44,7 +49,11 @@ public sealed class SessionReport
         var skipped = rs.Where(r => r.Outcome != "done")
             .GroupBy(r => OutcomeName(r.Outcome)).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ToList();
         var lat = done.Where(r => r.EndToPlayMs != null).Select(r => r.EndToPlayMs!.Value).OrderBy(x => x).ToList();
-        return new ChannelStats(rs.Count, done.Count, skipped, lat.Count == 0 ? null : lat[lat.Count / 2]);
+        return new ChannelStats(rs.Count, done.Count, skipped, lat.Count == 0 ? null : lat[lat.Count / 2],
+            SpecHits: rs.Count(r => r.Speculation == "hit"),
+            SpecTried: rs.Count(r => r.Speculation is "hit" or "miss"),
+            SpecCalls: rs.Sum(r => r.Speculations),
+            Quick: done.Count(r => r.Quick != ""));
     }
 
     /// <summary>几行摘要文字。</summary>
@@ -61,6 +70,10 @@ public sealed class SessionReport
                 s += T("，过滤 {0}（{1}）", mate.Total - mate.Done, string.Join(" / ", mate.Skipped.Take(3).Select(x => $"{x.Reason} {x.Count}")) + (mate.Skipped.Count > 3 ? " / …" : ""));
             if (mate.MedianMs != null) s += " · " + T("中位延迟 {0} 秒", (mate.MedianMs.Value / 1000).ToString("0.0"));
             lines.Add(s);
+            var fast = new List<string>();
+            if (mate.SpecTried > 0) fast.Add(T("提前翻译用上 {0}/{1} 句", mate.SpecHits, mate.SpecTried));
+            if (mate.Quick > 0) fast.Add(T("快查 {0} 句", mate.Quick));
+            if (fast.Count > 0) lines.Add(string.Join(" · ", fast));
         }
         var me = Stats("发送");
         if (me.Total > 0 || flagged > 0)

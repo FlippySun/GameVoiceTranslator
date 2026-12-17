@@ -341,6 +341,7 @@ async Task<int> RunSynth(string corpusPath, string outDir, string voice)
 
 async Task<int> RunPipeline(string wavDir, bool fast)
 {
+    var useVad = Flag("--vad");
     var (glossary, svc) = Services();
     var isSend = direction == Direction.ZhToEn;
     var rate = svc.TtsSampleRate;
@@ -360,6 +361,11 @@ async Task<int> RunPipeline(string wavDir, bool fast)
         SkipIfAlreadyTarget = !isSend,
         KeepSingleWords = isSend ? null : glossary.SingleWordTerms(Direction.EnToZh),
         AsrEnglishCheck = !isSend && cfg.Receive.AsrEnglishCheck && Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel),
+        // 1.0.5 接收方向提速（--no-spec / --no-quick 关掉做对比；快查不用本机快取，结果可重复）
+        Speculate = !isSend && useVad && !Flag("--no-spec"),
+        MaxSpeculations = cfg.Receive.MaxSpeculationsPerUtterance,
+        Quick = !isSend && !Flag("--no-quick") ? new QuickTranslations(glossary, null) : null,
+        ClipCache = !isSend && !Flag("--no-quick") ? new SpeechClipCache() : null,
     }, svc, player, usage);
     if (cfg.DashScope.UseAsrHotwords && (isSend ? cfg.Send.AsrModel : cfg.Receive.AsrModel).StartsWith("fun-asr"))
         ch.Options.AsrVocabularyId = await svc.EnsureVocabularyAsync(glossary.HotwordsFor(direction), isSend ? "zh" : "en");
@@ -386,11 +392,54 @@ async Task<int> RunPipeline(string wavDir, bool fast)
         while (!stop.IsCancellationRequested) { player.Read(buf, 0, buf.Length); await Task.Delay(20); }
     });
 
-    foreach (var file in Directory.GetFiles(wavDir, "*.wav").OrderBy(f => f))
+    // --vad：和软件里一样用语音检测切句（含停顿信号、推测翻译），按真实速度推流，前后补静音
+    VadSegmenter? vad = null;
+    if (useVad)
+    {
+        var root = AppContext.BaseDirectory;
+        while (root != null && !File.Exists(Path.Combine(root, "GameVoiceTranslator.sln"))) root = Path.GetDirectoryName(root);
+        vad = new VadSegmenter(VoiceDetectorFactory.Create(cfg.Vad, root ?? AppContext.BaseDirectory, Console.WriteLine), cfg.Vad)
+        {
+            PauseMs = Math.Clamp(cfg.Receive.SpeculateAfterSilenceMs, 64, Math.Max(64, cfg.Vad.EndSilenceMs - 64)),
+        };
+        vad.SpeechStart += pre => ch.BeginUtterance(pre);
+        vad.SpeechAudio += a => ch.PushAudio(a);
+        vad.SpeechPause += ms => ch.SpeechPaused(ms);
+        vad.SpeechResume += () => ch.SpeechResumed();
+        vad.SpeechEnd += () => ch.EndUtterance();
+    }
+
+    var files = Directory.GetFiles(wavDir, "*.wav").OrderBy(f => f).ToList();
+    if (int.TryParse(Opt("--limit", "0"), out var lim) && lim > 0) files = files.Take(lim).ToList();
+    foreach (var file in files)
     {
         currentName = Path.GetFileName(file);
         var samples = Load16kMono(file);
         waiting = new TaskCompletionSource<LatencyRecord>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (vad != null)
+        {
+            int before = records.Count, ends = 0;
+            void OnEnd() => ends++;
+            vad.SpeechEnd += OnEnd;
+            var padded = new float[4800].Concat(samples).Concat(new float[24000]).ToArray(); // 前 0.3 秒、后 1.5 秒静音
+            for (int off = 0; off < padded.Length; off += 512)
+            {
+                vad.Push(padded.AsSpan(off, Math.Min(512, padded.Length - off)));
+                if (off % 1536 == 0) await Task.Delay(96); // 每 3 帧（96 ms）等一次，接近真实速度
+            }
+            vad.ForceEnd();
+            vad.SpeechEnd -= OnEnd;
+            var deadline = Stopwatch.StartNew();
+            while (records.Count - before < ends && deadline.ElapsedMilliseconds < 30000) await Task.Delay(20);
+            if (ends == 0) { Console.WriteLine($"{currentName}: 没检测到说话"); continue; }
+            foreach (var rv in records.Skip(before).ToList())
+            {
+                Console.WriteLine($"{currentName}: {rv}  说完→出声 {rv.SpeechEndToPlayMs:F0} ms");
+                Console.WriteLine($"   识别：{rv.Source}");
+                Console.WriteLine($"   译文：{rv.Translation}");
+            }
+            continue;
+        }
         ch.BeginUtterance(ReadOnlySpan<float>.Empty);
         for (int off = 0; off < samples.Length; off += 1600)
         {
@@ -416,6 +465,10 @@ async Task<int> RunPipeline(string wavDir, bool fast)
     PrintPercentiles("句末→翻译完成", ok.Select(r => r.EndToMtMs ?? 0).ToList());
     PrintPercentiles("句末→合成首包", ok.Select(r => r.EndToTtsFirstMs ?? 0).ToList());
     PrintPercentiles("句末→开始播放", ok.Select(r => r.EndToPlayMs ?? 0).ToList());
+    PrintPercentiles("真正说完→开始播放", ok.Select(r => r.SpeechEndToPlayMs ?? 0).ToList());
+    PrintPercentiles("快查的句子 说完→开始播放", ok.Where(r => r.Quick != "").Select(r => r.SpeechEndToPlayMs ?? 0).ToList());
+    int hits = records.Count(r => r.Speculation == "hit"), tried = records.Count(r => r.Speculation is "hit" or "miss");
+    Console.WriteLine($"推测翻译：用上 {hits}/{tried} 句，一共多发 {records.Sum(r => r.Speculations)} 次；快查 {ok.Count(r => r.Quick != "")} 句");
     Console.WriteLine(usage);
     Console.WriteLine($"译音与延迟明细：{outDir}");
     return 0;

@@ -212,6 +212,15 @@ public sealed class ReceiveConfig
     /// <summary>翻译模型没把握时在中文播报前加的提示。</summary>
     public string LowConfidencePrefix { get; set; } = "可能是，";
 
+    /// <summary>推测翻译：队友停顿时先用识别的中间结果翻译，最终结果和它一样就直接用，省掉一次翻译的时间。</summary>
+    public bool SpeculativeTranslate { get; set; } = true;
+    /// <summary>停顿多久就先翻（毫秒），应小于 Vad.EndSilenceMs。</summary>
+    public int SpeculateAfterSilenceMs { get; set; } = 200;
+    /// <summary>一句话最多推测几次（停顿后中间结果又变了会再推测一次）。</summary>
+    public int MaxSpeculationsPerUtterance { get; set; } = 2;
+    /// <summary>短报点快查：三个词以内的常见报点直接查报点表、术语和本机快取，不调用翻译模型。</summary>
+    public bool QuickCallouts { get; set; } = true;
+
     public float OriginalGainTranslationFirst { get; set; } = 0.35f;
     public float OriginalGainTranslationFirstDucked { get; set; } = 0.12f;
     public float OriginalGainBoth { get; set; } = 1.0f;

@@ -54,6 +54,8 @@
   "丢弃正在录的和还没发出的英文（已播出的无法撤回）": "Discard what's being recorded and any English not yet sent (already played audio can't be recalled)",
   "中 → EN": "ZH → EN",
   "中位延迟 {0} 秒": "Median latency {0} s",
+  "提前翻译用上 {0}/{1} 句": "Early translation used {0}/{1}",
+  "快查 {0} 句": "Quick lookup {0}",
   "中文": "中文",
   "中文 → 英文": "Chinese → English",
   "中文 → 英文 · {0}": "Chinese → English · {0}",

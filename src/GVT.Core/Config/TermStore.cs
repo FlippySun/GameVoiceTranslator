@@ -19,6 +19,11 @@ public sealed class TermPack
     public string GameZh { get; set; } = "";
     public string GameEn { get; set; } = "";
     public List<GlossaryEntry> Entries { get; set; } = new();
+    /// <summary>
+    /// 报点表（可选）：队友整句只说了这个（英文，不分大小写，标点和开头的 uh / yo 之类不算）时直接用这个中文，不调用翻译模型。
+    /// 例：“left” → “左边”，“one shot” → “他残血了”。继承的包先合并，后面的包同名覆盖；中文留空表示取消继承来的这一条。
+    /// </summary>
+    public Dictionary<string, string> Callouts { get; set; } = new();
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool BuiltIn { get; set; }
@@ -131,6 +136,15 @@ public sealed class TermStore
             else Overlay(merged, e.Clone());
         }
 
+        var callouts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in chain)
+            foreach (var (en, zh) in p.Callouts)
+            {
+                var key = QuickTranslations.Normalize(en);
+                if (key.Length == 0) continue;
+                if (string.IsNullOrWhiteSpace(zh)) callouts.Remove(key); else callouts[key] = zh.Trim();
+            }
+
         var game = chain.LastOrDefault(p => !string.IsNullOrWhiteSpace(p.GameEn));
         return new Glossary
         {
@@ -140,6 +154,7 @@ public sealed class TermStore
             GameEn = game?.GameEn ?? "a multiplayer shooter game",
             TeammateNote = teammateNote?.Trim() ?? "",
             Entries = merged,
+            Callouts = callouts,
         };
 
         static void Overlay(List<GlossaryEntry> list, GlossaryEntry e)
@@ -206,6 +221,7 @@ public sealed class TermStore
             GameZh = g.GameZh,
             GameEn = g.GameEn,
             Entries = g.Entries.Select(e => { var c = e.Clone(); c.Pack = null; c.Disabled = false; return c; }).ToList(),
+            Callouts = new Dictionary<string, string>(g.Callouts),
         };
         File.WriteAllText(file, JsonSerializer.Serialize(p, AppConfig.JsonOptions));
     }
