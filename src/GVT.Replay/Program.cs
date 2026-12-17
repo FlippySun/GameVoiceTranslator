@@ -12,6 +12,8 @@ using NAudio.Wave;
 //   GVT.Replay devices                                   列出音频设备
 //   GVT.Replay mt    <corpus.tsv> [--dir zh2en|en2zh] [--translator mt|llm]
 //                    只测翻译。每行：原文<TAB>必须出现的关键词（用 | 分隔，可省略）
+//   GVT.Replay regress [--runs 2] [--par 4] [--pack cs2] [--update-baseline] [--env local|ci]
+//                    翻译回归测试：跑 corpus/ 的全部固定语料（只用内置术语包），和 corpus/baseline.json 比较，变差返回 1
 //   GVT.Replay synth <corpus.tsv> --out <dir> [--voice longanyang]
 //                    用合成语音把语料读成 16 kHz WAV，作为识别测试音频
 //   GVT.Replay run   <wav目录> [--dir zh2en|en2zh] [--fast]
@@ -217,6 +219,23 @@ try
             return 0;
         case "mt" when args.Length > 1:
             return await RunMt(args[1]);
+        case "regress":
+        {
+            var repo = AppContext.BaseDirectory;
+            while (repo != null && !File.Exists(Path.Combine(repo, "GameVoiceTranslator.sln"))) repo = Path.GetDirectoryName(repo);
+            var corpusDir = Opt("--corpus", Path.Combine(repo ?? ".", "corpus"));
+            var key = SecretStore.GetApiKey() ?? throw new InvalidOperationException("没有 API Key：先在主程序里保存，或设置环境变量 DASHSCOPE_API_KEY。");
+            return await Regress.RunAsync(cfg, key, new Regress.Options(
+                corpusDir,
+                Opt("--baseline", Path.Combine(corpusDir, "baseline.json")),
+                Opt("--out", Path.Combine(corpusDir, "results")),
+                int.Parse(Opt("--runs", "2")),
+                int.Parse(Opt("--par", "4")),
+                Opt("--env", Environment.GetEnvironmentVariable("CI") == "true" ? "ci" : "local"),
+                Flag("--update-baseline"),
+                Opt("--pack", "") is { Length: > 0 } p ? p : null,
+                int.Parse(Opt("--limit", "0"))));
+        }
         case "synth" when args.Length > 1:
             return await RunSynth(args[1], Opt("--out", "samples"), Opt("--voice", "longanyang"));
         case "run" when args.Length > 1:
@@ -274,15 +293,8 @@ async Task<int> RunMt(string corpusPath)
         catch (Exception ex) { tr = "<错误> " + ex.Message; }
         sw.Stop();
         latencies.Add(sw.Elapsed.TotalMilliseconds);
-        // 关键词组内用 / 表示“任选其一”，例如 don't/do not
-        // 以 ! 开头表示“译文里不能出现”，用来检查改口后旧说法有没有残留
-        var missing = must.Where(m => m.StartsWith('!')
-                ? (m[1..].Any(c => c > 127)
-                    ? tr.Contains(m[1..])
-                    : System.Text.RegularExpressions.Regex.IsMatch(tr, @"\b" + System.Text.RegularExpressions.Regex.Escape(m[1..]) + @"\b",
-                        m.Length == 2 ? System.Text.RegularExpressions.RegexOptions.None : System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                : !m.Split('/').Any(alt => tr.Contains(alt, StringComparison.OrdinalIgnoreCase)))
-            .ToArray();
+        // 关键词组内用 / 表示“任选其一”，以 ! 开头表示“译文里不能出现”（规则和 regress 一样）
+        var missing = GVT.Core.Quality.Regression.Missing(tr, must);
         if (must.Length == 0 && reference != null)
         {
             // 只有参考译文、没有关键词：不判对错，并排打印给人看
@@ -510,6 +522,7 @@ static void PrintUsage() => Console.WriteLine("""
 用法：
   GVT.Replay devices
   GVT.Replay mt    <corpus.tsv> [--dir zh2en|en2zh] [--translator mt|llm]
+  GVT.Replay regress [--runs 2] [--par 4] [--pack <id>] [--model <m>] [--update-baseline]
   GVT.Replay synth <corpus.tsv> --out <dir> [--voice longanyang]
   GVT.Replay run   <wav目录> [--dir zh2en|en2zh] [--fast]
 """);

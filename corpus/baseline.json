@@ -1,0 +1,4043 @@
+{
+  "Date": "2026-12-17T17:07:06.7124498+08:00",
+  "Env": "local",
+  "Translator": "Llm",
+  "Model": "qwen-flash",
+  "Fingerprint": "b4751d38",
+  "AppVersion": "1.0.0",
+  "Summary": {
+    "Cases": 158,
+    "Runs": 316,
+    "FailedRuns": 22,
+    "FailRate": 0.06962025316455696,
+    "Unstable": 4,
+    "P50Ms": 401,
+    "P95Ms": 741,
+    "FailRateBySection": {
+      "zh2en/cod/否定": 0,
+      "zh2en/cod/方位与楼层": 0,
+      "zh2en/cod/改口": 0.6666666666666666,
+      "zh2en/cod/数量与人称": 0,
+      "zh2en/cod/时间与状态": 0,
+      "zh2en/cod/条件": 0.5,
+      "zh2en/cod/提问（必须翻译问题，不能回答）": 0,
+      "zh2en/cod/中英夹杂": 0,
+      "zh2en/cod/交涉": 0,
+      "zh2en/cod/识别丢了停顿/听错英文词的情况": 1,
+      "zh2en/cod/11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文": 0.07692307692307693,
+      "zh2en/cod/1.0.5 短报点": 0.05,
+      "zh2en/cod/1.0.5 数字与距离": 0,
+      "zh2en/cod/1.0.5 否定与条件": 0,
+      "zh2en/cod/1.0.5 提问": 0,
+      "zh2en/cod/1.0.5 口语": 0.2,
+      "en2zh/cod/-": 0.025,
+      "en2zh/cod/识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）": 0,
+      "en2zh/cod/11-22 实测：中文里混英文、只剩数字、补全瞎编": 0.07142857142857142,
+      "en2zh/cod/1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）": 0.2,
+      "en2zh/cod/1.0.5 短报点（也是本机快查要覆盖的说法）": 0,
+      "en2zh/cod/1.0.5 数字与距离": 0.08333333333333333,
+      "en2zh/cod/1.0.5 否定与条件": 0,
+      "en2zh/cod/1.0.5 提问（必须翻译问题，不能回答）": 0,
+      "en2zh/cod/1.0.5 口语与俚语": 0.125
+    }
+  },
+  "Cases": [
+    {
+      "Id": "87d7ab3513",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "否定",
+      "Source": "别开枪",
+      "Translations": [
+        "don't shoot",
+        "don't shoot"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        538,
+        407
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "dc6b197f8c",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "否定",
+      "Source": "先别冲，等我到了再推",
+      "Translations": [
+        "Don't rush yet, wait for me to get there before pushing.",
+        "Don't rush yet, push when I'm there"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        619,
+        456
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "9aaaf4d31a",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "否定",
+      "Source": "不是左边，是右边",
+      "Translations": [
+        "No, right side",
+        "No, right side"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        516,
+        365
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d5f6227905",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "否定",
+      "Source": "我没有子弹了",
+      "Translations": [
+        "I'm out of ammo",
+        "I'm out of ammo"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        507,
+        531
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5bfc56292b",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "否定",
+      "Source": "他还没死",
+      "Translations": [
+        "He's not dead yet",
+        "He's not dead yet"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        696,
+        353
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6fe29d8bf6",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "否定",
+      "Source": "别捡那个，有雷",
+      "Translations": [
+        "Don't grab that one, there's a mine.",
+        "Don't pick that one, there's a mine."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        412,
+        408
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "55734fabbd",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "否定",
+      "Source": "我们不打你，友好",
+      "Translations": [
+        "we're friendly, don't shoot",
+        "friendly"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        397,
+        376
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d5ac990cf7",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "方位与楼层",
+      "Source": "左边二楼有一个人",
+      "Translations": [
+        "left, second floor, one guy",
+        "Left, second floor, one guy"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        346,
+        339
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "48997e93af",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "方位与楼层",
+      "Source": "右后方有人",
+      "Translations": [
+        "Behind us, right",
+        "behind us, right"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        384,
+        342
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4fd2767748",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "方位与楼层",
+      "Source": "敌人在你身后",
+      "Translations": [
+        "enemy behind you",
+        "enemy behind you"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        394,
+        329
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ef4a0fcc0a",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "方位与楼层",
+      "Source": "他在楼顶",
+      "Translations": [
+        "He's on the rooftop",
+        "He's on the rooftop"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        450,
+        418
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "f2d20f154b",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "方位与楼层",
+      "Source": "西边那栋楼里有两个",
+      "Translations": [
+        "Two over by the west building",
+        "Two over by the west building"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        374,
+        378
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a1f7d84d5d",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "方位与楼层",
+      "Source": "往北走",
+      "Translations": [
+        "go north",
+        "go north"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        381,
+        347
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6c08568c2c",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "改口",
+      "Source": "左边……不对，右边那个楼",
+      "Translations": [
+        "left... no, right one there",
+        "left... no, right one, the building"
+      ],
+      "Missing": [
+        [
+          "!left"
+        ],
+        [
+          "!left"
+        ]
+      ],
+      "Ms": [
+        473,
+        448
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "b8eaeebef9",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "改口",
+      "Source": "两个人，哦不，三个",
+      "Translations": [
+        "Two people, no wait, three",
+        "Two people, no, three"
+      ],
+      "Missing": [
+        [
+          "!two"
+        ],
+        [
+          "!two"
+        ]
+      ],
+      "Ms": [
+        520,
+        408
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "18d29b3df0",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "改口",
+      "Source": "去A点，算了，去B点",
+      "Translations": [
+        "Go to B point",
+        "go to B point"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        375,
+        390
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2991031893",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "数量与人称",
+      "Source": "还剩两个人",
+      "Translations": [
+        "Two left.",
+        "Two left."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        324,
+        361
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c507b7fe80",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "数量与人称",
+      "Source": "我倒了，快拉我",
+      "Translations": [
+        "I'm downed, revive me quick",
+        "I'm downed, revive me"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        522,
+        445
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7214be143f",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "数量与人称",
+      "Source": "他倒了，补枪",
+      "Translations": [
+        "He's downed, finish him",
+        "He's downed, finish him"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        440,
+        368
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "08ad60e2cf",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "数量与人称",
+      "Source": "打掉一个了，还有一个",
+      "Translations": [
+        "Got one, one left",
+        "Got one, one more left"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        402,
+        543
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "3a473713a3",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "数量与人称",
+      "Source": "我破甲了",
+      "Translations": [
+        "my armor's broken",
+        "my armor's broken"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        429,
+        393
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "54e6c05064",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "数量与人称",
+      "Source": "他破甲了",
+      "Translations": [
+        "he's cracked",
+        "he's cracked"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        413,
+        366
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "69b58e6af0",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "时间与状态",
+      "Source": "他们已经撤了",
+      "Translations": [
+        "They're already exfil'd",
+        "They're already gone."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        357,
+        346
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6b0907722c",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "时间与状态",
+      "Source": "我还没到",
+      "Translations": [
+        "I'm not there yet",
+        "I'm not there yet"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        837,
+        358
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c2a1dc4bfb",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "时间与状态",
+      "Source": "等直升机来了再一起撤离",
+      "Translations": [
+        "We'll exfil together when the chopper gets here.",
+        "We'll exfil together when the chopper gets here"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        398,
+        390
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a8e05fad3d",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "条件",
+      "Source": "你掩护我，我去拿钥匙",
+      "Translations": [
+        "Cover me, I'm going to grab the key",
+        "Cover me, I'm gonna grab the key"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        451,
+        512
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "8aa86da23f",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "条件",
+      "Source": "如果他们开枪我们就撤",
+      "Translations": [
+        "if they start shooting, we're outta here",
+        "If they start shooting, we're outta here."
+      ],
+      "Missing": [
+        [
+          "fall back/retreat/leave/exfil"
+        ],
+        [
+          "fall back/retreat/leave/exfil"
+        ]
+      ],
+      "Ms": [
+        402,
+        357
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "ae11c9fa23",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "提问（必须翻译问题，不能回答）",
+      "Source": "你还有子弹吗",
+      "Translations": [
+        "You got ammo?",
+        "You got ammo?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        515,
+        339
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d3b0edab80",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "提问（必须翻译问题，不能回答）",
+      "Source": "你们要不要组队",
+      "Translations": [
+        "y'all wanna team up?",
+        "y'all wanna team up?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        288,
+        430
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "37856ff214",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "提问（必须翻译问题，不能回答）",
+      "Source": "撤离点在哪里",
+      "Translations": [
+        "Exfil point where?",
+        "exfil point where?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        494,
+        741
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c5fd573575",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "提问（必须翻译问题，不能回答）",
+      "Source": "你有护甲板吗",
+      "Translations": [
+        "You got armor plates?",
+        "You got armor plates?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        267,
+        379
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d88ac12982",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "中英夹杂",
+      "Source": "先别 push，等我",
+      "Translations": [
+        "Don't push yet, wait for me",
+        "Don't push yet, wait for me"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        382,
+        453
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "82f7943419",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "中英夹杂",
+      "Source": "我去 B，你 cover 我",
+      "Translations": [
+        "I'm going B, cover me",
+        "I'm going B, you cover me"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        411,
+        374
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "590110b950",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "中英夹杂",
+      "Source": "这个地方可以 exfil 吗",
+      "Translations": [
+        "Can we exfil from here?",
+        "Can we exfil from here?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        437,
+        361
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "57de951996",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "中英夹杂",
+      "Source": "有个 UAV 在天上",
+      "Translations": [
+        "There's a UAV up top",
+        "There's a UAV up there"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        401,
+        334
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ee46756069",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "交涉",
+      "Source": "我们只做任务，不打人",
+      "Translations": [
+        "We're just doing the contract, not fighting.",
+        "We're just doing the contract, not fighting."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        448,
+        337
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "1a1d0e8875",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "交涉",
+      "Source": "可以一起撤离吗",
+      "Translations": [
+        "Can we exfil together?",
+        "Can we exfil together?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        563,
+        361
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "168db31ee4",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "交涉",
+      "Source": "你们是几个人",
+      "Translations": [
+        "How many of you?",
+        "how many of you?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        337,
+        396
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7954b125aa",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "交涉",
+      "Source": "我把钥匙给你，别打我",
+      "Translations": [
+        "I'm giving you the key, don't shoot me",
+        "I'm giving you the key, don't shoot me"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        613,
+        383
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4166e777a8",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "识别丢了停顿/听错英文词的情况",
+      "Source": "先别噗血，等我。",
+      "Translations": [
+        "Don't bleed yet, wait for me.",
+        "Don't bleed yet, wait for me."
+      ],
+      "Missing": [
+        [
+          "push"
+        ],
+        [
+          "push"
+        ]
+      ],
+      "Ms": [
+        397,
+        412
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "8982ee8778",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "识别丢了停顿/听错英文词的情况",
+      "Source": "这个地方可以x feel吗？",
+      "Translations": [
+        "[Low] Can we x feel this spot?",
+        "[Low] Can we x feel here?"
+      ],
+      "Missing": [
+        [
+          "exfil"
+        ],
+        [
+          "exfil"
+        ]
+      ],
+      "Ms": [
+        338,
+        424
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "d5aded36b7",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "呃，你把这两个人给吃了吧。",
+      "Translations": [
+        "You got those two, right?",
+        "You eat those two guys."
+      ],
+      "Missing": [
+        [
+          "loot/grab/take"
+        ],
+        [
+          "loot/grab/take",
+          "!eat"
+        ]
+      ],
+      "Ms": [
+        371,
+        493
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "550b6e7ccb",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "我来守，你直接去吃。",
+      "Translations": [
+        "I'll hold, you go grab the loot.",
+        "I'll hold, you go grab the loot."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        517,
+        404
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b6895dd62b",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "呃，你可以先把楼上的东西都吃了。",
+      "Translations": [
+        "Uh, you can grab all the stuff upstairs first.",
+        "You can grab all the stuff upstairs first."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        364,
+        443
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "adf6ced4a4",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "好，里面我什么都没吃，太可惜了。",
+      "Translations": [
+        "I didn't grab anything inside, man. Too bad.",
+        "Yeah, I didn't grab anything inside, man. Such a waste."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        436,
+        490
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "029b31e7fc",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "你快舔，你快舔，把能拿走的全部都拿走。",
+      "Translations": [
+        "Loot, loot fast, grab everything you can carry.",
+        "Loot, loot, grab everything you can."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        396,
+        383
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b6546e3530",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "在这门门口放点扩建地雷。",
+      "Translations": [
+        "put some claymores at the door.",
+        "Put some claymores at the door."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        442,
+        504
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7ffd4e8308",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "顺便多放点扩肩肌肋。",
+      "Translations": [
+        "and throw a few more claymores, too",
+        "throw a few more claymores, too"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        474,
+        418
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "37d22112bb",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "这里门口放一点扩镜。",
+      "Translations": [
+        "put a claymore by the door.",
+        "Put a claymore by the door."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        441,
+        318
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "bfdc73fd48",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "因为他们有卡，所以他们也能刷…刷卡进来。",
+      "Translations": [
+        "They got cards, so they can swipe in too.",
+        "They got cards, so they can just swipe in."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        840,
+        422
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7e8e0f4063",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "哎，你来守着，我上去…随便刮一下。",
+      "Translations": [
+        "Hey, you hold this spot, I'm gonna go up... just quick loot the area.",
+        "Hey, you hold the spot, I'm gonna go up... just quick loot."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        530,
+        592
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d88f755c32",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "差不多走吧，就2分钟。",
+      "Translations": [
+        "Let's get outta here, just 2 minutes.",
+        "Let's go, just two minutes."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1087,
+        341
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7aae6d1a01",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "嗯，我推荐你的战术装备带上烟雾弹和扩建地雷。",
+      "Translations": [
+        "I'm recommending you bring smoke and claymores.",
+        "yeah, i recommend you bring smoke and claymores."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        404,
+        508
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "851cd508fc",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
+      "Source": "我操，他们好肥呀！",
+      "Translations": [
+        "Damn, they're loaded!",
+        "Damn, they're loaded!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        353,
+        312
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c00d7dcd6d",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "左边",
+      "Translations": [
+        "left",
+        "left"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        378,
+        355
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a9fb710caa",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "后面有人",
+      "Translations": [
+        "someone's behind me",
+        "Back there, someone's coming"
+      ],
+      "Missing": [
+        [],
+        [
+          "behind"
+        ]
+      ],
+      "Ms": [
+        346,
+        278
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 1,
+      "Pass": false,
+      "Fail": false,
+      "Unstable": true
+    },
+    {
+      "Id": "d2cb3906ae",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "他残血了",
+      "Translations": [
+        "He's one shot",
+        "He's one shot."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        379,
+        420
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "f32c6f69fd",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "我换弹",
+      "Translations": [
+        "reloading",
+        "reloading"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        432,
+        365
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "56289085b5",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "我没子弹了",
+      "Translations": [
+        "I'm out of ammo",
+        "I'm out of ammo"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        445,
+        388
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "faf87e8532",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "跟我走",
+      "Translations": [
+        "Follow me",
+        "Let's go together"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        314,
+        394
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "73bcd6d333",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "冲！",
+      "Translations": [
+        "Go!",
+        "Go!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        306,
+        562
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2217a59b1b",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "撤！",
+      "Translations": [
+        "Get out of here!",
+        "Get out of here!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        391,
+        380
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "1a21db6e78",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "小心",
+      "Translations": [
+        "Watch out",
+        "Watch out"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        316,
+        347
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "97f7632be4",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点",
+      "Source": "谢谢兄弟",
+      "Translations": [
+        "thanks, bro",
+        "thanks, bro"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        335,
+        434
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "66514ff5c9",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "三个人，北边两百米",
+      "Translations": [
+        "Three guys, 200 meters north",
+        "Three guys, 200 meters north"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        392,
+        454
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "329b62f7fd",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "他只剩一个了",
+      "Translations": [
+        "He's down to one.",
+        "He's down to one."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        398,
+        254
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5c31ac9ae4",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "等我十秒",
+      "Translations": [
+        "wait for me ten seconds",
+        "Wait for me ten seconds"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        410,
+        309
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a720eac648",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "他在车后面，二十米",
+      "Translations": [
+        "He's behind the car, twenty meters",
+        "He's behind the car, twenty meters"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        392,
+        327
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "67f191ae25",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "别拉我，太危险了",
+      "Translations": [
+        "Don't revive me, it's too dangerous.",
+        "Don't revive me, it's too dangerous"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        518,
+        337
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "3d21623d4e",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "别露头",
+      "Translations": [
+        "Don't stick your head out",
+        "Don't stick your head out"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        405,
+        334
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "047ba39467",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "我看不到他",
+      "Translations": [
+        "I can't see him",
+        "I can't see him"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        378,
+        377
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "742a9b4876",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "不是这个门，是另一个",
+      "Translations": [
+        "Not this door, another one",
+        "Not this door, another one"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        364,
+        366
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2a1f58e096",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 提问",
+      "Source": "你在哪",
+      "Translations": [
+        "Where are you?",
+        "Where are you?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        310,
+        463
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "dd8cf6935a",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 提问",
+      "Source": "谁有甲板",
+      "Translations": [
+        "Who got armor plates?",
+        "Who got armor plates?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        623,
+        330
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "452a685878",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 提问",
+      "Source": "他死了没",
+      "Translations": [
+        "Is he dead?",
+        "Is he dead?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        391,
+        378
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "3f5b2ec94b",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 提问",
+      "Source": "哪栋楼",
+      "Translations": [
+        "which building",
+        "which building"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        512,
+        357
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c2881f2de6",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 提问",
+      "Source": "能拉我一下吗",
+      "Translations": [
+        "revive me",
+        "revive me"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        414,
+        287
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "abdedb87e9",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 口语",
+      "Source": "我的锅",
+      "Translations": [
+        "My bad",
+        "My bad"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        659,
+        405
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "bd1cfde9c8",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 口语",
+      "Source": "他好猛",
+      "Translations": [
+        "He's so strong",
+        "He's so strong"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        291,
+        346
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2cb9bf95d6",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 口语",
+      "Source": "走了走了",
+      "Translations": [
+        "Gotta go, gotta go",
+        "Let's go, let's go"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        419,
+        296
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "1599c28fb2",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 口语",
+      "Source": "再来一把",
+      "Translations": [
+        "Let's do it again",
+        "One more round"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        344,
+        381
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5e9da8c8d4",
+      "Direction": "zh2en",
+      "Pack": "cod",
+      "Section": "1.0.5 口语",
+      "Source": "有人劝架",
+      "Translations": [
+        "Someone's calling for a medic.",
+        "Someone's trying to mediate."
+      ],
+      "Missing": [
+        [
+          "third/3rd"
+        ],
+        [
+          "third/3rd"
+        ]
+      ],
+      "Ms": [
+        338,
+        376
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "37712512f3",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Don't shoot, we're friendly",
+      "Translations": [
+        "别开枪，我们是友军",
+        "别开枪，我们是友军"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        483,
+        360
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7d39e2aeab",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Hold fire",
+      "Translations": [
+        "别开枪",
+        "别开枪"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        413,
+        373
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "68e48bb009",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Two on the left, second floor",
+      "Translations": [
+        "左边二楼有两人",
+        "左边二楼有两人"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        755,
+        569
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "31fbd9e8fc",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "One behind you",
+      "Translations": [
+        "你身后有一个……",
+        "你身后有一个……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        432,
+        432
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "72404a71fd",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "He's cracked, push him",
+      "Translations": [
+        "他破甲了，压上去",
+        "他破甲了，压上去"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        425,
+        487
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "67ebc2f414",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "I'm down, pick me up",
+      "Translations": [
+        "我倒地了，拉我",
+        "我倒地了，拉我"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        298,
+        389
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "659c8908cb",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "He's not dead yet",
+      "Translations": [
+        "他还没死",
+        "他还没死"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        464,
+        372
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "772066e067",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "We already exfilled",
+      "Translations": [
+        "我们已经撤离了",
+        "我们已经撤离了"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        393,
+        424
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5befe5bd28",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "I'm not there yet",
+      "Translations": [
+        "我还没到……",
+        "我还没到那"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        377,
+        448
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4756a3ecd7",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Don't go in there, it's a trap",
+      "Translations": [
+        "别进去，是陷阱……",
+        "别进去，是陷阱"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        636,
+        445
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6fe63aad90",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Where is the exfil",
+      "Translations": [
+        "撤离点在哪",
+        "撤离点在哪"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        359,
+        462
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "f9908131bc",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Do you want to team up",
+      "Translations": [
+        "你想组队吗",
+        "你想组队吗"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        387,
+        322
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "659efd578f",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "How many of you are there",
+      "Translations": [
+        "你们有几个人？",
+        "你们有几个人？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        378,
+        517
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "8fea944f5c",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Cover me, I'm reloading",
+      "Translations": [
+        "掩护我，我正在换弹",
+        "掩护我，我在换弹"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        405,
+        362
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "83d1d68ee5",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Fall back",
+      "Translations": [
+        "撤退",
+        "撤退"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        377,
+        682
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6545279d80",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Watch the roof",
+      "Translations": [
+        "注意楼顶",
+        "注意楼顶"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        358,
+        359
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d766a71da3",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Sniper on the rooftop, north",
+      "Translations": [
+        "狙击手在楼顶，北边",
+        "狙击手在楼顶，北边"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        407,
+        384
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "53d0db1f09",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Wait for the chopper",
+      "Translations": [
+        "等一下直升机……",
+        "等直升机"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        373,
+        390
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "e1160b5f3d",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Got one, one more left",
+      "Translations": [
+        "一个，还剩一个",
+        "一个，还剩一个"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        392,
+        391
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c2467fb509",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "",
+      "Source": "Left... no, right building",
+      "Translations": [
+        "左边……不对，右边那栋楼",
+        "右边那栋楼……"
+      ],
+      "Missing": [
+        [
+          "!左"
+        ],
+        []
+      ],
+      "Ms": [
+        442,
+        357
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 1,
+      "Pass": false,
+      "Fail": false,
+      "Unstable": true
+    },
+    {
+      "Id": "85d24c0e22",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）",
+      "Source": "left… no… right building.",
+      "Translations": [
+        "右边那栋楼……",
+        "左边……不对，右边那栋楼。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        323,
+        485
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "65f9a6ed76",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）",
+      "Source": "he is down. no wait, he is dead.",
+      "Translations": [
+        "他倒地了。不对，他死了。",
+        "他倒地了。不对，他死了。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        454,
+        647
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2b3efb8f2e",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）",
+      "Source": "go up… no… downstairs.",
+      "Translations": [
+        "上去……不对，楼下。",
+        "上去……不对，楼下。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        477,
+        449
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "3c64cf82f8",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
+      "Source": "Oh, definitely.",
+      "Translations": [
+        "嗯，肯定的。",
+        "当然了。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        865,
+        385
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "8f33be0ee4",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
+      "Source": "Right.",
+      "Translations": [
+        "好的。",
+        "好的。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        2226,
+        835
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ebd3c9ca38",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
+      "Source": "they're upstairs, right?",
+      "Translations": [
+        "他们在二楼，对吧？",
+        "他们在二楼，对吧？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        639,
+        1466
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "eb31625eac",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
+      "Source": "the same thing.",
+      "Translations": [
+        "一样的事。",
+        "一样的事。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        316,
+        325
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "70c9d202cf",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
+      "Source": "Oh shit.",
+      "Translations": [
+        "天哪。",
+        "天哪。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        398,
+        310
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4ce84056ab",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
+      "Source": "Make some room, Jesus.",
+      "Translations": [
+        "让开点，天哪。",
+        "让一下，天哪。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        413,
+        346
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b35f8818e2",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
+      "Source": "Big forr.",
+      "Translations": [
+        "[Low] 大部队……",
+        "[Low] 大个子，前面……"
+      ],
+      "Missing": [
+        [],
+        [
+          "!大个子"
+        ]
+      ],
+      "Ms": [
+        422,
+        410
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 1,
+      "Pass": false,
+      "Fail": false,
+      "Unstable": true
+    },
+    {
+      "Id": "0ad0f4c104",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
+      "Source": "I have an incredible cardinal.",
+      "Translations": [
+        "我有张不可思议的……",
+        "[Low] 我有个 incredible cardinal……"
+      ],
+      "Missing": [
+        [
+          "可编码"
+        ],
+        [
+          "可编码"
+        ]
+      ],
+      "Ms": [
+        815,
+        955
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "3739e4f994",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
+      "Source": "Right, patriot XML.",
+      "Translations": [
+        "右边，Patriot XMR。",
+        "right, Patriot XMR."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        545,
+        728
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "06f08b9173",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
+      "Source": "So no one needs sanctioned.",
+      "Translations": [
+        "没人需要授权暗杀名单。",
+        "没人需要授权暗杀名单。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        404,
+        459
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "e106cfee9c",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
+      "Source": "Oh, I got Viper since finally.",
+      "Translations": [
+        "天哪，我终于拿到Viper Sense了。",
+        "天哪，我终于拿到Viper Sense了。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        506,
+        548
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "91f5c79f33",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
+      "Source": "Are we going into EXO?",
+      "Translations": [
+        "我们去X01吗？",
+        "我们进X01吗？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        500,
+        417
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b01ebf7c0d",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Left.",
+      "Translations": [
+        "左边",
+        "左边。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        586,
+        400
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c8c2f99338",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Behind.",
+      "Translations": [
+        "后面",
+        "后面……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        544,
+        433
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "66a5837887",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Behind you!",
+      "Translations": [
+        "身后！",
+        "身后！"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        378,
+        401
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5ea3eda456",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "One shot.",
+      "Translations": [
+        "一枪",
+        "一枪"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        395,
+        360
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "fc95a70db4",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "He's one shot.",
+      "Translations": [
+        "一枪毙命。",
+        "一枪毙命。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        405,
+        296
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d871c97143",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Reloading.",
+      "Translations": [
+        "换弹",
+        "换弹"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        394,
+        416
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7422d374c5",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Need ammo.",
+      "Translations": [
+        "需要弹药。",
+        "需要弹药。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        398,
+        318
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "e508e845db",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "I'm out of ammo.",
+      "Translations": [
+        "我子弹没了。",
+        "子弹没了。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        414,
+        329
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "312ba0fc60",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "On me.",
+      "Translations": [
+        "我这边……",
+        "我这里……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        697,
+        654
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "0f6b57ce55",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Push!",
+      "Translations": [
+        "压上去！",
+        "压上去！"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        413,
+        343
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4d70a0a99f",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Rotate.",
+      "Translations": [
+        "转一下。",
+        "转一下。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        312,
+        298
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "84b01e8ba6",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Enemy spotted.",
+      "Translations": [
+        "发现敌人。",
+        "发现敌人。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        411,
+        386
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2379286bed",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Nice shot.",
+      "Translations": [
+        "好枪法。",
+        "打得好。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        351,
+        787
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c461823278",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Thanks.",
+      "Translations": [
+        "谢谢。",
+        "谢谢。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        355,
+        295
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "643f0bc9e5",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
+      "Source": "Sorry.",
+      "Translations": [
+        "抱歉。",
+        "抱歉。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        467,
+        305
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "62d266454a",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "Three of them, two hundred meters north.",
+      "Translations": [
+        "他们三个，两百米北边。",
+        "<错误> The operation was canceled."
+      ],
+      "Missing": [
+        [],
+        [
+          "三/3",
+          "200/两百",
+          "北"
+        ]
+      ],
+      "Ms": [
+        658,
+        8009
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 1,
+      "Pass": false,
+      "Fail": false,
+      "Unstable": true
+    },
+    {
+      "Id": "77e7e8ece4",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "Two left on the bridge.",
+      "Translations": [
+        "桥上还有两个。",
+        "桥上还有两个。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        401,
+        433
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "0862ca81cd",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "Last one, he's weak.",
+      "Translations": [
+        "最后一个，一枪",
+        "最后一个，一枪"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        368,
+        398
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "9f112f2bd4",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "Five seconds.",
+      "Translations": [
+        "5秒",
+        "5秒"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        613,
+        601
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "8ba7d281f5",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "He's at 50 HP.",
+      "Translations": [
+        "他50点血",
+        "他50点血量。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        782,
+        776
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "8f67fdcdc3",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 数字与距离",
+      "Source": "Twenty meters, behind the car.",
+      "Translations": [
+        "20米，车后面。",
+        "20米，车后面。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        725,
+        806
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "55f2363e0e",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "Don't revive me, it's not safe.",
+      "Translations": [
+        "别救我，不安全。",
+        "别救我，不安全。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        490,
+        441
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "27b6bc649e",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "Don't peek.",
+      "Translations": [
+        "别探头。",
+        "别探头。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        437,
+        422
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4fd2f85ee8",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "If they push, fall back.",
+      "Translations": [
+        "如果他们压上来，撤退。",
+        "如果他们压上来，撤退。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        478,
+        377
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "76c28b6678",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "Not that one, the other door.",
+      "Translations": [
+        "不是那个，是另一个门。",
+        "不是那个，是另一个门。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        469,
+        444
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c496a19704",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "Wait, don't go yet.",
+      "Translations": [
+        "等一下，别走",
+        "等一下，别走"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        376,
+        376
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a85bc2ddb7",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 否定与条件",
+      "Source": "I can't see him.",
+      "Translations": [
+        "我看不到他。",
+        "我看不到他。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        400,
+        348
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "9c18b4e746",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 提问（必须翻译问题，不能回答）",
+      "Source": "Where are you?",
+      "Translations": [
+        "你在哪？",
+        "你在哪？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        331,
+        274
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "987633f0a0",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 提问（必须翻译问题，不能回答）",
+      "Source": "Anyone got plates?",
+      "Translations": [
+        "有人有护甲板吗？",
+        "有人有护甲板吗？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        420,
+        373
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "57346db043",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 提问（必须翻译问题，不能回答）",
+      "Source": "Is he dead?",
+      "Translations": [
+        "他死了吗？",
+        "他死了吗？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        392,
+        311
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "df46c5798c",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 提问（必须翻译问题，不能回答）",
+      "Source": "Which building?",
+      "Translations": [
+        "哪个楼？",
+        "哪个建筑？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        344,
+        414
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "85248f6e84",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 提问（必须翻译问题，不能回答）",
+      "Source": "Can you revive me?",
+      "Translations": [
+        "拉我",
+        "拉我"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        356,
+        378
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "69ee4221c5",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 提问（必须翻译问题，不能回答）",
+      "Source": "How much money do you have?",
+      "Translations": [
+        "你有多少钱？",
+        "你有多少钱？"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        402,
+        432
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "eb24b02ebe",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "He's lit.",
+      "Translations": [
+        "他被点燃了。",
+        "他被击倒了。"
+      ],
+      "Missing": [
+        [
+          "打/伤/残/中"
+        ],
+        [
+          "打/伤/残/中"
+        ]
+      ],
+      "Ms": [
+        400,
+        413
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "b0aa7fdee7",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "Let's dip.",
+      "Translations": [
+        "我们撤了。",
+        "我们溜了。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        366,
+        393
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c07c7ea34a",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "I got a kill.",
+      "Translations": [
+        "我击杀了一个。",
+        "我击杀了一个。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        435,
+        419
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "54a4ec8e1f",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "That guy is cracked at the game.",
+      "Translations": [
+        "那个人游戏技术真厉害。",
+        "那家伙游戏打得真厉害。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        420,
+        442
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "aa5574c92d",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "My bad.",
+      "Translations": [
+        "抱歉。",
+        "抱歉。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        350,
+        312
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c7c5bf40cb",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "Bro what was that.",
+      "Translations": [
+        "兄弟，那是什么……",
+        "兄弟，那是什么……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        320,
+        460
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "405eafc839",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "Let's run it back.",
+      "Translations": [
+        "我们重新来一遍。",
+        "我们重新来一遍。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        498,
+        351
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d15a145800",
+      "Direction": "en2zh",
+      "Pack": "cod",
+      "Section": "1.0.5 口语与俚语",
+      "Source": "They're third partying us.",
+      "Translations": [
+        "他们在第三方交火。",
+        "他们在第三方交火"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        432,
+        644
+      ],
+      "Manual": false,
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    }
+  ]
+}

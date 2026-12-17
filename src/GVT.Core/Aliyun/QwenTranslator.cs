@@ -309,6 +309,24 @@ public sealed class QwenTranslator : ITranslator
         return (sb.ToString(), text);
     }
 
+    /// <summary>
+    /// 提示词指纹：两个方向的提示词模板（不带术语和上下文）+ 翻译方式 + 模型 + 请求参数的哈希。
+    /// 回归测试结果里记下它，一眼看出跑的是哪一版提示词；改提示词或换模型，指纹就变。
+    /// </summary>
+    public string PromptFingerprint()
+    {
+        var empty = new Glossary { GameEn = "<game>" };
+        var t = new QwenTranslator(_cfg, "", empty);
+        var parts = new StringBuilder()
+            .Append(_cfg.Translator).Append('|')
+            .Append(_cfg.Translator == TranslatorKind.Mt ? _cfg.MtModel : _cfg.LlmModel).Append('|')
+            .Append(JsonSerializer.Serialize(LlmBody(new List<object>()))).Append('|')
+            .Append(t.Domain).Append('|')
+            .Append(t.BuildLlmMessages("", Direction.ZhToEn, Array.Empty<string>()).System).Append('|')
+            .Append(t.BuildLlmMessages("", Direction.EnToZh, Array.Empty<string>()).System);
+        return Quality.Regression.ShortHash(parts.ToString())[..8];
+    }
+
     private object LlmBody(List<object> messages) => new
     {
         model = _cfg.LlmModel,

@@ -9,3 +9,6 @@ voice-lab/
 installer/publish/
 installer/output/
 installer/drivers/
+
+# 回归测试每次运行的结果（基线 corpus/baseline.json 要提交）
+corpus/results/

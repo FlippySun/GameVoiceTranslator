@@ -64,3 +64,36 @@
 差不多走吧，就2分钟。	go/move/get out|2/two|!差
 嗯，我推荐你的战术装备带上烟雾弹和扩建地雷。	recommend/bring/take|claymore|!push
 我操，他们好肥呀！	loaded/loot/rich|!beefy|!fat
+# 1.0.5 短报点
+左边	left
+后面有人	behind
+他残血了	low/one shot/weak/lit|!blood
+我换弹	reload
+我没子弹了	ammo
+跟我走	on me/follow/with me/together
+冲！	push/go/rush
+撤！	fall back/retreat/pull back/get out/exfil/back
+小心	careful/watch out/heads up
+谢谢兄弟	thanks/thank
+# 1.0.5 数字与距离
+三个人，北边两百米	three/3|200/two hundred|north
+他只剩一个了	one/last
+等我十秒	10/ten|second/sec
+他在车后面，二十米	car/vehicle|20/twenty
+# 1.0.5 否定与条件
+别拉我，太危险了	don't|revive/res/pick|danger/risky/not safe/hot
+别露头	don't|peek/expose/head
+我看不到他	can't see/don't see/can't spot
+不是这个门，是另一个	not|other/another|door
+# 1.0.5 提问
+你在哪	where
+谁有甲板	plates/armor|?
+他死了没	dead|?
+哪栋楼	which|building
+能拉我一下吗	revive/pick me up/res
+# 1.0.5 口语
+我的锅	my bad/my fault/sorry/on me
+他好猛	cracked/good/strong/insane/beast/crazy|!fierce
+走了走了	let's go/move/go
+再来一把	another/again/run it back/one more
+有人劝架	third/3rd

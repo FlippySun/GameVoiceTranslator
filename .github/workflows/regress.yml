@@ -1,0 +1,64 @@
+name: 翻译回归测试
+
+# 改了提示词、翻译代码、术语包、语料或默认模型时，用固定语料跑一遍翻译，和 corpus/baseline.json 比较。
+# 需要仓库 Secret：DASHSCOPE_API_KEY（建议单独建一个设了花费上限的 Key）。每次约 300 次翻译调用，几分钱。
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/GVT.Core/Aliyun/QwenTranslator.cs
+      - src/GVT.Core/Config/AppConfig.cs
+      - src/GVT.Core/Config/Glossary.cs
+      - src/GVT.Core/Terms/Packs/**
+      - src/GVT.Core/Quality/**
+      - corpus/**
+      - src/GVT.Replay/Regress.cs
+      - .github/workflows/regress.yml
+  pull_request:
+    paths:
+      - src/GVT.Core/Aliyun/QwenTranslator.cs
+      - src/GVT.Core/Config/AppConfig.cs
+      - src/GVT.Core/Config/Glossary.cs
+      - src/GVT.Core/Terms/Packs/**
+      - src/GVT.Core/Quality/**
+      - corpus/**
+      - src/GVT.Replay/Regress.cs
+      - .github/workflows/regress.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regress-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regress:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: 检查有没有 Key
+        id: key
+        shell: bash
+        env:
+          KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+        # 来自 fork 的 PR 拿不到 Secret：跳过，不算失败
+        run: |
+          if [ -n "$KEY" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "没有 DASHSCOPE_API_KEY，跳过回归测试" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: 回归测试
+        if: steps.key.outputs.ok == 'true'
+        env:
+          DASHSCOPE_API_KEY: ${{ secrets.DASHSCOPE_API_KEY }}
+          GVT_CONFIG_DIR: ${{ runner.temp }}/gvt-config
+        run: dotnet run --project src/GVT.Replay -c Release -- regress --env ci
+      - name: 上传结果
+        if: always() && steps.key.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: regress-results
+          path: corpus/results/
