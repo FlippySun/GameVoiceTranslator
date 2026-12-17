@@ -71,6 +71,7 @@ public partial class MainWindow
             VersionText.Text = T("当前版本 {0}", GVT.Core.Maintenance.UpdateChecker.CurrentVersion.ToString(3));
             _ = CleanLogsAsync(silent: true);
             foreach (var item in _timeline.Items) item.RefreshLanguage();
+            RefreshSoundboardLanguage();
             UpdateHero();
             RefreshStatus();
         }

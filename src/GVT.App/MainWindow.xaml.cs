@@ -44,6 +44,7 @@ public partial class MainWindow : Window
     private EventWaitHandle? _watchdogGraceful;
     private HotkeyRow? _rebinding;
     private bool _loading = true;
+    private bool _scrollPending;
 
     public MainWindow(AppConfig cfg, TermStore terms)
     {
@@ -64,7 +65,10 @@ public partial class MainWindow : Window
         _timeline.Items.CollectionChanged += (_, _) =>
         {
             TimelineEmpty.Visibility = _timeline.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            Dispatcher.BeginInvoke(() => TimelineScroll.ScrollToEnd(), DispatcherPriority.Background);
+            // 一次加很多句（打开历史记录）时只滚一次
+            if (_scrollPending) return;
+            _scrollPending = true;
+            Dispatcher.BeginInvoke(() => { _scrollPending = false; TimelineScroll?.ScrollToEnd(); }, DispatcherPriority.Background);
         };
 
         Log.Line += line => Dispatcher.BeginInvoke(() => AddLog(line));
@@ -103,6 +107,7 @@ public partial class MainWindow : Window
         UpdatePackLabel();
         InitMaintenance();
         InitFeedback();
+        InitSoundboard();
         LoadSpeakerSettings();
         InitLanguage();
         InitShell();
@@ -125,7 +130,7 @@ public partial class MainWindow : Window
         var args = Environment.GetCommandLineArgs();
         var pi = Array.IndexOf(args, "--page");
         if (pi >= 0 && pi + 1 < args.Length)
-            (args[pi + 1] switch { "setup" => NavSetup, "voice" => NavVoice, "terms" => NavTerms, "overlay" => NavOverlay, "settings" => NavSettings, "diag" => NavDiag, _ => NavHome }).IsChecked = true;
+            (args[pi + 1] switch { "setup" => NavSetup, "voice" => NavVoice, "terms" => NavTerms, "overlay" => NavOverlay, "soundboard" => NavSoundboard, "settings" => NavSettings, "diag" => NavDiag, _ => NavHome }).IsChecked = true;
         if (args.Contains("--demo")) FillDemo();
         if (args.Contains("--autostart")) StartEngine();
         var si = Array.IndexOf(args, "--shot");
@@ -140,7 +145,7 @@ public partial class MainWindow : Window
         var argv = Environment.GetCommandLineArgs();
         var szi = Array.IndexOf(argv, "--size");
         if (szi >= 0 && szi + 1 < argv.Length && argv[szi + 1].Split('x') is [var sw, var sh]) { Width = double.Parse(sw); Height = double.Parse(sh); await Task.Delay(400); }
-        var pages = new (RadioButton Nav, string Name)[] { (NavHome, "home"), (NavSetup, "setup"), (NavVoice, "voice"), (NavTerms, "terms"), (NavOverlay, "overlay"), (NavSettings, "settings"), (NavDiag, "diag") };
+        var pages = new (RadioButton Nav, string Name)[] { (NavHome, "home"), (NavSetup, "setup"), (NavVoice, "voice"), (NavTerms, "terms"), (NavSoundboard, "soundboard"), (NavOverlay, "overlay"), (NavSettings, "settings"), (NavDiag, "diag") };
         foreach (var (nav, name) in pages)
         {
             nav.IsChecked = true;
@@ -186,6 +191,17 @@ public partial class MainWindow : Window
         SavePng(_overlay, System.IO.Path.Combine(dir, "float.png"));
         if (_overlay.Toolbar is { IsVisible: true } tb) SavePng(tb, System.IO.Path.Combine(dir, "toolbar.png"));
         await ShootShellAsync(dir);
+        // 历史记录：选局对话框、打开后的对话
+        NavHome.IsChecked = true;
+        History_Click(this, new RoutedEventArgs());
+        await Task.Delay(600);
+        SavePng(this, System.IO.Path.Combine(dir, "history.png"));
+        if (HistoryList.Children.Count > 0)
+        {
+            HistorySession_Click(HistoryList.Children.OfType<Button>().MaxBy(b => ((HistorySession)b.Tag).Total)!, new RoutedEventArgs());
+            await Task.Delay(3000); // 八百多句要排版两秒左右
+            SavePng(this, System.IO.Path.Combine(dir, "history-loaded.png"));
+        }
         // 运行中切换界面语言：已经打开的页面和对话卡片要跟着变
         NavHome.IsChecked = true;
         Language_Click(Loc.Instance.IsChinese ? SideLangEn : SideLangZh, new RoutedEventArgs());
@@ -231,6 +247,7 @@ public partial class MainWindow : Window
         var (page, title) = sender == NavSetup ? ((FrameworkElement)PageSetup, T("设备与接入"))
             : sender == NavVoice ? (PageVoice, T("声音"))
             : sender == NavTerms ? (PageTerms, T("术语"))
+            : sender == NavSoundboard ? (PageSoundboard, T("语音包"))
             : sender == NavOverlay ? (PageOverlay, T("浮窗与快捷键"))
             : sender == NavSettings ? (PageSettings, T("设置"))
             : sender == NavDiag ? (PageDiag, T("诊断与日志"))

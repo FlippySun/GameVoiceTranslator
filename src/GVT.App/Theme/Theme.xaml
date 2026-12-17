@@ -606,6 +606,56 @@
         <Setter Property="Effect" Value="{StaticResource FloatShadow}"/>
     </Style>
 
+    <!-- 列表里可点的一行（历史记录） -->
+    <Style x:Key="HistoryRow" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource B.Text}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Margin" Value="0,0,0,8"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{StaticResource B.Surface}" BorderBrush="{StaticResource B.Border}" BorderThickness="1.5" CornerRadius="12" Padding="14,12">
+                        <ContentPresenter HorizontalAlignment="Stretch"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource B.Surface3}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource B.Me}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 语音包里的一段：点击即播 -->
+    <Style x:Key="SoundCard" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource B.Text}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{StaticResource B.Surface2}" BorderBrush="{StaticResource B.Border}" BorderThickness="1" CornerRadius="12" Padding="12,10">
+                        <ContentPresenter HorizontalAlignment="Stretch"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource B.Surface3}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4A5062"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource B.Me}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- 可选卡片（单选）：选中时描边变成品牌色 -->
     <Style x:Key="ChoiceCard" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource B.Text}"/>

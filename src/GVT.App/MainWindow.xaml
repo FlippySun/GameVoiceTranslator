@@ -378,6 +378,7 @@
                     <RadioButton x:Name="NavSetup" Style="{StaticResource NavItem}" Tag="&#xE772;" Content="{l:T '设备与接入'}" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavVoice" Style="{StaticResource NavItem}" Tag="&#xE767;" Content="{l:T '声音'}" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavTerms" Style="{StaticResource NavItem}" Tag="&#xE82D;" Content="{l:T '术语'}" Checked="Nav_Checked"/>
+                    <RadioButton x:Name="NavSoundboard" Style="{StaticResource NavItem}" Tag="&#xE8D6;" Content="{l:T '语音包'}" Checked="Nav_Checked"/>
                     <RadioButton x:Name="NavOverlay" Style="{StaticResource NavItem}" Tag="&#xE765;" Content="{l:T '浮窗与快捷键'}" Checked="Nav_Checked"/>
                     <TextBlock Text="{l:T '其他'}" Style="{StaticResource T.Label}" Margin="10,18,0,6"/>
                     <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" Tag="&#xE713;" Content="{l:T '设置'}" Checked="Nav_Checked"/>
@@ -557,6 +558,13 @@
                                         <TextBlock Text="{l:T '清空'}" Margin="6,0,0,0"/>
                                     </StackPanel>
                                 </Button>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Padding="10,5" Click="History_Click"
+                                        ToolTip="{l:T '打开以前某一局的翻译记录，逐句反馈纠错'}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE81C;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{l:T '历史记录'}" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                </Button>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,12,0" VerticalAlignment="Center">
                                     <Ellipse Width="8" Height="8" Fill="{StaticResource B.Me}"/>
                                     <TextBlock Text="{l:T '我'}" Style="{StaticResource T.Caption}" Margin="6,0,14,0"/>
@@ -566,9 +574,21 @@
                                 <TextBlock Text="{l:T '对话'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
                             </DockPanel>
                             <Grid>
-                                <ScrollViewer x:Name="TimelineScroll" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
-                                    <ItemsControl x:Name="TimelineList" ItemTemplate="{StaticResource TimelineTemplate}"/>
-                                </ScrollViewer>
+                                <!-- 虚拟化：历史记录一局可能有八百多句，只排版看得见的卡片 -->
+                                <ItemsControl x:Name="TimelineList" ItemTemplate="{StaticResource TimelineTemplate}"
+                                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                              VirtualizingPanel.VirtualizationMode="Standard">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0" CanContentScroll="True">
+                                                <ItemsPresenter/>
+                                            </ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                </ItemsControl>
                                 <StackPanel x:Name="TimelineEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                                     <TextBlock Text="&#xE8BD;" FontFamily="{StaticResource F.Icon}" FontSize="30" Foreground="{StaticResource B.Text3}" HorizontalAlignment="Center"/>
                                     <TextBlock Text="{l:T '还没有对话'}" Style="{StaticResource T.H2}" Foreground="{StaticResource B.Text2}" HorizontalAlignment="Center" Margin="0,10,0,4"/>
@@ -1197,6 +1217,93 @@
                     </StackPanel>
                 </ScrollViewer>
 
+                <!-- ========== 语音包 ========== -->
+                <ScrollViewer x:Name="PageSoundboard" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" AllowDrop="True" Drop="Soundboard_Drop" DragOver="Soundboard_DragOver">
+                    <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                        <TextBlock Text="{l:T '语音包'}" Style="{StaticResource T.H1}" Margin="0,0,0,18"/>
+
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Click="SoundboardAdd_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{l:T '添加音频'}" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{l:T '点一下就放给队友听'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
+                                        <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '声音从虚拟麦克风发出，队友在游戏语音里听到；翻译没开也能用。&#x0a;正在播时点同一段停止，点另一段换成另一段。&#x0a;支持 mp3、wav、m4a、aac、wma、flac，每段最长 2 分钟；也可以把文件直接拖到这一页。&#x0a;添加时会复制一份到配置文件夹，原文件删掉也不影响。'}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="28"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <DockPanel><TextBlock x:Name="SbVolumeText" DockPanel.Dock="Right" Style="{StaticResource T.Caption}"/><TextBlock Text="{l:T '给队友的音量'}" Style="{StaticResource FieldLabel}"/></DockPanel>
+                                        <Slider x:Name="SbVolume" Minimum="0" Maximum="1.5" SmallChange="0.05" LargeChange="0.1" ValueChanged="SoundboardSettings_Changed"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="SbMonitor" Grid.Column="2" Style="{StaticResource Toggle}" VerticalAlignment="Bottom" Margin="0,0,0,2" Click="SoundboardSettings_Changed">
+                                        <TextBlock Text="{l:T '自己耳机里也播一遍'}" Foreground="{StaticResource B.Text}"/>
+                                    </CheckBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <Grid>
+                                <ItemsControl x:Name="SoundList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><c:AdaptiveGrid MinItemWidth="220" Spacing="10"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource SoundCard}" Click="SoundPlay_Click" Tag="{Binding}" ToolTip="{Binding Tip}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border x:Name="Disc" Width="34" Height="34" CornerRadius="17" Background="{StaticResource B.Surface3}" VerticalAlignment="Center">
+                                                        <TextBlock x:Name="Icon" Text="&#xE768;" FontFamily="{StaticResource F.Icon}" FontSize="13" Foreground="{StaticResource B.Me}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock x:Name="Sub" Text="{Binding DurationText}" Style="{StaticResource T.Caption}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                    <Button x:Name="Del" Grid.Column="2" Style="{StaticResource BtnGhost}" Padding="8,6" VerticalAlignment="Center" Foreground="{StaticResource B.Text3}"
+                                                            ToolTip="{l:T '从语音包里删掉（原文件不受影响）'}" Click="SoundDelete_Click" Tag="{Binding}">
+                                                        <TextBlock Text="&#xE74D;" FontFamily="{StaticResource F.Icon}" FontSize="12"/>
+                                                    </Button>
+                                                </Grid>
+                                            </Button>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                                    <Setter TargetName="Icon" Property="Text" Value="&#xE71A;"/>
+                                                    <Setter TargetName="Icon" Property="Foreground" Value="#0B0C10"/>
+                                                    <Setter TargetName="Disc" Property="Background" Value="{StaticResource B.Me}"/>
+                                                    <Setter TargetName="Sub" Property="Text" Value="{l:T '正在放给队友听…'}"/>
+                                                    <Setter TargetName="Sub" Property="Foreground" Value="{StaticResource B.Me}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel x:Name="SoundEmpty" HorizontalAlignment="Center" Margin="0,30" Visibility="Collapsed">
+                                    <TextBlock Text="&#xE8D6;" FontFamily="{StaticResource F.Icon}" FontSize="30" Foreground="{StaticResource B.Text3}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{l:T '还没有语音'}" Style="{StaticResource T.H2}" Foreground="{StaticResource B.Text2}" HorizontalAlignment="Center" Margin="0,10,0,4"/>
+                                    <TextBlock Text="{l:T '点“添加音频”，或者把音频文件拖到这里'}" Style="{StaticResource T.Caption}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <!-- ========== 设置 ========== -->
                 <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
@@ -1525,6 +1632,26 @@
                         <TextBlock x:Name="FbError" Foreground="{StaticResource B.Danger}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="10,0"/>
                     </DockPanel>
                 </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="HistoryDialog" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#99000000">
+            <Border Style="{StaticResource FloatCard}" Width="480" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <DockPanel MaxHeight="560">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                        <TextBlock Text="{l:T '历史记录'}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" FontFamily="{StaticResource F.Display}"/>
+                        <TextBlock Text="{l:T '选一局，它的翻译记录会放进对话里，可以逐句反馈、改正术语。'}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Button Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Click="HistoryCancel_Click" IsCancel="True"/>
+                    </StackPanel>
+                    <Grid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="HistoryList"/>
+                        </ScrollViewer>
+                        <TextBlock x:Name="HistoryEmpty" Text="{l:T '还没有历史记录'}" Style="{StaticResource T.Caption}" HorizontalAlignment="Center" Margin="0,20" Visibility="Collapsed"/>
+                    </Grid>
+                </DockPanel>
             </Border>
         </Grid>
 

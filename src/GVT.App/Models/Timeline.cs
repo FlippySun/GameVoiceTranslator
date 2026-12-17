@@ -47,7 +47,7 @@ public sealed class TimelineItem : Observable
     /// <summary>属于哪一局（反馈时区分不同局里编号相同的句子）。</summary>
     public string Session { get; init; } = "";
     public long Id { get; }
-    public DateTime Time { get; }
+    public DateTime Time { get; init; }
 
     public bool IsMe => Channel == "发送";
     public bool IsMate => Channel == "接收";
@@ -132,11 +132,21 @@ public sealed class TimelineItem : Observable
     private bool _isPlaying;
 
     /// <summary>这句话的合成语音（我：队友听到的英文；队友：我听到的中文），用于在本机重听。</summary>
-    public float[]? Audio { get => _audio; set { _audio = value; Raise(); Raise(nameof(HasAudio)); } }
+    public float[]? Audio { get => _audio; set { _audio = value; Raise(); Raise(nameof(HasAudio)); Raise(nameof(PlayTip)); } }
     public int AudioRate { get; set; } = 48000;
-    public bool HasAudio => _audio is { Length: > 0 };
+    public bool HasAudio => _audio is { Length: > 0 } || CanSynthesize || RecordingPath != null;
+
+    /// <summary>
+    /// 从历史记录打开的句子。当时的合成语音没有保存：我说的有译文时，重听时用现在的音色把译文重新合成一遍（队友听到的英文）；
+    /// 其他句子播当时的原声录音。
+    /// </summary>
+    public bool IsHistory { get; init; }
+    /// <summary>历史记录里这句当时的原声录音（16 kHz）。</summary>
+    public string? RecordingPath { get; init; }
+    public bool CanSynthesize => IsHistory && IsMe && _audio == null && !string.IsNullOrWhiteSpace(Translation);
     public bool IsPlaying { get => _isPlaying; set => Set(ref _isPlaying, value); }
-    public string PlayTip => IsMe ? T("在耳机里听队友听到的英文（不会再发出去）") : T("在耳机里重听这句中文");
+    public string PlayTip => _audio == null && !CanSynthesize && RecordingPath != null ? T("在耳机里重听当时的原声录音")
+        : IsMe ? T("在耳机里听队友听到的英文（不会再发出去）") : T("在耳机里重听这句中文");
 
     /// <summary>浮窗淡出用。</summary>
     public double Opacity { get => _opacity; set => Set(ref _opacity, value); }
@@ -318,6 +328,13 @@ public sealed class TimelineStore
     {
         Session = session;
         _index.Clear();
+    }
+
+    /// <summary>换成以前某一局的记录（不进浮窗，也不受条数上限限制）。</summary>
+    public void ShowHistory(IReadOnlyList<TimelineItem> items)
+    {
+        Clear();
+        foreach (var i in items) Items.Add(i);
     }
 
     public void Clear()

@@ -1,12 +1,17 @@
 using GVT.App.Models;
+using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
+using GVT.Core.Feedback;
+
+using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
 /// <summary>
 /// 在自己的耳机里重听某一句的合成语音。单独开一路播放，不经过翻译队列，
 /// 不会发给队友，也不会被队友原声压低/排队影响。同一时间只播一句，再点同一句即停止。
+/// 历史记录里的句子：我说的用现在的音色把译文重新合成（合成一次后记住），其他的播当时的原声录音。
 /// </summary>
 public static class ClipPlayer
 {
@@ -17,7 +22,7 @@ public static class ClipPlayer
     {
         var wasCurrent = _current == item;
         Stop();
-        if (wasCurrent || item.Audio == null) return;
+        if (wasCurrent) return;
 
         var cts = new CancellationTokenSource();
         _cts = cts;
@@ -26,12 +31,41 @@ public static class ClipPlayer
         try
         {
             using var mixer = new OutputMixer(DeviceCatalog.FindRender(cfg.Receive.HeadphoneDevice));
-            var player = new SpeechQueuePlayer(mixer.SampleRate, mixer.Channels, item.AudioRate);
-            mixer.AddInput(player);
-            var slot = player.Enqueue(1, 0, item.Primary);
-            player.Append(slot, item.Audio);
-            player.Complete(slot);
-            mixer.Start();
+            SpeechQueuePlayer player;
+            if (item.Audio is { } audio)
+            {
+                player = Start(mixer, item.AudioRate, item.Primary, out var slot);
+                player.Append(slot, audio);
+                player.Complete(slot);
+            }
+            else if (item.CanSynthesize)
+            {
+                var key = SecretStore.GetApiKey() ?? throw new InvalidOperationException(T("请先保存 API Key"));
+                var voice = cfg.Send.ToTts(cfg.DashScope.TtsModel);
+                int rate = cfg.DashScope.TtsSampleRate;
+                player = Start(mixer, rate, item.Primary, out var slot);
+                var all = new List<float>();
+                ITtsSession session = Qwen3TtsSession.Handles(voice.Model) ? new Qwen3TtsSession(cfg.DashScope, key, voice) : CosyVoiceSession.Prepare(cfg.DashScope, key, voice);
+                await using (var tts = session)
+                {
+                    await tts.SpeakAsync(item.Translation, pcm =>
+                    {
+                        lock (all) all.AddRange(pcm);
+                        player.Append(slot, pcm);
+                    }, cts.Token);
+                }
+                player.Complete(slot);
+                // 记住合成结果，再听这句不用再合成
+                if (!cts.IsCancellationRequested && all.Count > 0) { item.AudioRate = rate; item.Audio = all.ToArray(); }
+            }
+            else
+            {
+                var rec = await Task.Run(() => HistoryLog.ReadRecording(item.RecordingPath), cts.Token);
+                if (rec == null) return;
+                player = Start(mixer, 16000, item.Primary, out var slot);
+                player.Append(slot, rec);
+                player.Complete(slot);
+            }
             await Task.Delay(150, cts.Token);
             while (player.PendingCount > 0) await Task.Delay(40, cts.Token);
             await Task.Delay(120, cts.Token);
@@ -42,6 +76,15 @@ public static class ClipPlayer
             item.IsPlaying = false;
             if (_current == item) { _current = null; _cts = null; }
         }
+    }
+
+    private static SpeechQueuePlayer Start(OutputMixer mixer, int sourceRate, string text, out SpeechSlot slot)
+    {
+        var player = new SpeechQueuePlayer(mixer.SampleRate, mixer.Channels, sourceRate);
+        mixer.AddInput(player);
+        slot = player.Enqueue(1, 0, text);
+        mixer.Start();
+        return player;
     }
 
     public static void Stop()

@@ -242,7 +242,7 @@ public partial class MainWindow
             return _engine.RecentAudio(item.Channel, item.Id);
         if (_lastAudio is { } last && last.Session == item.Session && last.Audio.TryGetValue((item.Channel, item.Id), out var a))
             return a;
-        return null;
+        return HistoryAudio(item);
     }
 
     /// <summary>

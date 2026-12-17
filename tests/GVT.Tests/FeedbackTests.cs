@@ -145,4 +145,42 @@ public class FeedbackTests : IDisposable
     [Fact]
     public void SessionReport_Empty()
         => Assert.Contains("没有识别到说话", new SessionReport(DateTime.Now).Build(DateTime.Now, 0, 0));
+
+    [Fact]
+    public void History_LoadsRows_QuotesCommasAndMidnight()
+    {
+        var path = Path.Combine(_dir, "latency-20261206-235900.csv");
+        File.WriteAllText(path, LatencyRecord.CsvHeader + "\n" +
+            "23:59:10.000,发送,1,1.21,133,514,814,822,done,\"你好，兄弟\",\"Hey, \"\"bro\"\"\"\n" +
+            "23:59:20.000,发送,2,0.27,457,,,,empty,\"\",\"\"\n" +
+            "00:00:05.500,接收,1,0.80,300,,,,backchannel,\"Yeah.\",\"\"\n", new System.Text.UTF8Encoding(true));
+
+        var rows = HistoryLog.Load(path);
+        Assert.Equal(2, rows.Count); // 空的那句不要
+        Assert.Equal("你好，兄弟", rows[0].Record.Source);
+        Assert.Equal("Hey, \"bro\"", rows[0].Record.Translation);
+        Assert.Equal(822, rows[0].Record.EndToPlayMs);
+        Assert.Equal(new DateTime(2026, 12, 6, 23, 59, 10), rows[0].Time);
+        Assert.Equal(new DateTime(2026, 12, 7, 0, 0, 5, 500), rows[1].Time);
+        Assert.Equal("backchannel", rows[1].Record.Outcome);
+
+        var s = Assert.Single(HistoryLog.ListSessions(_dir));
+        Assert.Equal("20261206-235900", s.Session);
+        Assert.Equal((2, 1), (s.Total, s.Done));
+    }
+
+    [Fact]
+    public void History_FindsRecordingOfTheSameSession()
+    {
+        var utt = Path.Combine(_dir, "utterances");
+        Directory.CreateDirectory(utt);
+        // 同一天两局，编号都从 1 开始
+        foreach (var n in new[] { "20261206-101000-send-1", "20261206-114643-send-1", "20261206-114650-recv-1", "20261206-114700-send-11" })
+            File.WriteAllBytes(Path.Combine(utt, n + ".wav"), []);
+        var start = new DateTime(2026, 12, 6, 11, 46, 39);
+        var send1 = HistoryLog.FindRecording(utt, start, "发送", 1, new DateTime(2026, 12, 6, 11, 46, 44));
+        Assert.EndsWith("20261206-114643-send-1.wav", send1);
+        Assert.EndsWith("20261206-114650-recv-1.wav", HistoryLog.FindRecording(utt, start, "接收", 1, new DateTime(2026, 12, 6, 11, 46, 51)));
+        Assert.Null(HistoryLog.FindRecording(utt, start, "发送", 2, new DateTime(2026, 12, 6, 11, 47, 0)));
+    }
 }

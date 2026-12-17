@@ -20,6 +20,7 @@ public sealed class AppConfig
     public GeneralConfig General { get; set; } = new();
     public TermsConfig Terms { get; set; } = new();
     public UpdateConfig Update { get; set; } = new();
+    public SoundboardConfig Soundboard { get; set; } = new();
     /// <summary>音色设计 / 声音复刻得到的自定义音色。</summary>
     public List<CustomVoiceConfig> CustomVoices { get; set; } = new();
 
@@ -335,4 +336,13 @@ public sealed class UpdateConfig
     /// <summary>用户点了“跳过这个版本”的版本号。</summary>
     public string SkippedVersion { get; set; } = "";
     public DateTime LastCheckUtc { get; set; }
+}
+
+/// <summary>语音包：点一下就把一段音频放给队友听（经虚拟麦克风）。</summary>
+public sealed class SoundboardConfig
+{
+    /// <summary>放给队友的音量（0–1.5）。</summary>
+    public float Volume { get; set; } = 1.0f;
+    /// <summary>同时在自己耳机里播一遍，知道放了什么。</summary>
+    public bool MonitorInHeadphones { get; set; } = true;
 }
