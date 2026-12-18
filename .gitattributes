@@ -1,0 +1,2 @@
+# 社区术语包：索引里记的是文件的 SHA-256，GitHub 上的字节和本机检出的必须一样，不做换行转换
+community/packs/*.json -text
