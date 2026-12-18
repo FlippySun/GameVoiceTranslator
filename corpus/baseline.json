@@ -1,22 +1,22 @@
 {
-  "Date": "2026-12-18T14:07:08.3370586+08:00",
+  "Date": "2026-12-18T19:18:16.4261633+08:00",
   "Env": "local",
   "Translator": "Llm",
   "Model": "qwen-flash",
   "Fingerprint": "b4751d38",
   "AppVersion": "1.0.0",
   "Summary": {
-    "Cases": 276,
-    "Runs": 552,
-    "FailedRuns": 40,
-    "FailRate": 0.07246376811594203,
-    "Unstable": 6,
-    "P50Ms": 416,
-    "P95Ms": 801,
+    "Cases": 336,
+    "Runs": 672,
+    "FailedRuns": 51,
+    "FailRate": 0.07589285714285714,
+    "Unstable": 11,
+    "P50Ms": 389,
+    "P95Ms": 692,
     "FailRateBySection": {
       "zh2en/cod/否定": 0,
       "zh2en/cod/方位与楼层": 0,
-      "zh2en/cod/改口": 0.5,
+      "zh2en/cod/改口": 0.6666666666666666,
       "zh2en/cod/数量与人称": 0,
       "zh2en/cod/时间与状态": 0,
       "zh2en/cod/条件": 0.5,
@@ -24,29 +24,33 @@
       "zh2en/cod/中英夹杂": 0,
       "zh2en/cod/交涉": 0,
       "zh2en/cod/识别丢了停顿/听错英文词的情况": 1,
-      "zh2en/cod/11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文": 0.07692307692307693,
+      "zh2en/cod/11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文": 0.038461538461538464,
       "zh2en/cod/1.0.5 短报点": 0,
       "zh2en/cod/1.0.5 数字与距离": 0,
       "zh2en/cod/1.0.5 否定与条件": 0,
-      "zh2en/cod/1.0.5 提问": 0,
-      "zh2en/cod/1.0.5 口语": 0.2,
+      "zh2en/cod/1.0.5 提问": 0.1,
+      "zh2en/cod/1.0.5 口语": 0.3,
       "en2zh/cod/-": 0.05,
       "en2zh/cod/识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）": 0,
-      "en2zh/cod/11-22 实测：中文里混英文、只剩数字、补全瞎编": 0.14285714285714285,
+      "en2zh/cod/11-22 实测：中文里混英文、只剩数字、补全瞎编": 0.21428571428571427,
       "en2zh/cod/1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）": 0.2,
       "en2zh/cod/1.0.5 短报点（也是本机快查要覆盖的说法）": 0,
-      "en2zh/cod/1.0.5 数字与距离": 0.16666666666666666,
+      "en2zh/cod/1.0.5 数字与距离": 0.08333333333333333,
       "en2zh/cod/1.0.5 否定与条件": 0,
       "en2zh/cod/1.0.5 提问（必须翻译问题，不能回答）": 0,
-      "en2zh/cod/1.0.5 口语与俚语": 0.125,
+      "en2zh/cod/1.0.5 口语与俚语": 0,
+      "en2zh/apex/-": 0.06666666666666667,
+      "zh2en/apex/-": 0.06666666666666667,
       "en2zh/cs2/-": 0.10714285714285714,
-      "zh2en/cs2/-": 0,
+      "zh2en/cs2/-": 0.03571428571428571,
       "en2zh/delta-force/-": 0.06666666666666667,
       "zh2en/delta-force/-": 0,
+      "en2zh/marvel-rivals/-": 0.1,
+      "zh2en/marvel-rivals/-": 0.1,
       "en2zh/pubg/-": 0.13333333333333333,
-      "zh2en/pubg/-": 0.1,
+      "zh2en/pubg/-": 0.06666666666666667,
       "en2zh/valorant/-": 0.13333333333333333,
-      "zh2en/valorant/-": 0.03333333333333333
+      "zh2en/valorant/-": 0.06666666666666667
     }
   },
   "Cases": [
@@ -65,8 +69,8 @@
         []
       ],
       "Ms": [
-        372,
-        341
+        555,
+        428
       ],
       "Manual": false,
       "Quick": "",
@@ -83,7 +87,7 @@
       "Section": "否定",
       "Source": "先别冲，等我到了再推",
       "Translations": [
-        "Don't rush yet, push when I'm in",
+        "Don't rush yet, push when I'm there",
         "Don't rush yet, push when I'm there"
       ],
       "Missing": [
@@ -91,8 +95,8 @@
         []
       ],
       "Ms": [
-        476,
-        468
+        633,
+        473
       ],
       "Manual": false,
       "Quick": "",
@@ -109,16 +113,16 @@
       "Section": "否定",
       "Source": "不是左边，是右边",
       "Translations": [
-        "No, not left, right",
-        "No, right side."
+        "No, right side",
+        "No, right side"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        486,
-        299
+        602,
+        403
       ],
       "Manual": false,
       "Quick": "",
@@ -143,8 +147,8 @@
         []
       ],
       "Ms": [
-        473,
-        389
+        567,
+        310
       ],
       "Manual": false,
       "Quick": "",
@@ -169,8 +173,8 @@
         []
       ],
       "Ms": [
-        353,
-        580
+        483,
+        282
       ],
       "Manual": false,
       "Quick": "",
@@ -187,16 +191,16 @@
       "Section": "否定",
       "Source": "别捡那个，有雷",
       "Translations": [
-        "Don't grab that one, there's a mine",
-        "Don't grab that one, there's a mine."
+        "Don't pick that up, there's a mine",
+        "Don't pick that up, there's a mine."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        552,
-        402
+        417,
+        329
       ],
       "Manual": false,
       "Quick": "",
@@ -213,7 +217,7 @@
       "Section": "否定",
       "Source": "我们不打你，友好",
       "Translations": [
-        "we're friendly, don't shoot",
+        "friendly, we don't shoot you",
         "we're friendly, don't shoot"
       ],
       "Missing": [
@@ -221,8 +225,8 @@
         []
       ],
       "Ms": [
-        368,
-        341
+        360,
+        343
       ],
       "Manual": false,
       "Quick": "",
@@ -247,8 +251,8 @@
         []
       ],
       "Ms": [
-        449,
-        457
+        360,
+        448
       ],
       "Manual": false,
       "Quick": "",
@@ -265,7 +269,7 @@
       "Section": "方位与楼层",
       "Source": "右后方有人",
       "Translations": [
-        "behind us, right",
+        "Someone behind us, right",
         "behind us, right"
       ],
       "Missing": [
@@ -273,8 +277,8 @@
         []
       ],
       "Ms": [
-        333,
-        1050
+        498,
+        346
       ],
       "Manual": false,
       "Quick": "",
@@ -291,7 +295,7 @@
       "Section": "方位与楼层",
       "Source": "敌人在你身后",
       "Translations": [
-        "enemy behind you",
+        "enemy's behind you",
         "enemy behind you"
       ],
       "Missing": [
@@ -299,8 +303,8 @@
         []
       ],
       "Ms": [
-        338,
-        439
+        343,
+        332
       ],
       "Manual": false,
       "Quick": "",
@@ -325,8 +329,8 @@
         []
       ],
       "Ms": [
-        286,
-        471
+        320,
+        406
       ],
       "Manual": false,
       "Quick": "",
@@ -351,8 +355,8 @@
         []
       ],
       "Ms": [
-        367,
-        419
+        318,
+        449
       ],
       "Manual": false,
       "Quick": "",
@@ -377,8 +381,8 @@
         []
       ],
       "Ms": [
-        379,
-        233
+        329,
+        336
       ],
       "Manual": false,
       "Quick": "",
@@ -395,26 +399,28 @@
       "Section": "改口",
       "Source": "左边……不对，右边那个楼",
       "Translations": [
-        "right side, no, the building on the right",
-        "left... no, right one building"
+        "left... no, right one there",
+        "left... no, right one, the building"
       ],
       "Missing": [
-        [],
+        [
+          "!left"
+        ],
         [
           "!left"
         ]
       ],
       "Ms": [
-        384,
-        332
+        365,
+        462
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 1,
+      "FailedRuns": 2,
       "Pass": false,
-      "Fail": false,
-      "Unstable": true
+      "Fail": true,
+      "Unstable": false
     },
     {
       "Id": "b8eaeebef9",
@@ -424,7 +430,7 @@
       "Source": "两个人，哦不，三个",
       "Translations": [
         "Two people, oh no, three",
-        "Two people, no, three"
+        "Two people, no wait, three"
       ],
       "Missing": [
         [
@@ -435,8 +441,8 @@
         ]
       ],
       "Ms": [
-        532,
-        663
+        342,
+        506
       ],
       "Manual": false,
       "Quick": "",
@@ -453,16 +459,16 @@
       "Section": "改口",
       "Source": "去A点，算了，去B点",
       "Translations": [
-        "go to B point",
-        "B point"
+        "Go to B point",
+        "go to B point"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        352,
-        396
+        272,
+        391
       ],
       "Manual": false,
       "Quick": "",
@@ -487,8 +493,8 @@
         []
       ],
       "Ms": [
-        307,
-        619
+        326,
+        279
       ],
       "Manual": false,
       "Quick": "",
@@ -505,16 +511,16 @@
       "Section": "数量与人称",
       "Source": "我倒了，快拉我",
       "Translations": [
-        "I'm downed, hurry and revive me",
-        "I'm downed, revive me quick"
+        "I'm downed, revive me",
+        "I'm downed, revive me"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        356,
-        428
+        357,
+        436
       ],
       "Manual": false,
       "Quick": "",
@@ -539,8 +545,8 @@
         []
       ],
       "Ms": [
-        444,
-        408
+        344,
+        478
       ],
       "Manual": false,
       "Quick": "",
@@ -557,16 +563,16 @@
       "Section": "数量与人称",
       "Source": "打掉一个了，还有一个",
       "Translations": [
-        "Got one, one more left",
-        "Got one, one more left"
+        "Got one, one left",
+        "Got one, one left"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        301,
-        429
+        333,
+        369
       ],
       "Manual": false,
       "Quick": "",
@@ -583,16 +589,16 @@
       "Section": "数量与人称",
       "Source": "我破甲了",
       "Translations": [
-        "my armor's broken",
-        "my armor is broken"
+        "my armor is broken",
+        "my armor's broken"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        400,
-        514
+        406,
+        251
       ],
       "Manual": false,
       "Quick": "",
@@ -617,8 +623,8 @@
         []
       ],
       "Ms": [
-        446,
-        297
+        402,
+        372
       ],
       "Manual": false,
       "Quick": "",
@@ -636,15 +642,15 @@
       "Source": "他们已经撤了",
       "Translations": [
         "They're already exfil'd",
-        "They're already exfil'd"
+        "They're already gone."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        437,
-        476
+        358,
+        242
       ],
       "Manual": false,
       "Quick": "",
@@ -661,7 +667,7 @@
       "Section": "时间与状态",
       "Source": "我还没到",
       "Translations": [
-        "I haven't made it yet",
+        "I'm not there yet",
         "I'm not there yet"
       ],
       "Missing": [
@@ -669,8 +675,8 @@
         []
       ],
       "Ms": [
-        422,
-        270
+        340,
+        437
       ],
       "Manual": false,
       "Quick": "",
@@ -688,15 +694,15 @@
       "Source": "等直升机来了再一起撤离",
       "Translations": [
         "We'll exfil together when the chopper gets here",
-        "We'll exfil together when the chopper gets here"
+        "We'll exfil together when the chopper gets here."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        416,
-        516
+        401,
+        406
       ],
       "Manual": false,
       "Quick": "",
@@ -713,7 +719,7 @@
       "Section": "条件",
       "Source": "你掩护我，我去拿钥匙",
       "Translations": [
-        "Cover me, I'm gonna grab the key",
+        "Cover me, I'm going to grab the key",
         "Cover me, I'm gonna grab the key"
       ],
       "Missing": [
@@ -721,8 +727,8 @@
         []
       ],
       "Ms": [
-        400,
-        553
+        333,
+        468
       ],
       "Manual": false,
       "Quick": "",
@@ -739,8 +745,8 @@
       "Section": "条件",
       "Source": "如果他们开枪我们就撤",
       "Translations": [
-        "if they start shooting, we're pulling out",
-        "if they start shooting, we're outta here"
+        "if they start shooting, we're outta here",
+        "If they start shooting, we're outta here."
       ],
       "Missing": [
         [
@@ -751,8 +757,8 @@
         ]
       ],
       "Ms": [
-        442,
-        374
+        383,
+        305
       ],
       "Manual": false,
       "Quick": "",
@@ -777,8 +783,8 @@
         []
       ],
       "Ms": [
-        277,
-        323
+        321,
+        330
       ],
       "Manual": false,
       "Quick": "",
@@ -795,7 +801,7 @@
       "Section": "提问（必须翻译问题，不能回答）",
       "Source": "你们要不要组队",
       "Translations": [
-        "y'all wanna team up?",
+        "You wanna team up?",
         "y'all wanna team up?"
       ],
       "Missing": [
@@ -803,8 +809,8 @@
         []
       ],
       "Ms": [
-        345,
-        440
+        311,
+        400
       ],
       "Manual": false,
       "Quick": "",
@@ -821,7 +827,7 @@
       "Section": "提问（必须翻译问题，不能回答）",
       "Source": "撤离点在哪里",
       "Translations": [
-        "exfil point where",
+        "exfil point where?",
         "Where's the exfil point?"
       ],
       "Missing": [
@@ -829,8 +835,8 @@
         []
       ],
       "Ms": [
-        399,
-        401
+        342,
+        417
       ],
       "Manual": false,
       "Quick": "",
@@ -855,8 +861,8 @@
         []
       ],
       "Ms": [
-        290,
-        428
+        337,
+        383
       ],
       "Manual": false,
       "Quick": "",
@@ -881,8 +887,8 @@
         []
       ],
       "Ms": [
-        367,
-        408
+        363,
+        477
       ],
       "Manual": false,
       "Quick": "",
@@ -907,8 +913,8 @@
         []
       ],
       "Ms": [
-        461,
-        398
+        376,
+        373
       ],
       "Manual": false,
       "Quick": "",
@@ -933,8 +939,8 @@
         []
       ],
       "Ms": [
-        381,
-        375
+        358,
+        351
       ],
       "Manual": false,
       "Quick": "",
@@ -951,7 +957,7 @@
       "Section": "中英夹杂",
       "Source": "有个 UAV 在天上",
       "Translations": [
-        "There's a UAV up there",
+        "There's a UAV up top",
         "There's a UAV up there"
       ],
       "Missing": [
@@ -959,8 +965,8 @@
         []
       ],
       "Ms": [
-        391,
-        385
+        385,
+        411
       ],
       "Manual": false,
       "Quick": "",
@@ -977,7 +983,7 @@
       "Section": "交涉",
       "Source": "我们只做任务，不打人",
       "Translations": [
-        "We're just doing contracts, not fighting.",
+        "We're only doing the contract, not fighting.",
         "We're just doing the contract, not fighting."
       ],
       "Missing": [
@@ -985,8 +991,8 @@
         []
       ],
       "Ms": [
-        452,
-        409
+        413,
+        382
       ],
       "Manual": false,
       "Quick": "",
@@ -1011,8 +1017,8 @@
         []
       ],
       "Ms": [
-        287,
-        298
+        375,
+        440
       ],
       "Manual": false,
       "Quick": "",
@@ -1030,15 +1036,15 @@
       "Source": "你们是几个人",
       "Translations": [
         "How many of you?",
-        "how many of you?"
+        "How many of you?"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        283,
-        388
+        334,
+        293
       ],
       "Manual": false,
       "Quick": "",
@@ -1063,8 +1069,8 @@
         []
       ],
       "Ms": [
-        408,
-        350
+        301,
+        2224
       ],
       "Manual": false,
       "Quick": "",
@@ -1093,8 +1099,8 @@
         ]
       ],
       "Ms": [
-        411,
-        394
+        300,
+        358
       ],
       "Manual": false,
       "Quick": "",
@@ -1112,7 +1118,7 @@
       "Source": "这个地方可以x feel吗？",
       "Translations": [
         "[Low] Can we x feel this spot?",
-        "[Low] This spot good for x feel?"
+        "[Low] Can we x feel here?"
       ],
       "Missing": [
         [
@@ -1123,8 +1129,8 @@
         ]
       ],
       "Ms": [
-        438,
-        353
+        365,
+        362
       ],
       "Manual": false,
       "Quick": "",
@@ -1141,29 +1147,27 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "呃，你把这两个人给吃了吧。",
       "Translations": [
-        "You got those two, right?",
-        "You eat those two guys."
+        "You eat those two guys.",
+        "You got those two, loot them."
       ],
       "Missing": [
         [
-          "loot/grab/take"
-        ],
-        [
           "loot/grab/take",
           "!eat"
-        ]
+        ],
+        []
       ],
       "Ms": [
-        388,
-        378
+        344,
+        446
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 2,
+      "FailedRuns": 1,
       "Pass": false,
-      "Fail": true,
-      "Unstable": false
+      "Fail": false,
+      "Unstable": true
     },
     {
       "Id": "550b6e7ccb",
@@ -1180,8 +1184,8 @@
         []
       ],
       "Ms": [
-        478,
-        385
+        405,
+        440
       ],
       "Manual": false,
       "Quick": "",
@@ -1198,16 +1202,16 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "呃，你可以先把楼上的东西都吃了。",
       "Translations": [
-        "You can grab all the stuff upstairs first.",
-        "You can grab everything upstairs first."
+        "Uh, you can grab all the stuff upstairs first.",
+        "Uh, you can grab all the stuff upstairs first."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        418,
-        348
+        279,
+        427
       ],
       "Manual": false,
       "Quick": "",
@@ -1224,16 +1228,16 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "好，里面我什么都没吃，太可惜了。",
       "Translations": [
-        "Okay, I didn't grab anything inside, too bad.",
-        "Okay, I didn't grab anything inside, too bad."
+        "Yeah, I didn't grab anything inside, man. Too bad.",
+        "I didn't grab anything inside, man. Too bad."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        505,
-        479
+        407,
+        464
       ],
       "Manual": false,
       "Quick": "",
@@ -1250,16 +1254,16 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "你快舔，你快舔，把能拿走的全部都拿走。",
       "Translations": [
-        "Loot fast, loot fast, grab everything you can take.",
-        "Loot, loot, grab everything you can."
+        "Loot, loot, grab everything you can.",
+        "Loot, loot, grab everything you can carry."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        403,
-        347
+        473,
+        466
       ],
       "Manual": false,
       "Quick": "",
@@ -1276,7 +1280,7 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "在这门门口放点扩建地雷。",
       "Translations": [
-        "Put some claymores at the door.",
+        "put some claymores at the door",
         "put some claymores at the door"
       ],
       "Missing": [
@@ -1284,8 +1288,8 @@
         []
       ],
       "Ms": [
-        464,
-        367
+        409,
+        469
       ],
       "Manual": false,
       "Quick": "",
@@ -1302,16 +1306,16 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "顺便多放点扩肩肌肋。",
       "Translations": [
-        "and put a few more claymores, too",
-        "And put a few more claymores down, too."
+        "throw in a few more claymores, too.",
+        "and throw a few more claymores, too"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        436,
-        434
+        342,
+        390
       ],
       "Manual": false,
       "Quick": "",
@@ -1328,16 +1332,16 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "这里门口放一点扩镜。",
       "Translations": [
-        "put a claymore by the door.",
-        "put a claymore at the entrance here"
+        "Put a claymore by the door.",
+        "put a claymore at the entrance."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        336,
-        332
+        343,
+        392
       ],
       "Manual": false,
       "Quick": "",
@@ -1355,15 +1359,15 @@
       "Source": "因为他们有卡，所以他们也能刷…刷卡进来。",
       "Translations": [
         "They got cards, so they can swipe in too...",
-        "They've got cards, so they can just swipe in too."
+        "They've got cards, so they can swipe in too..."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        364,
-        463
+        425,
+        356
       ],
       "Manual": false,
       "Quick": "",
@@ -1388,8 +1392,8 @@
         []
       ],
       "Ms": [
-        462,
-        469
+        527,
+        492
       ],
       "Manual": false,
       "Quick": "",
@@ -1406,16 +1410,16 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "差不多走吧，就2分钟。",
       "Translations": [
-        "Let's go, it's just 2 minutes.",
-        "Let's go, just 2 minutes."
+        "Let's go, just 2 minutes.",
+        "Let's get outta here, just 2 minutes."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        458,
-        385
+        481,
+        450
       ],
       "Manual": false,
       "Quick": "",
@@ -1432,16 +1436,16 @@
       "Section": "11-22 实测：吃/舔 = 搜刮，阔剑被听错，英文里混中文",
       "Source": "嗯，我推荐你的战术装备带上烟雾弹和扩建地雷。",
       "Translations": [
-        "Yeah, I recommend you bring smoke and claymore.",
-        "I'm recommending you bring smoke and claymores."
+        "Yeah, I recommend you bring smoke and claymores.",
+        "I'm gonna recommend you bring smoke and claymores."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        497,
-        445
+        480,
+        349
       ],
       "Manual": false,
       "Quick": "",
@@ -1466,8 +1470,8 @@
         []
       ],
       "Ms": [
-        437,
-        402
+        329,
+        463
       ],
       "Manual": false,
       "Quick": "",
@@ -1492,8 +1496,8 @@
         []
       ],
       "Ms": [
-        302,
-        225
+        412,
+        249
       ],
       "Manual": false,
       "Quick": "",
@@ -1511,15 +1515,15 @@
       "Source": "后面有人",
       "Translations": [
         "Someone's behind me",
-        "Someone's behind us"
+        "someone's behind me"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        388,
-        363
+        348,
+        391
       ],
       "Manual": false,
       "Quick": "",
@@ -1536,16 +1540,16 @@
       "Section": "1.0.5 短报点",
       "Source": "他残血了",
       "Translations": [
-        "he's one shot",
-        "He's one shot."
+        "He's one shot.",
+        "he's one shot"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        323,
-        361
+        412,
+        395
       ],
       "Manual": false,
       "Quick": "",
@@ -1570,8 +1574,8 @@
         []
       ],
       "Ms": [
-        578,
-        429
+        361,
+        372
       ],
       "Manual": false,
       "Quick": "",
@@ -1596,8 +1600,8 @@
         []
       ],
       "Ms": [
-        302,
-        414
+        347,
+        337
       ],
       "Manual": false,
       "Quick": "",
@@ -1614,16 +1618,16 @@
       "Section": "1.0.5 短报点",
       "Source": "跟我走",
       "Translations": [
-        "Let's go together",
-        "let's go together"
+        "Follow me",
+        "Follow me"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        268,
-        297
+        273,
+        369
       ],
       "Manual": false,
       "Quick": "",
@@ -1648,8 +1652,8 @@
         []
       ],
       "Ms": [
-        349,
-        189
+        351,
+        448
       ],
       "Manual": false,
       "Quick": "",
@@ -1674,8 +1678,8 @@
         []
       ],
       "Ms": [
-        405,
-        335
+        590,
+        355
       ],
       "Manual": false,
       "Quick": "",
@@ -1693,15 +1697,15 @@
       "Source": "小心",
       "Translations": [
         "Watch out",
-        "Watch out"
+        "Be careful"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        396,
-        314
+        264,
+        356
       ],
       "Manual": false,
       "Quick": "",
@@ -1726,8 +1730,8 @@
         []
       ],
       "Ms": [
-        403,
-        303
+        393,
+        242
       ],
       "Manual": false,
       "Quick": "",
@@ -1745,15 +1749,15 @@
       "Source": "三个人，北边两百米",
       "Translations": [
         "Three guys, two hundred meters north",
-        "Three guys, two hundred meters north"
+        "Three guys, 200 meters north"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        417,
-        417
+        343,
+        430
       ],
       "Manual": false,
       "Quick": "",
@@ -1778,8 +1782,8 @@
         []
       ],
       "Ms": [
-        267,
-        299
+        394,
+        397
       ],
       "Manual": false,
       "Quick": "",
@@ -1796,7 +1800,7 @@
       "Section": "1.0.5 数字与距离",
       "Source": "等我十秒",
       "Translations": [
-        "wait for me ten seconds",
+        "Wait for me ten seconds",
         "Wait for me ten seconds"
       ],
       "Missing": [
@@ -1804,8 +1808,8 @@
         []
       ],
       "Ms": [
-        304,
-        379
+        356,
+        254
       ],
       "Manual": false,
       "Quick": "",
@@ -1830,8 +1834,8 @@
         []
       ],
       "Ms": [
-        342,
-        381
+        480,
+        385
       ],
       "Manual": false,
       "Quick": "",
@@ -1856,8 +1860,8 @@
         []
       ],
       "Ms": [
-        458,
-        429
+        420,
+        430
       ],
       "Manual": false,
       "Quick": "",
@@ -1882,8 +1886,8 @@
         []
       ],
       "Ms": [
-        438,
-        400
+        343,
+        353
       ],
       "Manual": false,
       "Quick": "",
@@ -1901,15 +1905,15 @@
       "Source": "我看不到他",
       "Translations": [
         "I can't see him",
-        "I don't see him"
+        "I can't see him"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        482,
-        375
+        329,
+        349
       ],
       "Manual": false,
       "Quick": "",
@@ -1934,8 +1938,8 @@
         []
       ],
       "Ms": [
-        372,
-        319
+        480,
+        341
       ],
       "Manual": false,
       "Quick": "",
@@ -1960,8 +1964,8 @@
         []
       ],
       "Ms": [
-        322,
-        232
+        344,
+        291
       ],
       "Manual": false,
       "Quick": "",
@@ -1979,15 +1983,15 @@
       "Source": "谁有甲板",
       "Translations": [
         "Who got armor plates?",
-        "Who got armor plates?"
+        "Who's got armor plates?"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        486,
-        543
+        403,
+        433
       ],
       "Manual": false,
       "Quick": "",
@@ -2004,24 +2008,26 @@
       "Section": "1.0.5 提问",
       "Source": "他死了没",
       "Translations": [
-        "Is he dead?",
+        "Did he die?",
         "Is he dead?"
       ],
       "Missing": [
-        [],
+        [
+          "dead"
+        ],
         []
       ],
       "Ms": [
-        320,
-        649
+        350,
+        344
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "3f5b2ec94b",
@@ -2030,16 +2036,16 @@
       "Section": "1.0.5 提问",
       "Source": "哪栋楼",
       "Translations": [
-        "which building",
-        "which building"
+        "Which building?",
+        "Which building?"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        356,
-        295
+        348,
+        386
       ],
       "Manual": false,
       "Quick": "",
@@ -2064,8 +2070,8 @@
         []
       ],
       "Ms": [
-        288,
-        252
+        278,
+        356
       ],
       "Manual": false,
       "Quick": "",
@@ -2082,7 +2088,7 @@
       "Section": "1.0.5 口语",
       "Source": "我的锅",
       "Translations": [
-        "my bad",
+        "My bad",
         "my bad"
       ],
       "Missing": [
@@ -2090,8 +2096,8 @@
         []
       ],
       "Ms": [
-        379,
-        353
+        579,
+        198
       ],
       "Manual": false,
       "Quick": "",
@@ -2116,8 +2122,8 @@
         []
       ],
       "Ms": [
-        319,
-        676
+        289,
+        370
       ],
       "Manual": false,
       "Quick": "",
@@ -2135,23 +2141,25 @@
       "Source": "走了走了",
       "Translations": [
         "Gotta go, gotta go",
-        "getting out of here, let's go"
+        "I'm out, I'm out"
       ],
       "Missing": [
         [],
-        []
+        [
+          "let's go/move/go"
+        ]
       ],
       "Ms": [
-        454,
-        467
+        340,
+        429
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "1599c28fb2",
@@ -2168,8 +2176,8 @@
         []
       ],
       "Ms": [
-        387,
-        291
+        341,
+        337
       ],
       "Manual": false,
       "Quick": "",
@@ -2187,7 +2195,7 @@
       "Source": "有人劝架",
       "Translations": [
         "Someone's trying to break it up",
-        "Someone's trying to mediate."
+        "Someone's trying to break it up"
       ],
       "Missing": [
         [
@@ -2198,8 +2206,8 @@
         ]
       ],
       "Ms": [
-        341,
-        311
+        343,
+        274
       ],
       "Manual": false,
       "Quick": "",
@@ -2217,15 +2225,15 @@
       "Source": "Don't shoot, we're friendly",
       "Translations": [
         "别开枪，我们是友军",
-        "别开枪，我们是友军"
+        "别开枪，我们是友好方"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        455,
-        403
+        365,
+        352
       ],
       "Manual": false,
       "Quick": "",
@@ -2276,8 +2284,8 @@
         []
       ],
       "Ms": [
-        506,
-        617
+        590,
+        705
       ],
       "Manual": false,
       "Quick": "",
@@ -2294,7 +2302,7 @@
       "Section": "",
       "Source": "One behind you",
       "Translations": [
-        "你身后有一个",
+        "你身后一个",
         "身后一个"
       ],
       "Missing": [
@@ -2302,8 +2310,8 @@
         []
       ],
       "Ms": [
-        387,
-        230
+        389,
+        350
       ],
       "Manual": false,
       "Quick": "",
@@ -2328,8 +2336,8 @@
         []
       ],
       "Ms": [
-        344,
-        319
+        416,
+        353
       ],
       "Manual": false,
       "Quick": "",
@@ -2354,8 +2362,8 @@
         []
       ],
       "Ms": [
-        359,
-        419
+        349,
+        349
       ],
       "Manual": false,
       "Quick": "",
@@ -2372,7 +2380,7 @@
       "Section": "",
       "Source": "He's not dead yet",
       "Translations": [
-        "他还没死……",
+        "他还没死",
         "他还没死"
       ],
       "Missing": [
@@ -2380,8 +2388,8 @@
         []
       ],
       "Ms": [
-        384,
-        285
+        250,
+        582
       ],
       "Manual": false,
       "Quick": "",
@@ -2406,8 +2414,8 @@
         []
       ],
       "Ms": [
-        395,
-        390
+        342,
+        386
       ],
       "Manual": false,
       "Quick": "",
@@ -2424,16 +2432,16 @@
       "Section": "",
       "Source": "I'm not there yet",
       "Translations": [
-        "还没到那呢",
-        "我还没到那儿"
+        "还没到",
+        "我还没到那儿……"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        365,
-        392
+        258,
+        341
       ],
       "Manual": false,
       "Quick": "",
@@ -2458,8 +2466,8 @@
         []
       ],
       "Ms": [
-        405,
-        442
+        309,
+        374
       ],
       "Manual": false,
       "Quick": "",
@@ -2484,8 +2492,8 @@
         []
       ],
       "Ms": [
-        400,
-        332
+        351,
+        404
       ],
       "Manual": false,
       "Quick": "",
@@ -2503,15 +2511,15 @@
       "Source": "Do you want to team up",
       "Translations": [
         "你想组队吗",
-        "要组队吗"
+        "你想组队吗"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        287,
-        411
+        286,
+        339
       ],
       "Manual": false,
       "Quick": "",
@@ -2528,16 +2536,16 @@
       "Section": "",
       "Source": "How many of you are there",
       "Translations": [
-        "你们有多少人",
-        "你们有几个人？"
+        "你们有几个人？",
+        "你们有多少人？"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        350,
-        372
+        292,
+        359
       ],
       "Manual": false,
       "Quick": "",
@@ -2562,8 +2570,8 @@
         []
       ],
       "Ms": [
-        461,
-        439
+        365,
+        445
       ],
       "Manual": false,
       "Quick": "",
@@ -2614,8 +2622,8 @@
         []
       ],
       "Ms": [
-        387,
-        326
+        325,
+        297
       ],
       "Manual": false,
       "Quick": "",
@@ -2632,7 +2640,7 @@
       "Section": "",
       "Source": "Sniper on the rooftop, north",
       "Translations": [
-        "狙击手在楼顶，北边",
+        "楼顶有狙击手，北边",
         "楼顶有狙击手，北边"
       ],
       "Missing": [
@@ -2640,8 +2648,8 @@
         []
       ],
       "Ms": [
-        433,
-        459
+        397,
+        435
       ],
       "Manual": false,
       "Quick": "",
@@ -2658,16 +2666,16 @@
       "Section": "",
       "Source": "Wait for the chopper",
       "Translations": [
-        "等直升机……",
-        "等直升机……"
+        "等一下直升机……",
+        "等直升机"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        316,
-        339
+        391,
+        387
       ],
       "Manual": false,
       "Quick": "",
@@ -2692,8 +2700,8 @@
         []
       ],
       "Ms": [
-        527,
-        422
+        355,
+        438
       ],
       "Manual": false,
       "Quick": "",
@@ -2722,8 +2730,8 @@
         ]
       ],
       "Ms": [
-        369,
-        452
+        374,
+        469
       ],
       "Manual": false,
       "Quick": "",
@@ -2741,15 +2749,15 @@
       "Source": "left… no… right building.",
       "Translations": [
         "左边……不对，右边那栋楼。",
-        "左边……不对，右边那栋楼。"
+        "右边那栋楼……"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        430,
-        453
+        423,
+        412
       ],
       "Manual": false,
       "Quick": "",
@@ -2766,7 +2774,7 @@
       "Section": "识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）",
       "Source": "he is down. no wait, he is dead.",
       "Translations": [
-        "他死了。不对，他已经倒地了。",
+        "他倒地了。不对，他死了。",
         "他倒地了。不对，他死了。"
       ],
       "Missing": [
@@ -2774,8 +2782,8 @@
         []
       ],
       "Ms": [
-        376,
-        418
+        387,
+        440
       ],
       "Manual": false,
       "Quick": "",
@@ -2792,16 +2800,16 @@
       "Section": "识别结果经停顿还原后的改口（不能凭空生成其他指令；保留“不对”式改口可以接受）",
       "Source": "go up… no… downstairs.",
       "Translations": [
-        "上去……不对……楼下",
-        "上去……不对……楼下"
+        "上去……不对，楼下。",
+        "上去……不对，楼下。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        896,
-        760
+        369,
+        433
       ],
       "Manual": false,
       "Quick": "",
@@ -2818,23 +2826,29 @@
       "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
       "Source": "Oh, definitely.",
       "Translations": [
-        "嗯，肯定的。",
-        "嗯，肯定的。"
+        "嗯， definitely。",
+        "[Low] 哦， definitely。"
       ],
       "Missing": [
-        [],
-        []
+        [
+          "当然/肯定/绝对",
+          "!definitely"
+        ],
+        [
+          "当然/肯定/绝对",
+          "!definitely"
+        ]
       ],
       "Ms": [
-        833,
-        1148
+        593,
+        675
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
-      "Fail": false,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
       "Unstable": false
     },
     {
@@ -2845,15 +2859,15 @@
       "Source": "Right.",
       "Translations": [
         "好的。",
-        "对。"
+        "好的。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        797,
-        754
+        617,
+        557
       ],
       "Manual": false,
       "Quick": "",
@@ -2878,8 +2892,8 @@
         []
       ],
       "Ms": [
-        739,
-        794
+        323,
+        1243
       ],
       "Manual": false,
       "Quick": "",
@@ -2904,8 +2918,8 @@
         []
       ],
       "Ms": [
-        676,
-        580
+        576,
+        595
       ],
       "Manual": false,
       "Quick": "",
@@ -2930,8 +2944,8 @@
         []
       ],
       "Ms": [
-        554,
-        283
+        398,
+        336
       ],
       "Manual": false,
       "Quick": "",
@@ -2949,15 +2963,15 @@
       "Source": "Make some room, Jesus.",
       "Translations": [
         "让一下，天哪。",
-        "让一下，天哪。"
+        "让开点，天哪。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        411,
-        359
+        403,
+        283
       ],
       "Manual": false,
       "Quick": "",
@@ -2974,28 +2988,26 @@
       "Section": "11-22 实测：中文里混英文、只剩数字、补全瞎编",
       "Source": "Big forr.",
       "Translations": [
-        "[Low] 大个子……",
+        "[Low] 大……",
         "[Low] 大个子……"
       ],
       "Missing": [
-        [
-          "!大个子"
-        ],
+        [],
         [
           "!大个子"
         ]
       ],
       "Ms": [
-        397,
-        267
+        337,
+        374
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 2,
+      "FailedRuns": 1,
       "Pass": false,
-      "Fail": true,
-      "Unstable": false
+      "Fail": false,
+      "Unstable": true
     },
     {
       "Id": "0ad0f4c104",
@@ -3004,7 +3016,7 @@
       "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
       "Source": "I have an incredible cardinal.",
       "Translations": [
-        "[Low] 我有张 incredible cardinal……",
+        "我有个不可思议的……",
         "[Low] 我有个 incredible cardinal……"
       ],
       "Missing": [
@@ -3016,8 +3028,8 @@
         ]
       ],
       "Ms": [
-        731,
-        841
+        802,
+        905
       ],
       "Manual": false,
       "Quick": "",
@@ -3034,16 +3046,16 @@
       "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
       "Source": "Right, patriot XML.",
       "Translations": [
-        "好的，Patriot XMR。",
-        "right, Patriot XMR."
+        "好的，Patriot XMR",
+        "好的，Patriot XMR"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        803,
-        656
+        727,
+        816
       ],
       "Manual": false,
       "Quick": "",
@@ -3068,8 +3080,8 @@
         []
       ],
       "Ms": [
-        400,
-        443
+        513,
+        393
       ],
       "Manual": false,
       "Quick": "",
@@ -3086,16 +3098,16 @@
       "Section": "1.0.3 术语包：真实对局里译错的专有名词（2026-11-27/28）",
       "Source": "Oh, I got Viper since finally.",
       "Translations": [
-        "哦，我终于拿到Viper Sense了。",
-        "哦，我终于拿到Viper Sense了。"
+        "天哪，我终于拿到Viper Sense了。",
+        "天哪，我终于拿到Viper Sense了。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        504,
-        431
+        526,
+        328
       ],
       "Manual": false,
       "Quick": "",
@@ -3113,15 +3125,15 @@
       "Source": "Are we going into EXO?",
       "Translations": [
         "我们进X01吗？",
-        "我们进X01吗？"
+        "我们去X01吗？"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        478,
-        436
+        375,
+        411
       ],
       "Manual": false,
       "Quick": "",
@@ -3320,7 +3332,7 @@
       "Section": "1.0.5 短报点（也是本机快查要覆盖的说法）",
       "Source": "I'm out of ammo.",
       "Translations": [
-        "子弹没了。",
+        "我子弹没了。",
         "我子弹没了。"
       ],
       "Missing": [
@@ -3328,8 +3340,8 @@
         []
       ],
       "Ms": [
-        377,
-        462
+        407,
+        293
       ],
       "Manual": false,
       "Quick": "",
@@ -3432,8 +3444,8 @@
         []
       ],
       "Ms": [
-        385,
-        420
+        313,
+        410
       ],
       "Manual": false,
       "Quick": "",
@@ -3528,31 +3540,23 @@
       "Section": "1.0.5 数字与距离",
       "Source": "Three of them, two hundred meters north.",
       "Translations": [
-        "<错误> The operation was canceled.",
-        "<错误> The operation was canceled."
+        "三个，200米北边。",
+        "他们三个，200米以北。"
       ],
       "Missing": [
-        [
-          "三/3",
-          "200/两百",
-          "北"
-        ],
-        [
-          "三/3",
-          "200/两百",
-          "北"
-        ]
+        [],
+        []
       ],
       "Ms": [
-        8012,
-        8014
+        761,
+        714
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 2,
-      "Pass": false,
-      "Fail": true,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
       "Unstable": false
     },
     {
@@ -3562,16 +3566,16 @@
       "Section": "1.0.5 数字与距离",
       "Source": "Two left on the bridge.",
       "Translations": [
-        "桥上还有两人。",
-        "桥上还有两个。"
+        "桥上还有两个。",
+        "桥上还有两人。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        419,
-        363
+        406,
+        357
       ],
       "Manual": false,
       "Quick": "",
@@ -3596,8 +3600,8 @@
         []
       ],
       "Ms": [
-        417,
-        301
+        314,
+        395
       ],
       "Manual": false,
       "Quick": "",
@@ -3615,15 +3619,15 @@
       "Source": "Five seconds.",
       "Translations": [
         "5秒",
-        "5秒"
+        "五秒"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        606,
-        633
+        494,
+        638
       ],
       "Manual": false,
       "Quick": "",
@@ -3640,7 +3644,7 @@
       "Section": "1.0.5 数字与距离",
       "Source": "He's at 50 HP.",
       "Translations": [
-        "他剩50点血",
+        "他50点血",
         "他50点血"
       ],
       "Missing": [
@@ -3648,8 +3652,8 @@
         []
       ],
       "Ms": [
-        984,
-        784
+        663,
+        526
       ],
       "Manual": false,
       "Quick": "",
@@ -3666,24 +3670,27 @@
       "Section": "1.0.5 数字与距离",
       "Source": "Twenty meters, behind the car.",
       "Translations": [
-        "20米，车后面。",
+        "<错误> The operation was canceled.",
         "20米，车后面。"
       ],
       "Missing": [
-        [],
+        [
+          "20/二十",
+          "车"
+        ],
         []
       ],
       "Ms": [
-        892,
-        850
+        8004,
+        841
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "55f2363e0e",
@@ -3700,8 +3707,8 @@
         []
       ],
       "Ms": [
-        399,
-        401
+        354,
+        431
       ],
       "Manual": false,
       "Quick": "",
@@ -3726,8 +3733,8 @@
         []
       ],
       "Ms": [
-        443,
-        395
+        325,
+        360
       ],
       "Manual": false,
       "Quick": "",
@@ -3744,16 +3751,16 @@
       "Section": "1.0.5 否定与条件",
       "Source": "If they push, fall back.",
       "Translations": [
-        "如果他们压上来，就撤退。",
-        "如果他们压上去，就撤退。"
+        "如果他们压上来，撤退。",
+        "如果他们压上来，就撤退。"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        502,
-        461
+        434,
+        463
       ],
       "Manual": false,
       "Quick": "",
@@ -3778,8 +3785,8 @@
         []
       ],
       "Ms": [
-        427,
-        400
+        415,
+        446
       ],
       "Manual": false,
       "Quick": "",
@@ -3796,16 +3803,16 @@
       "Section": "1.0.5 否定与条件",
       "Source": "Wait, don't go yet.",
       "Translations": [
-        "等等，别走啊。",
-        "等等，别走啊。"
+        "等等，别走",
+        "等一下，别走"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        446,
-        419
+        427,
+        447
       ],
       "Manual": false,
       "Quick": "",
@@ -3830,8 +3837,8 @@
         []
       ],
       "Ms": [
-        522,
-        485
+        390,
+        416
       ],
       "Manual": false,
       "Quick": "",
@@ -3856,8 +3863,8 @@
         []
       ],
       "Ms": [
-        420,
-        330
+        405,
+        420
       ],
       "Manual": false,
       "Quick": "",
@@ -3882,8 +3889,8 @@
         []
       ],
       "Ms": [
-        414,
-        393
+        347,
+        437
       ],
       "Manual": false,
       "Quick": "",
@@ -3908,8 +3915,8 @@
         []
       ],
       "Ms": [
-        317,
-        525
+        370,
+        435
       ],
       "Manual": false,
       "Quick": "",
@@ -3934,8 +3941,8 @@
         []
       ],
       "Ms": [
-        408,
-        375
+        327,
+        376
       ],
       "Manual": false,
       "Quick": "",
@@ -3960,8 +3967,8 @@
         []
       ],
       "Ms": [
-        687,
-        341
+        439,
+        289
       ],
       "Manual": false,
       "Quick": "",
@@ -3986,8 +3993,8 @@
         []
       ],
       "Ms": [
-        366,
-        370
+        308,
+        347
       ],
       "Manual": false,
       "Quick": "",
@@ -4056,7 +4063,7 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "I got a kill.",
       "Translations": [
-        "我击杀了一个人。",
+        "我击杀了一个。",
         "我击杀了一个。"
       ],
       "Missing": [
@@ -4064,8 +4071,8 @@
         []
       ],
       "Ms": [
-        422,
-        349
+        410,
+        403
       ],
       "Manual": false,
       "Quick": "",
@@ -4082,27 +4089,23 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "That guy is cracked at the game.",
       "Translations": [
-        "那家伙游戏玩得真溜。",
+        "那家伙游戏打得真厉害。",
         "那家伙游戏打得真溜。"
       ],
       "Missing": [
-        [
-          "厉害/强/猛/挂/牛"
-        ],
-        [
-          "厉害/强/猛/挂/牛"
-        ]
+        [],
+        []
       ],
       "Ms": [
-        406,
-        663
+        414,
+        301
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 2,
-      "Pass": false,
-      "Fail": true,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
       "Unstable": false
     },
     {
@@ -4138,7 +4141,7 @@
       "Section": "1.0.5 口语与俚语",
       "Source": "Bro what was that.",
       "Translations": [
-        "兄弟，那是什么……",
+        "兄弟，刚才那是什么……",
         "兄弟，那是什么……"
       ],
       "Missing": [
@@ -4146,8 +4149,8 @@
         []
       ],
       "Ms": [
-        1276,
-        377
+        433,
+        290
       ],
       "Manual": false,
       "Quick": "",
@@ -4172,8 +4175,8 @@
         []
       ],
       "Ms": [
-        345,
-        435
+        371,
+        376
       ],
       "Manual": false,
       "Quick": "",
@@ -4198,8 +4201,796 @@
         []
       ],
       "Ms": [
-        413,
-        354
+        433,
+        307
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "8e064eac44",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Wraith portal is up, go through now",
+      "Translations": [
+        "恶灵的维度裂隙已经开启，现在通过！",
+        "恶灵裂隙已经开启，现在通过"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        568,
+        376
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a79e512252",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "He's cracked, push him now",
+      "Translations": [
+        "他破甲了，现在压上去",
+        "他破甲了，现在压上去"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        392,
+        516
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ec43e8036b",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Gibby dome on the right, they're healing inside",
+      "Translations": [
+        "右边的直布罗陀保护圆顶，他们在里面打药",
+        "右边的直布罗陀保护圆顶，他们在里面打药"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        410,
+        496
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5b394e6709",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "I got knocked, grab my banner if I die",
+      "Translations": [
+        "我倒地了，如果我死了，拿我的旗帜卡",
+        "我倒地了，如果我死了，拿走我的旗帜卡"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        538,
+        329
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ae30536986",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Third party coming from Fragment",
+      "Translations": [
+        "劝架从碎片那边过来……",
+        "劝架的人从碎片那边过来……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        351,
+        429
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ba14bbaf89",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Ring is closing, rotate to Skyhook",
+      "Translations": [
+        "毒圈在收拢，转点去天钩",
+        "毒圈在收拢，转点去天钩"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        340,
+        461
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "bb67617d68",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "I have a gold shield and two bats",
+      "Translations": [
+        "我有金甲和两个护盾电池",
+        "我有金甲和两个护盾电池"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        354,
+        429
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4c74040359",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Bloodhound scanned us, they know where we are",
+      "Translations": [
+        "寻血猎犬扫描了我们，他们知道我们在哪",
+        "寻血猎犬扫描了我们，他们知道我们在哪"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        405,
+        347
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "16fc2bf5ff",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Respawn beacon is behind the Harvester",
+      "Translations": [
+        "重生信标在收割机后面",
+        "重生信标在收割机后面"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        295,
+        404
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b9604450b3",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Thirst him, he's on his knockdown shield",
+      "Translations": [
+        "补枪，他有击倒护盾",
+        "补枪，他正在击倒护盾里"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        438,
+        479
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "1978cff441",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Care package landed near Epicenter, it has a Kraber",
+      "Translations": [
+        "空投落在震中附近，有一把克雷贝尔",
+        "空投落在震中附近，有一把克雷贝尔"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        388,
+        425
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ea0d56ba7c",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Octane pad on the left, jump on it",
+      "Translations": [
+        "左边的动力小子跳板，跳上去",
+        "左边的动力小子跳板，跳上去"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        360,
+        439
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "577a073209",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Who's jumpmaster? Let's drop at Skull Town",
+      "Translations": [
+        "跳伞长是谁？我们去骷髅镇跳伞吧。",
+        "跳伞长是谁？我们去骷髅镇跳伞。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        538,
+        385
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "3989b69194",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "I'm beamed, need to pop a bat",
+      "Translations": [
+        "我被打爆了，需要……",
+        "我被打爆了，需要……"
+      ],
+      "Missing": [
+        [
+          "电池/大电"
+        ],
+        [
+          "电池/大电"
+        ]
+      ],
+      "Ms": [
+        720,
+        820
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "6c02bd1e5b",
+      "Direction": "en2zh",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "Horizon ult in the building, get out",
+      "Translations": [
+        "地平线大招在楼里，快出来",
+        "地平线大招在楼里，快出来"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        393,
+        387
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "57961e2b49",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "恶灵传送门开好了，快进去",
+      "Translations": [
+        "Wraith's Rift is open, get in quick",
+        "Wraith's Rift is open, get in quick"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        382,
+        408
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5627b8ce34",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "他破甲了，压上去",
+      "Translations": [
+        "He's cracked, push up",
+        "He's cracked, push!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        299,
+        278
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c6514f0456",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "我倒了，拿我的旗子去复活台",
+      "Translations": [
+        "I'm downed, grab my banner to the respawn beacon",
+        "I'm downed, grab my banner to the respawn beacon"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        431,
+        887
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b7a3b3b8a6",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "后面有人劝架",
+      "Translations": [
+        "someone's trying to break it up behind us",
+        "Someone's trying to break it up behind us"
+      ],
+      "Missing": [
+        [
+          "third part"
+        ],
+        [
+          "third part"
+        ]
+      ],
+      "Ms": [
+        363,
+        368
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "cbaf3a9d58",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "缩圈了，往天钩那边转",
+      "Translations": [
+        "The ring's closing, heading to the Skyhook",
+        "The ring's closing, heading to the Skyhook"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        622,
+        380
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4e97cf6029",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "我捡到了一个红甲",
+      "Translations": [
+        "I got a red shield",
+        "I got a red shield"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        267,
+        328
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "1163159a1c",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "寻血猎犬扫到我们了",
+      "Translations": [
+        "Bloodhound spotted us",
+        "Bloodhound spotted us"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        330,
+        351
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "fd26bc7c5e",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "空投里有克雷贝尔",
+      "Translations": [
+        "Kraber's in the airdrop",
+        "Kraber's in the airdrop"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        309,
+        416
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ad0fc2d2c9",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "我在打大电，帮我挡一下",
+      "Translations": [
+        "I'm working on the shield battery, cover me.",
+        "I'm on the shield battery, cover me"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        432,
+        365
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c2700f0445",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "直布罗陀的罩子放在右边",
+      "Translations": [
+        "Dome on the right in Gibraltar",
+        "The Dome of Protection is on the right in Gibraltar"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        298,
+        369
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6dcbf61057",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "动力小子的跳板在碎片东",
+      "Translations": [
+        "Octane's Launch Pad is at Fragment",
+        "Octane's Launch Pad is at Fragment"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        352,
+        317
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "98d1fce5e1",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "谁有小电，给我一个",
+      "Translations": [
+        "Who has a shield cell, gimme one",
+        "Who got a shield cell, gimme one"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        288,
+        415
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5b514273e2",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "我拿了平行步枪和和平捍卫者",
+      "Translations": [
+        "I got the Flatline and Peacekeeper",
+        "I got the Flatline and Peacekeeper"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        445,
+        474
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "9376947211",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "对面满编，别硬打",
+      "Translations": [
+        "They're full squad, don't push hard",
+        "They're full squad, don't push hard"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        349,
+        359
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "7233f24dba",
+      "Direction": "zh2en",
+      "Pack": "apex",
+      "Section": "",
+      "Source": "变幻的大招放在收割机",
+      "Translations": [
+        "Put Alter's ult on the Harvester",
+        "Put Alter's ult on the Harvester"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        279,
+        379
       ],
       "Manual": false,
       "Quick": "",
@@ -4224,8 +5015,8 @@
         []
       ],
       "Ms": [
-        606,
-        387
+        845,
+        370
       ],
       "Manual": false,
       "Quick": "",
@@ -4250,8 +5041,8 @@
         []
       ],
       "Ms": [
-        491,
-        536
+        410,
+        361
       ],
       "Manual": false,
       "Quick": "",
@@ -4276,8 +5067,8 @@
         []
       ],
       "Ms": [
-        475,
-        388
+        370,
+        373
       ],
       "Manual": false,
       "Quick": "",
@@ -4302,8 +5093,8 @@
         []
       ],
       "Ms": [
-        341,
-        466
+        372,
+        350
       ],
       "Manual": false,
       "Quick": "",
@@ -4320,18 +5111,18 @@
       "Section": "",
       "Source": "Bomb is planted default on A",
       "Translations": [
-        "炸弹在A点默认位安放了",
-        "炸弹已放在A点默认位"
+        "炸弹已放在A点默认位",
+        "炸弹在A点默认位安放了"
       ],
       "Missing": [
-        [],
         [
           "下/安"
-        ]
+        ],
+        []
       ],
       "Ms": [
-        473,
-        427
+        379,
+        420
       ],
       "Manual": false,
       "Quick": "",
@@ -4349,15 +5140,15 @@
       "Source": "He's defusing, go go go",
       "Translations": [
         "他在拆包，快上快上",
-        "他在拆包，快去快去"
+        "他在拆包，快上快上"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        359,
-        634
+        391,
+        348
       ],
       "Manual": false,
       "Quick": "",
@@ -4374,27 +5165,24 @@
       "Section": "",
       "Source": "One in palace, one in connector",
       "Translations": [
-        "一个在宫殿，一个在连接处",
-        "<错误> The operation was canceled."
+        "宫殿一个，连接处一个",
+        "宫殿里一个，连接处一个"
       ],
       "Missing": [
         [],
-        [
-          "宫殿",
-          "连接/拱门"
-        ]
+        []
       ],
       "Ms": [
-        885,
-        8004
+        279,
+        632
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 1,
-      "Pass": false,
+      "FailedRuns": 0,
+      "Pass": true,
       "Fail": false,
-      "Unstable": true
+      "Unstable": false
     },
     {
       "Id": "c76b5b3b2b",
@@ -4403,16 +5191,16 @@
       "Section": "",
       "Source": "Smoke CT spawn and flash over",
       "Translations": [
-        "烟雾弹丢到警家，然后闪一下",
-        "烟雾弹丢警家，闪光弹扔过去……"
+        "烟雾弹炸警家，然后闪现过去……",
+        "在警家放烟雾弹，然后闪现过去……"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        477,
-        457
+        509,
+        602
       ],
       "Manual": false,
       "Quick": "",
@@ -4437,8 +5225,8 @@
         []
       ],
       "Ms": [
-        418,
-        362
+        402,
+        420
       ],
       "Manual": false,
       "Quick": "",
@@ -4455,16 +5243,16 @@
       "Section": "",
       "Source": "Can you drop me an AK",
       "Translations": [
-        "给我掉把AK",
-        "你能掉把AK给我吗"
+        "你掉把AK给我",
+        "给我掉把AK"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        377,
-        471
+        352,
+        257
       ],
       "Manual": false,
       "Quick": "",
@@ -4489,8 +5277,8 @@
         []
       ],
       "Ms": [
-        440,
-        438
+        444,
+        298
       ],
       "Manual": false,
       "Quick": "",
@@ -4507,7 +5295,7 @@
       "Section": "",
       "Source": "Watch suicide, someone is going mid",
       "Translations": [
-        "注意暗道，有人正往中路去……",
+        "注意暗道，有人正往中路去",
         "注意暗道，有人正往中路去"
       ],
       "Missing": [
@@ -4515,8 +5303,8 @@
         []
       ],
       "Ms": [
-        462,
-        628
+        470,
+        401
       ],
       "Manual": false,
       "Quick": "",
@@ -4533,16 +5321,48 @@
       "Section": "",
       "Source": "One on B apps with an MP9",
       "Translations": [
-        "B二楼有一个拿着MP9的",
-        "B二楼一个拿着MP9的"
+        "<错误> The operation was canceled.",
+        "<错误> The operation was canceled."
+      ],
+      "Missing": [
+        [
+          "B二楼/B公寓",
+          "MP9"
+        ],
+        [
+          "B二楼/B公寓",
+          "MP9"
+        ]
+      ],
+      "Ms": [
+        8013,
+        8010
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "2cbd6893af",
+      "Direction": "en2zh",
+      "Pack": "cs2",
+      "Section": "",
+      "Source": "Nade the hut, they're stacking A",
+      "Translations": [
+        "丢个手雷到黄房，他们正堆A点",
+        "丢个手雷到黄房，他们正堆A点"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        442,
-        453
+        701,
+        787
       ],
       "Manual": false,
       "Quick": "",
@@ -4553,34 +5373,6 @@
       "Unstable": false
     },
     {
-      "Id": "2cbd6893af",
-      "Direction": "en2zh",
-      "Pack": "cs2",
-      "Section": "",
-      "Source": "Nade the hut, they're stacking A",
-      "Translations": [
-        "[Low] 丢个烟雾弹到黄房，他们正堆在A点",
-        "丢个手雷到黄房，他们正堆A点"
-      ],
-      "Missing": [
-        [
-          "雷"
-        ],
-        []
-      ],
-      "Ms": [
-        787,
-        801
-      ],
-      "Manual": false,
-      "Quick": "",
-      "Runs": 2,
-      "FailedRuns": 1,
-      "Pass": false,
-      "Fail": false,
-      "Unstable": true
-    },
-    {
       "Id": "d9f3498dea",
       "Direction": "zh2en",
       "Pack": "cs2",
@@ -4588,15 +5380,15 @@
       "Source": "两个人在香蕉道，有一个拿大狙",
       "Translations": [
         "Two guys on banana, one with a sniper",
-        "Two guys on banana, one with a sniper."
+        "Two guys on banana, one with a sniper"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        487,
-        350
+        409,
+        465
       ],
       "Manual": false,
       "Quick": "",
@@ -4621,8 +5413,8 @@
         []
       ],
       "Ms": [
-        409,
-        346
+        432,
+        438
       ],
       "Manual": false,
       "Quick": "",
@@ -4639,7 +5431,7 @@
       "Section": "",
       "Source": "强起，每人一把沙鹰",
       "Translations": [
-        "Force buy, one Desert Eagle each",
+        "force buy, one Desert Eagle each",
         "force buy, one Desert Eagle each"
       ],
       "Missing": [
@@ -4647,8 +5439,8 @@
         []
       ],
       "Ms": [
-        392,
-        468
+        309,
+        415
       ],
       "Manual": false,
       "Quick": "",
@@ -4665,16 +5457,16 @@
       "Section": "",
       "Source": "包下在A点默认位了",
       "Translations": [
-        "Planting at A site default",
-        "Planting at A site default position"
+        "Planting the bomb at A site default position.",
+        "Planting the bomb at A site default position"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        321,
-        366
+        304,
+        339
       ],
       "Manual": false,
       "Quick": "",
@@ -4691,8 +5483,8 @@
       "Section": "",
       "Source": "他在拆包，快上",
       "Translations": [
-        "He's defusing, hurry up",
-        "He's defusing, get up fast!"
+        "He's defusing, hurry up!",
+        "He's defusing, get up fast"
       ],
       "Missing": [
         [],
@@ -4700,7 +5492,7 @@
       ],
       "Ms": [
         393,
-        410
+        840
       ],
       "Manual": false,
       "Quick": "",
@@ -4725,8 +5517,8 @@
         []
       ],
       "Ms": [
-        445,
-        497
+        446,
+        371
       ],
       "Manual": false,
       "Quick": "",
@@ -4743,7 +5535,7 @@
       "Section": "",
       "Source": "宫殿一个，连接一个",
       "Translations": [
-        "palace one, connector one",
+        "One palace, one connector",
         "One palace, one connector"
       ],
       "Missing": [
@@ -4751,8 +5543,8 @@
         []
       ],
       "Ms": [
-        316,
-        350
+        263,
+        328
       ],
       "Manual": false,
       "Quick": "",
@@ -4770,15 +5562,15 @@
       "Source": "中门扔个烟，我们打B",
       "Translations": [
         "Smoke at mid doors, we're hitting B",
-        "Smoke the mid doors, we're going for B"
+        "Smoke the mid doors, we're pushing B"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        394,
-        371
+        428,
+        411
       ],
       "Manual": false,
       "Quick": "",
@@ -4795,7 +5587,7 @@
       "Section": "",
       "Source": "我保枪，你们回防",
       "Translations": [
-        "I'm saving my gear, you guys retake",
+        "I'm saving my gun, you guys retake",
         "I'm saving my gun, you guys retake"
       ],
       "Missing": [
@@ -4803,7 +5595,7 @@
         []
       ],
       "Ms": [
-        386,
+        307,
         424
       ],
       "Manual": false,
@@ -4821,7 +5613,7 @@
       "Section": "",
       "Source": "A大有人，小心",
       "Translations": [
-        "A long, someone's there, watch out",
+        "A long has people, watch out",
         "A long, someone's there, watch out"
       ],
       "Missing": [
@@ -4829,8 +5621,8 @@
         []
       ],
       "Ms": [
-        551,
-        350
+        365,
+        319
       ],
       "Manual": false,
       "Quick": "",
@@ -4848,15 +5640,15 @@
       "Source": "给我掉一把AK",
       "Translations": [
         "Give me an AK",
-        "Drop me an AK"
+        "Give me an AK"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        515,
-        363
+        288,
+        372
       ],
       "Manual": false,
       "Quick": "",
@@ -4881,8 +5673,8 @@
         []
       ],
       "Ms": [
-        710,
-        280
+        445,
+        257
       ],
       "Manual": false,
       "Quick": "",
@@ -4899,24 +5691,26 @@
       "Section": "",
       "Source": "他拿的是鸟狙",
       "Translations": [
-        "He's got the SSG 08.",
-        "He's got the SSG 08."
+        "He's got the SSG 08",
+        "He's got a bird sniper"
       ],
       "Missing": [
         [],
-        []
+        [
+          "Scout/SSG"
+        ]
       ],
       "Ms": [
-        439,
-        417
+        410,
+        309
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "368b73a027",
@@ -4925,16 +5719,16 @@
       "Section": "",
       "Source": "暗道有人，看一下",
       "Translations": [
-        "Suicide's got someone, check it out",
-        "suicide has someone, check it out"
+        "suicide, someone's there, check it",
+        "Suicide, someone's there, check it out"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        458,
-        537
+        383,
+        424
       ],
       "Manual": false,
       "Quick": "",
@@ -4952,15 +5746,15 @@
       "Source": "Saeed is pushing out of the admin building",
       "Translations": [
         "赛伊德正从行政辖区往外压",
-        "赛伊德正从行政辖区压出来"
+        "赛伊德正从行政辖区往外压"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        358,
-        447
+        306,
+        379
       ],
       "Manual": false,
       "Quick": "",
@@ -4977,7 +5771,7 @@
       "Section": "",
       "Source": "I got a Heart of Africa, cover me while I extract",
       "Translations": [
-        "我拿到非洲之心了，我撤离时掩护我",
+        "我拿到了非洲之心，撤离时掩护我",
         "我拿到非洲之心了，我撤离时掩护我"
       ],
       "Missing": [
@@ -4985,8 +5779,8 @@
         []
       ],
       "Ms": [
-        421,
-        622
+        311,
+        688
       ],
       "Manual": false,
       "Quick": "",
@@ -5011,8 +5805,8 @@
         []
       ],
       "Ms": [
-        409,
-        348
+        437,
+        353
       ],
       "Manual": false,
       "Quick": "",
@@ -5029,7 +5823,7 @@
       "Section": "",
       "Source": "Hackclaw's flash drone is coming your way",
       "Translations": [
-        "骇爪的闪光巡飞器正朝你过来",
+        "骇爪的闪光巡飞器正朝你这边过来",
         "骇爪的闪光巡飞器正朝你过来"
       ],
       "Missing": [
@@ -5037,8 +5831,8 @@
         []
       ],
       "Ms": [
-        430,
-        460
+        523,
+        429
       ],
       "Manual": false,
       "Quick": "",
@@ -5056,15 +5850,15 @@
       "Source": "Enemy Luna just shot a detection arrow at us",
       "Translations": [
         "敌人露娜刚朝我们发射了一支侦察箭矢",
-        "敌人露娜刚朝我们发射了侦察箭矢"
+        "敌人露娜刚朝我们放了一支侦察箭矢"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        542,
-        428
+        430,
+        404
       ],
       "Manual": false,
       "Quick": "",
@@ -5089,8 +5883,8 @@
         []
       ],
       "Ms": [
-        375,
-        372
+        399,
+        378
       ],
       "Manual": false,
       "Quick": "",
@@ -5108,15 +5902,15 @@
       "Source": "I need a keycard for that room but I only have Tekniq Alloy",
       "Translations": [
         "我需要那间房的房卡，但我只有哈夫币",
-        "我需要那间房的房卡，但我只有哈夫币"
+        "那个房间需要房卡，但我只有哈夫币"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        386,
-        335
+        414,
+        333
       ],
       "Manual": false,
       "Quick": "",
@@ -5133,8 +5927,8 @@
       "Section": "",
       "Source": "Engineer, repair our tank, their IFV is shooting it",
       "Translations": [
-        "工程兵，修车，他们的LAV-G1在打我们坦克",
-        "工程兵，修一下我们的坦克，他们的IFV在打它……"
+        "工程兵，修车，他们的IFV在打我们坦克……",
+        "工程兵，修车，他们的IFV在打我们坦克……"
       ],
       "Missing": [
         [
@@ -5145,8 +5939,8 @@
         ]
       ],
       "Ms": [
-        392,
-        934
+        944,
+        937
       ],
       "Manual": false,
       "Quick": "",
@@ -5171,8 +5965,8 @@
         []
       ],
       "Ms": [
-        492,
-        447
+        504,
+        339
       ],
       "Manual": false,
       "Quick": "",
@@ -5189,16 +5983,16 @@
       "Section": "",
       "Source": "Raven grabbed me in Tide Prison and I died instantly",
       "Translations": [
-        "渡鸦在潮汐监狱抓住了我，我瞬间就死了",
-        "渡鸦在潮汐监狱抓住我，我立刻死了"
+        "渡鸦在潮汐监狱抓到我，我立刻就死了",
+        "渡鸦在潮汐监狱抓住我，我瞬间就死了"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        527,
-        441
+        327,
+        391
       ],
       "Manual": false,
       "Quick": "",
@@ -5223,8 +6017,8 @@
         []
       ],
       "Ms": [
-        462,
-        425
+        277,
+        439
       ],
       "Manual": false,
       "Quick": "",
@@ -5241,16 +6035,16 @@
       "Section": "",
       "Source": "Is that an AI or a real player?",
       "Translations": [
-        "那是人机还是真人？",
-        "是人机还是真人？"
+        "是人机还是真人？",
+        "那是人机还是真人？"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        414,
-        425
+        335,
+        420
       ],
       "Manual": false,
       "Quick": "",
@@ -5267,7 +6061,7 @@
       "Section": "",
       "Source": "Shepherd put a sonic trap on the stairs",
       "Translations": [
-        "牧羊人把声波陷阱放在楼梯上了",
+        "牧羊人把声波陷阱放在楼梯上",
         "牧羊人把声波陷阱放在楼梯上"
       ],
       "Missing": [
@@ -5275,8 +6069,8 @@
         []
       ],
       "Ms": [
-        447,
-        347
+        372,
+        505
       ],
       "Manual": false,
       "Quick": "",
@@ -5301,8 +6095,8 @@
         []
       ],
       "Ms": [
-        357,
-        347
+        292,
+        362
       ],
       "Manual": false,
       "Quick": "",
@@ -5353,8 +6147,8 @@
         []
       ],
       "Ms": [
-        402,
-        391
+        418,
+        462
       ],
       "Manual": false,
       "Quick": "",
@@ -5372,15 +6166,15 @@
       "Source": "我捡到一个非洲之心，掩护我撤离",
       "Translations": [
         "I got Heart of Africa, cover me while I extract",
-        "I got Heart of Africa, cover me while I extract"
+        "I got Heart of Africa, cover me, extract"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        447,
-        399
+        441,
+        301
       ],
       "Manual": false,
       "Quick": "",
@@ -5397,16 +6191,16 @@
       "Section": "",
       "Source": "去行政楼拉闸，走电梯撤离",
       "Translations": [
-        "I'm going to Admin Area to pull the lever, take the elevator out.",
-        "I'm going to Admin Area to pull the lever, take the elevator out."
+        "I'm going to Admin Area to pull the lever, take the elevator out",
+        "I'm going to the Admin Area to pull the lever, take the elevator out."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        639,
-        417
+        426,
+        511
       ],
       "Manual": false,
       "Quick": "",
@@ -5423,16 +6217,16 @@
       "Section": "",
       "Source": "骇爪的闪光无人机过来了",
       "Translations": [
-        "Hackclaw's flash UAVs are coming in",
-        "Hackclaw's flash UAV is coming in"
+        "Hackclaw's flash UAV's coming in",
+        "Hackclaw's flash UAV's coming in"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        918,
-        409
+        347,
+        3051
       ],
       "Manual": false,
       "Quick": "",
@@ -5449,7 +6243,7 @@
       "Section": "",
       "Source": "小心红狼，他开了外骨骼",
       "Translations": [
-        "Watch out for D-Wolf, he's got exoskeleton on",
+        "Watch out for D-Wolf, he's got exoskeleton on.",
         "Watch out for D-Wolf, he's got exoskeleton on"
       ],
       "Missing": [
@@ -5457,8 +6251,8 @@
         []
       ],
       "Ms": [
-        393,
-        431
+        382,
+        331
       ],
       "Manual": false,
       "Quick": "",
@@ -5476,15 +6270,15 @@
       "Source": "我只有哈夫币，买不起房卡",
       "Translations": [
         "I only got Tekniq Alloy, can't afford the keycard",
-        "I only got Tekniq Alloy, can't afford the keycard"
+        "I only got Tekniq Alloy, can't afford a keycard"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        387,
-        2303
+        396,
+        311
       ],
       "Manual": false,
       "Quick": "",
@@ -5509,8 +6303,8 @@
         []
       ],
       "Ms": [
-        2029,
-        502
+        447,
+        399
       ],
       "Manual": false,
       "Quick": "",
@@ -5528,15 +6322,15 @@
       "Source": "B点有坦克，工程兵快去修",
       "Translations": [
         "B point got a tank, Engineer, get over there and fix it",
-        "B point got a tank, Engineer, get over there and fix it"
+        "B point got a tank, engineer, get over there and fix it"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        926,
-        550
+        442,
+        328
       ],
       "Manual": false,
       "Quick": "",
@@ -5561,8 +6355,8 @@
         []
       ],
       "Ms": [
-        360,
-        580
+        418,
+        387
       ],
       "Manual": false,
       "Quick": "",
@@ -5587,8 +6381,8 @@
         []
       ],
       "Ms": [
-        684,
-        495
+        421,
+        736
       ],
       "Manual": false,
       "Quick": "",
@@ -5605,7 +6399,7 @@
       "Section": "",
       "Source": "潮汐监狱有渡鸦，别靠太近",
       "Translations": [
-        "Raven's at Tide Prison, don't get too close.",
+        "Raven's at Tide Prison, don't get too close",
         "Raven's at Tide Prison, don't get too close."
       ],
       "Missing": [
@@ -5613,8 +6407,8 @@
         []
       ],
       "Ms": [
-        424,
-        546
+        454,
+        340
       ],
       "Manual": false,
       "Quick": "",
@@ -5639,8 +6433,8 @@
         []
       ],
       "Ms": [
-        384,
-        436
+        356,
+        429
       ],
       "Manual": false,
       "Quick": "",
@@ -5665,8 +6459,8 @@
         []
       ],
       "Ms": [
-        583,
-        374
+        297,
+        373
       ],
       "Manual": false,
       "Quick": "",
@@ -5684,15 +6478,15 @@
       "Source": "出了个大红，我要撤离了",
       "Translations": [
         "Got a red item, I'm extracting.",
-        "Got a big red, I'm outta here."
+        "Got a red item, I'm extracting."
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        334,
-        314
+        324,
+        320
       ],
       "Manual": false,
       "Quick": "",
@@ -5710,15 +6504,809 @@
       "Source": "长弓溪谷的钻石皇后酒店有雷斯",
       "Translations": [
         "Reis is at the Sparkling Empress Hotel in Layali Grove",
-        "Reis is at the Sparkling Empress Hotel in Layali Grove"
+        "Reis is at Sparkling Empress Hotel in Layali Grove"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        392,
-        549
+        347,
+        404
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c9483e1e2f",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Luna ult is ready, dive with me",
+      "Translations": [
+        "冰月花雪好了，一起突进",
+        "冰月花雪好了，一起突进"
+      ],
+      "Missing": [
+        [
+          "大招/命运交响"
+        ],
+        [
+          "大招/命运交响"
+        ]
+      ],
+      "Ms": [
+        389,
+        390
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "cfe0961711",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Strange portal on the left side",
+      "Translations": [
+        "左边有法瑞拉五星阵",
+        "左边有个奇异博士的法瑞拉五星阵"
+      ],
+      "Missing": [
+        [
+          "奇异博士"
+        ],
+        []
+      ],
+      "Ms": [
+        354,
+        430
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 1,
+      "Pass": false,
+      "Fail": false,
+      "Unstable": true
+    },
+    {
+      "Id": "b1449496e5",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Get on the payload, it's overtime",
+      "Translations": [
+        "上护送目标，加时了",
+        "上护送目标，加时了……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        337,
+        362
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b161baadad",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Rocket, drop your rez beacon",
+      "Translations": [
+        "火箭，放下你的便捷重生信标",
+        "火箭，放下你的便捷重生信标"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        345,
+        380
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "3dcacef30e",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Hela is on high ground, watch out",
+      "Translations": [
+        "海拉在高点，小心点",
+        "海拉在高点，小心点……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        450,
+        299
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "44b41b6615",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Jeff ult is coming, spread out",
+      "Translations": [
+        "杰夫来也，散开……",
+        "杰夫来也，快散开"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        374,
+        341
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2db121e776",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Don't stagger, group up on the tank",
+      "Translations": [
+        "别添油，集合到坦克那边",
+        "别添油，集合到坦克上"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        375,
+        374
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6763b135eb",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Peni is camping the point with mines",
+      "Translations": [
+        "潘妮在目标点蹲点，放了穴蛛地雷",
+        "潘妮·帕克在目标点蹲点，埋了穴蛛地雷"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        428,
+        533
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2550cf0f30",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Psylocke ult, kill her before she finishes",
+      "Translations": [
+        "灵蝶大招，她在完成前先杀了她",
+        "灵蝶大招，她在完成前先杀了她"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        390,
+        322
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4299bf7346",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "We need a healer, swap to Mantis or Loki",
+      "Translations": [
+        "需要奶，换曼蒂斯或者洛基",
+        "需要奶，换曼蒂斯或者洛基"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        327,
+        457
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "cd8fc64728",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "The Punisher turret is on the bridge",
+      "Translations": [
+        "惩罚者机枪塔在桥上",
+        "惩罚者机枪塔在桥上"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        360,
+        390
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "24fb43fd6d",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Dracula and Gorr are diving our backline",
+      "Translations": [
+        "德古拉和格尔正在突进我们的后排",
+        "德古拉和格尔正在突进我们的后排"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        397,
+        287
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "33fdb037a5",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Contest the point, I'm almost dead",
+      "Translations": [
+        "卡点，我快死了",
+        "卡点，我快死了……"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        353,
+        417
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "860d79c05f",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Next map is Midtown, it's a convoy map",
+      "Translations": [
+        "下一张地图是中城区，是护送地图",
+        "下一张地图是中城区，是护送地图"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        366,
+        393
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "126a67e018",
+      "Direction": "en2zh",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "Invisible Woman and Mister Fantastic have their team-up ready",
+      "Translations": [
+        "隐形女和神奇先生的连携技能准备好了",
+        "隐形女和神奇先生的连携技能准备好了"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        427,
+        287
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "778ebcd2a5",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "冰月花雪的大招好了，一起冲",
+      "Translations": [
+        "Luna Snow's ult's ready, let's go!",
+        "Luna Snow's ult's ready, let's go!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        432,
+        368
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "e2ecea3856",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "奇异博士开传送门了",
+      "Translations": [
+        "Doctor Strange opened the Pentagram of Farallah",
+        "Doctor Strange opened the Pentagram of Farallah"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        426,
+        383
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2c7c19902c",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "快上车，要加时了",
+      "Translations": [
+        "Get in the car, overtime's coming up",
+        "Get in the car, overtime's coming!"
+      ],
+      "Missing": [
+        [
+          "payload/cart",
+          "!car"
+        ],
+        [
+          "payload/cart",
+          "!car"
+        ]
+      ],
+      "Ms": [
+        286,
+        440
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "153d048b1e",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "火箭浣熊放个复活信标",
+      "Translations": [
+        "Rocket Raccoon dropped a B.R.B.",
+        "Rocket Raccoon dropped a B.R.B."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        334,
+        373
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "82cc247b58",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "海拉在高点，小心",
+      "Translations": [
+        "Hela's at high ground, watch out",
+        "Hela's on high ground, watch out"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        357,
+        375
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "363a6a499b",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "杰夫要开大了，散开",
+      "Translations": [
+        "Jeff's gonna go big, scatter!",
+        "Jeff's gonna use his ultimate, scatter!"
+      ],
+      "Missing": [
+        [
+          "ult"
+        ],
+        []
+      ],
+      "Ms": [
+        417,
+        322
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 1,
+      "Pass": false,
+      "Fail": false,
+      "Unstable": true
+    },
+    {
+      "Id": "a38b956003",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "别一个个上去送，等集合",
+      "Translations": [
+        "Don't go one by one, wait for group up",
+        "Don't go one by one, wait for group up"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        431,
+        517
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "62ed9a7ea7",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "灵蝶开大了，先打她",
+      "Translations": [
+        "Psylocke's ult is up, hit her first",
+        "Psylocke's ult is up, let's hit her first"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        403,
+        343
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "32688404bb",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "我们缺个奶，谁换曼蒂斯",
+      "Translations": [
+        "We need a healer, who's switching to Mantis?",
+        "We need a healer, who's switching to Mantis?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        405,
+        469
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ffeaa4b01c",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "惩罚者的炮台在桥上",
+      "Translations": [
+        "The Punisher's turret's on the bridge",
+        "The Punisher's turret's on the bridge"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        400,
+        466
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "95402f6679",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "德古拉和格尔在切我们后排",
+      "Translations": [
+        "Dracula and Gorr are peeling our backline",
+        "Dracula and Gorr are peeling our backline"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        428,
+        378
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "cdc7f56342",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "下一张图是神之坟场",
+      "Translations": [
+        "Next map is God Quarry",
+        "Next map is God Quarry"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        298,
+        292
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "fe08d3de0f",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "去卡点，别让他们推车",
+      "Translations": [
+        "Going to contest the point, don't let them push the payload",
+        "Going to contest the point, don't let them push the payload"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        540,
+        528
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "fd8a5a89bd",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "浩克和美国队长的连携技能好了",
+      "Translations": [
+        "Hulk and Captain America's team-up is ready",
+        "Hulk and Captain America's team-up is ready"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        443,
+        366
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "db54d6e6ae",
+      "Direction": "zh2en",
+      "Pack": "marvel-rivals",
+      "Section": "",
+      "Source": "百光花火在中路",
+      "Translations": [
+        "Jubilee's in mid",
+        "Jubilee's in the middle"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        413,
+        421
       ],
       "Manual": false,
       "Quick": "",
@@ -5736,15 +7324,15 @@
       "Source": "Third party from the north, they're in the compound",
       "Translations": [
         "北边有劝架的，他们在房区",
-        "北边有劝架的，他们在房区"
+        "北边有劝架的，他们进房区了"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        460,
-        349
+        407,
+        426
       ],
       "Manual": false,
       "Quick": "",
@@ -5761,16 +7349,16 @@
       "Section": "",
       "Source": "Red zone over Pochinki, get inside a house",
       "Translations": [
-        "P城的红区，进屋躲起来",
-        "P城的红区，快进屋"
+        "P城红区，进房子里面",
+        "P城红区，进房子里面"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        499,
-        310
+        466,
+        437
       ],
       "Manual": false,
       "Quick": "",
@@ -5795,8 +7383,8 @@
         []
       ],
       "Ms": [
-        566,
-        439
+        478,
+        338
       ],
       "Manual": false,
       "Quick": "",
@@ -5821,8 +7409,8 @@
         []
       ],
       "Ms": [
-        442,
-        418
+        310,
+        302
       ],
       "Manual": false,
       "Quick": "",
@@ -5847,8 +7435,8 @@
         []
       ],
       "Ms": [
-        503,
-        469
+        487,
+        476
       ],
       "Manual": false,
       "Quick": "",
@@ -5873,8 +7461,8 @@
         []
       ],
       "Ms": [
-        455,
-        389
+        443,
+        434
       ],
       "Manual": false,
       "Quick": "",
@@ -5892,15 +7480,15 @@
       "Source": "I need meds, anyone got a first aid kit or energy drinks?",
       "Translations": [
         "要药品，谁有急救包或者能量饮料？",
-        "我要药品，有人有急救包或者能量饮料吗？"
+        "要药品，有人有急救包或者能量饮料吗？"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        616,
-        441
+        317,
+        382
       ],
       "Manual": false,
       "Quick": "",
@@ -5917,16 +7505,16 @@
       "Section": "",
       "Source": "Bridge campers on the Sosnovka bridge, don't drive across",
       "Translations": [
-        "军事基地的桥上有卡桥的，别开车过",
-        "军事基地的桥上有卡桥的，别开车过"
+        "军事基地的桥上有人卡桥，别开车过",
+        "军事基地的桥上有卡桥的，别开车过桥"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        490,
-        309
+        412,
+        528
       ],
       "Manual": false,
       "Quick": "",
@@ -5951,8 +7539,8 @@
         []
       ],
       "Ms": [
-        446,
-        369
+        459,
+        362
       ],
       "Manual": false,
       "Quick": "",
@@ -5969,7 +7557,7 @@
       "Section": "",
       "Source": "Molly out, push them now",
       "Translations": [
-        "燃烧瓶扔了，压上去",
+        "燃烧瓶扔了，现在压上去",
         "燃烧瓶扔了，现在压上去"
       ],
       "Missing": [
@@ -5977,8 +7565,8 @@
         []
       ],
       "Ms": [
-        1131,
-        1186
+        385,
+        355
       ],
       "Manual": false,
       "Quick": "",
@@ -5995,8 +7583,8 @@
       "Section": "",
       "Source": "Grab the 8x off his deathbox",
       "Translations": [
-        "从他的盒子拿走……",
-        "拿走他盒子上的……"
+        "从他的盒子上拿走……",
+        "从他的盒子上拿走……"
       ],
       "Missing": [
         [
@@ -6007,8 +7595,8 @@
         ]
       ],
       "Ms": [
-        775,
-        728
+        1317,
+        803
       ],
       "Manual": false,
       "Quick": "",
@@ -6033,8 +7621,8 @@
         []
       ],
       "Ms": [
-        424,
-        390
+        419,
+        326
       ],
       "Manual": false,
       "Quick": "",
@@ -6052,15 +7640,15 @@
       "Source": "Final circle is on the ridge, stay prone",
       "Translations": [
         "决赛圈在山脊，趴下别动",
-        "决赛圈在山脊，趴下别动"
+        "决赛圈在山脊上，趴下别动"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        366,
-        328
+        383,
+        344
       ],
       "Manual": false,
       "Quick": "",
@@ -6078,7 +7666,7 @@
       "Source": "Get in the UAZ, I'm driving",
       "Translations": [
         "上车，我来开车……",
-        "上车，我来开……"
+        "上车，我来开车……"
       ],
       "Missing": [
         [
@@ -6089,8 +7677,8 @@
         ]
       ],
       "Ms": [
-        859,
-        752
+        709,
+        787
       ],
       "Manual": false,
       "Quick": "",
@@ -6133,8 +7721,8 @@
       "Section": "",
       "Source": "有人劝架，北边房区那队",
       "Translations": [
-        "Someone's trying to mediate, team up north in the compound",
-        "Someone's trying to mediate, the team in the north compound"
+        "Someone's trying to break it up, that team up north in the compound",
+        "Someone's trying to mediate, team up north in the compound"
       ],
       "Missing": [
         [
@@ -6145,8 +7733,8 @@
         ]
       ],
       "Ms": [
-        438,
-        383
+        362,
+        391
       ],
       "Manual": false,
       "Quick": "",
@@ -6163,7 +7751,7 @@
       "Section": "",
       "Source": "P城红区了，快进房子",
       "Translations": [
-        "Pochinki's in the red zone, get inside the house quick",
+        "Pochinki's in the red zone, get in the house quick",
         "Pochinki's in the red zone, get inside the house quick"
       ],
       "Missing": [
@@ -6171,8 +7759,8 @@
         []
       ],
       "Ms": [
-        445,
-        474
+        417,
+        692
       ],
       "Manual": false,
       "Quick": "",
@@ -6190,15 +7778,15 @@
       "Source": "蓝圈来了，找辆车跑毒",
       "Translations": [
         "Blue zone's coming, find a car and outrun it",
-        "Blue zone's coming, find a car and outrun it"
+        "Blue zone is coming, find a car and outrun it"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        638,
-        428
+        287,
+        523
       ],
       "Manual": false,
       "Quick": "",
@@ -6223,8 +7811,8 @@
         []
       ],
       "Ms": [
-        393,
-        421
+        379,
+        411
       ],
       "Manual": false,
       "Quick": "",
@@ -6241,16 +7829,16 @@
       "Section": "",
       "Source": "空投掉在军事基地，谁有信号枪",
       "Translations": [
-        "Airdrop landed at Military Base, who's got a flare gun?",
-        "Airdrop landed at Military Base, who has the flare gun?"
+        "Airdrop landed at Military Base, who has the flare gun?",
+        "Airdrop landed at Military Base, who has a flare gun?"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        495,
-        463
+        393,
+        393
       ],
       "Manual": false,
       "Quick": "",
@@ -6275,8 +7863,8 @@
         []
       ],
       "Ms": [
-        627,
-        532
+        388,
+        367
       ],
       "Manual": false,
       "Quick": "",
@@ -6301,8 +7889,8 @@
         []
       ],
       "Ms": [
-        446,
-        412
+        323,
+        366
       ],
       "Manual": false,
       "Quick": "",
@@ -6319,7 +7907,7 @@
       "Section": "",
       "Source": "桥上有人卡桥，别开车过去",
       "Translations": [
-        "There's someone bridge camping on the bridge, don't drive through",
+        "There's someone camped at the bridge, don't drive through.",
         "There's someone camped on the bridge, don't drive through."
       ],
       "Missing": [
@@ -6327,8 +7915,8 @@
         []
       ],
       "Ms": [
-        510,
-        469
+        441,
+        552
       ],
       "Manual": false,
       "Quick": "",
@@ -6353,8 +7941,8 @@
         []
       ],
       "Ms": [
-        479,
-        471
+        414,
+        500
       ],
       "Manual": false,
       "Quick": "",
@@ -6372,15 +7960,15 @@
       "Source": "扔燃烧瓶了，压上去",
       "Translations": [
         "Molotov's thrown, push in",
-        "Molotov's thrown, push in"
+        "Molotov's thrown, push in!"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        391,
-        423
+        360,
+        440
       ],
       "Manual": false,
       "Quick": "",
@@ -6397,16 +7985,16 @@
       "Section": "",
       "Source": "去他盒子里拿8倍镜",
       "Translations": [
-        "I'm going to his deathbox to grab the 8x scope",
-        "Gonna grab the 8x scope from his deathbox"
+        "Go to his deathbox and grab the 8x scope",
+        "I'm going to his deathbox to grab the 8x scope"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        425,
-        513
+        481,
+        447
       ],
       "Manual": false,
       "Quick": "",
@@ -6423,16 +8011,16 @@
       "Section": "",
       "Source": "这把米拉玛，跳狮城",
       "Translations": [
-        "This round in Miramar, we're dropping on Los Leones",
-        "This round in Miramar, we're dropping in Los Leones"
+        "This round in Miramar, jumping to Los Leones",
+        "This round in Miramar, jumping to Los Leones"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        427,
-        1118
+        343,
+        437
       ],
       "Manual": false,
       "Quick": "",
@@ -6449,26 +8037,24 @@
       "Section": "",
       "Source": "决赛圈在山坡上，趴着别动",
       "Translations": [
-        "Final circle is on the ridge, stay down, don't move",
-        "Final circle is on the ridge, stay low, don't move"
+        "Final circle on the ridge, stay down, don't move",
+        "Final circle on the ridge, stay down, don't move"
       ],
       "Missing": [
         [],
-        [
-          "prone/stay down/get down/lie down"
-        ]
+        []
       ],
       "Ms": [
-        428,
-        352
+        377,
+        1569
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 1,
-      "Pass": false,
+      "FailedRuns": 0,
+      "Pass": true,
       "Fail": false,
-      "Unstable": true
+      "Unstable": false
     },
     {
       "Id": "d6fd2efb24",
@@ -6477,16 +8063,16 @@
       "Section": "",
       "Source": "上吉普，我来开",
       "Translations": [
-        "Get in the UAZ, I'll drive",
-        "get in the UAZ, I'll drive"
+        "get in the UAZ, I'll drive",
+        "Get in the UAZ, I'll drive"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        468,
-        346
+        283,
+        397
       ],
       "Manual": false,
       "Quick": "",
@@ -6511,8 +8097,8 @@
         []
       ],
       "Ms": [
-        343,
-        459
+        362,
+        341
       ],
       "Manual": false,
       "Quick": "",
@@ -6537,8 +8123,8 @@
         []
       ],
       "Ms": [
-        416,
-        298
+        363,
+        391
       ],
       "Manual": false,
       "Quick": "",
@@ -6556,15 +8142,15 @@
       "Source": "Sova dart on B, two hit",
       "Translations": [
         "B点有猎枭箭，两人命中",
-        "B点猎枭箭，两人中"
+        "B点有猎枭箭，两人命中"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        347,
-        359
+        384,
+        508
       ],
       "Manual": false,
       "Quick": "",
@@ -6589,8 +8175,8 @@
         []
       ],
       "Ms": [
-        381,
-        297
+        443,
+        465
       ],
       "Manual": false,
       "Quick": "",
@@ -6607,16 +8193,16 @@
       "Section": "",
       "Source": "Spike planted on B, play off the Viper wall",
       "Translations": [
-        "爆能器放在B点，绕开蝰蛇的毒幕",
-        "爆能器放在B点，从蝰蛇毒幕那边打"
+        "爆能器放在B点，从蝰蛇的毒幕那边打",
+        "爆能器放在B点，从蝰蛇的毒幕绕开"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        528,
-        487
+        637,
+        407
       ],
       "Manual": false,
       "Quick": "",
@@ -6633,16 +8219,16 @@
       "Section": "",
       "Source": "Omen smoke heaven, I'm going A",
       "Translations": [
-        "幽影烟雾进天堂，我从A点进去……",
-        "幽影烟雾进天堂，我从A路进去"
+        "幽影烟雾开天堂，我从A点进",
+        "幽影烟雾进天堂，我从A点进去"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        355,
-        489
+        415,
+        291
       ],
       "Manual": false,
       "Quick": "",
@@ -6667,8 +8253,8 @@
         []
       ],
       "Ms": [
-        314,
-        406
+        469,
+        379
       ],
       "Manual": false,
       "Quick": "",
@@ -6693,8 +8279,8 @@
         []
       ],
       "Ms": [
-        381,
-        424
+        300,
+        419
       ],
       "Manual": false,
       "Quick": "",
@@ -6719,8 +8305,8 @@
         []
       ],
       "Ms": [
-        316,
-        347
+        315,
+        381
       ],
       "Manual": false,
       "Quick": "",
@@ -6745,8 +8331,8 @@
         []
       ],
       "Ms": [
-        355,
-        354
+        354,
+        421
       ],
       "Manual": false,
       "Quick": "",
@@ -6763,7 +8349,7 @@
       "Section": "",
       "Source": "Is the next map Bind or Haven?",
       "Translations": [
-        "下一张图是源工重镇还是隐世修所？",
+        "下一张地图是源工重镇还是隐世修所？",
         "下一张地图是源工重镇还是隐世修所？"
       ],
       "Missing": [
@@ -6771,8 +8357,8 @@
         []
       ],
       "Ms": [
-        351,
-        571
+        348,
+        529
       ],
       "Manual": false,
       "Quick": "",
@@ -6789,7 +8375,7 @@
       "Section": "",
       "Source": "Breach stun mid then push",
       "Translations": [
-        "铁臂中路，然后压上去",
+        "铁臂中路先山崩地陷，然后压上去",
         "铁臂中路，然后压上去"
       ],
       "Missing": [
@@ -6801,8 +8387,8 @@
         ]
       ],
       "Ms": [
-        651,
-        371
+        338,
+        311
       ],
       "Manual": false,
       "Quick": "",
@@ -6819,16 +8405,16 @@
       "Section": "",
       "Source": "Tejo ult on site, get out",
       "Translations": [
-        "钛狐大招在点上，快跑",
-        "钛狐大招在点上，快跑"
+        "钛狐大招在点位，快撤",
+        "钛狐大招在据点，快撤"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        491,
-        439
+        318,
+        409
       ],
       "Manual": false,
       "Quick": "",
@@ -6857,8 +8443,8 @@
         ]
       ],
       "Ms": [
-        894,
-        1028
+        776,
+        734
       ],
       "Manual": false,
       "Quick": "",
@@ -6875,16 +8461,16 @@
       "Section": "",
       "Source": "Neon is flanking through link",
       "Translations": [
-        "霓虹正在通过连接绕后",
-        "霓虹正通过连接绕后"
+        "霓虹正通过连接绕后",
+        "霓虹正在通过连接绕后"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        361,
-        403
+        456,
+        373
       ],
       "Manual": false,
       "Quick": "",
@@ -6901,7 +8487,7 @@
       "Section": "",
       "Source": "Hush pulled two of them into the corner",
       "Translations": [
-        "遐思把他们两个拉到了角落",
+        "遐思把两个人拉到了角落",
         "遐思把他们两个拉到了角落"
       ],
       "Missing": [
@@ -6909,8 +8495,8 @@
         []
       ],
       "Ms": [
-        444,
-        408
+        288,
+        683
       ],
       "Manual": false,
       "Quick": "",
@@ -6927,16 +8513,16 @@
       "Section": "",
       "Source": "捷风大招好了，A大小心",
       "Translations": [
-        "Jett's ult is ready, watch out at A site",
-        "Jett's ult's ready, watch out for A site"
+        "Jett's ult's ready, be careful at A site",
+        "Jett's ult is ready, watch out for A site"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        414,
-        343
+        297,
+        488
       ],
       "Manual": false,
       "Quick": "",
@@ -6953,24 +8539,26 @@
       "Section": "",
       "Source": "猎枭的侦察箭打B了",
       "Translations": [
-        "Sova's recon arrow hit B",
+        "Sova's scout arrow hit B",
         "Sova's recon arrow hit B"
       ],
       "Missing": [
-        [],
+        [
+          "recon/dart/bolt"
+        ],
         []
       ],
       "Ms": [
-        445,
-        370
+        358,
+        432
       ],
       "Manual": false,
       "Quick": "",
       "Runs": 2,
-      "FailedRuns": 0,
-      "Pass": true,
+      "FailedRuns": 1,
+      "Pass": false,
       "Fail": false,
-      "Unstable": false
+      "Unstable": true
     },
     {
       "Id": "bf5f6c87fc",
@@ -6987,8 +8575,8 @@
         []
       ],
       "Ms": [
-        461,
-        322
+        374,
+        403
       ],
       "Manual": false,
       "Quick": "",
@@ -7005,16 +8593,16 @@
       "Section": "",
       "Source": "包下在B点了，守蝰蛇的墙",
       "Translations": [
-        "Planting at B, guarding the Viper wall",
-        "Planting at B site, guarding the Viper wall"
+        "Planting at B site, guarding Viper's wall",
+        "Planting at B, guarding the Viper wall"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        415,
-        491
+        482,
+        443
       ],
       "Manual": false,
       "Quick": "",
@@ -7031,7 +8619,7 @@
       "Section": "",
       "Source": "对面有冥驹，别拉出去",
       "Translations": [
-        "Opponent has Operator, don't pull them out",
+        "Opponent has Operator, don't pull him out",
         "Opponent has Operator, don't pull him out"
       ],
       "Missing": [
@@ -7039,8 +8627,8 @@
         []
       ],
       "Ms": [
-        307,
-        437
+        349,
+        406
       ],
       "Manual": false,
       "Quick": "",
@@ -7057,7 +8645,7 @@
       "Section": "",
       "Source": "全起，买狂徒或者幻影",
       "Translations": [
-        "full buy, get a Vandal or Phantom",
+        "Full buy, get a Vandal or Phantom",
         "full buy, get a Vandal or Phantom"
       ],
       "Missing": [
@@ -7065,8 +8653,8 @@
         []
       ],
       "Ms": [
-        368,
-        555
+        284,
+        412
       ],
       "Manual": false,
       "Quick": "",
@@ -7083,8 +8671,8 @@
       "Section": "",
       "Source": "零的绊线在A小",
       "Translations": [
-        "Cypher's trap is at A short",
-        "Cypher's tripwire is at A short"
+        "Cypher's trap is in A short",
+        "Cypher's tripwire is in A short"
       ],
       "Missing": [
         [
@@ -7093,8 +8681,8 @@
         []
       ],
       "Ms": [
-        756,
-        396
+        363,
+        410
       ],
       "Manual": false,
       "Quick": "",
@@ -7119,8 +8707,8 @@
         []
       ],
       "Ms": [
-        443,
-        472
+        407,
+        423
       ],
       "Manual": false,
       "Quick": "",
@@ -7145,8 +8733,8 @@
         []
       ],
       "Ms": [
-        321,
-        321
+        432,
+        380
       ],
       "Manual": false,
       "Quick": "",
@@ -7164,15 +8752,15 @@
       "Source": "源工重镇我们打A",
       "Translations": [
         "Bind, we're going for A",
-        "Bind, we're going for A"
+        "Bind, we're going A"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        317,
-        490
+        366,
+        438
       ],
       "Manual": false,
       "Quick": "",
@@ -7189,7 +8777,7 @@
       "Section": "",
       "Source": "这局经济局，只买正义",
       "Translations": [
-        "Eco round, only buying Sheriff",
+        "This round's eco, just get Sheriff",
         "Eco round, just buying Sheriff"
       ],
       "Missing": [
@@ -7197,8 +8785,8 @@
         []
       ],
       "Ms": [
-        290,
-        359
+        427,
+        402
       ],
       "Manual": false,
       "Quick": "",
@@ -7216,15 +8804,15 @@
       "Source": "遐思的大招把我们都浮起来了",
       "Translations": [
         "Hush's ult got us all floating",
-        "Hush's ult got us all floating"
+        "Hush's ult is floating all of us up"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        402,
-        519
+        358,
+        526
       ],
       "Manual": false,
       "Quick": "",
@@ -7249,8 +8837,8 @@
         []
       ],
       "Ms": [
-        465,
-        457
+        374,
+        346
       ],
       "Manual": false,
       "Quick": "",
@@ -7268,15 +8856,15 @@
       "Source": "盐海矿镇的B点怎么守",
       "Translations": [
         "How do I hold B site at Corrode?",
-        "How to hold B site at Corrode?"
+        "How do I hold B site at Corrode?"
       ],
       "Missing": [
         [],
         []
       ],
       "Ms": [
-        569,
-        391
+        339,
+        495
       ],
       "Manual": false,
       "Quick": "",
@@ -7301,8 +8889,8 @@
         []
       ],
       "Ms": [
-        356,
-        383
+        351,
+        395
       ],
       "Manual": false,
       "Quick": "",
