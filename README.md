@@ -23,7 +23,9 @@
 ## ✨ 功能
 
 - **双向同声翻译**：按住说话键说中文，队友在游戏语音里听到自然口语化的英文；队友说英文，你在耳机里听到中文，同时保留压低的原声，不影响听脚步、枪声。
-- **按游戏切换术语包**：内置“使命召唤（DMZ / 多人）”术语包，收录约 250 个《现代战争4》专有名词和黑话（撤离、破甲、舔包、X01、可编码空白钥匙卡、Patriot XMR……），枪名保留英文；同时用于识别热词和翻译约束，“吃 / 舔”会翻成 loot 而不是 eat。“术语”页可以改写、屏蔽、添加自己的词，也可以导入别人分享的术语包。
+- **按游戏切换术语包**：内置使命召唤（DMZ / 多人）、三角洲行动、CS2、无畏契约、Apex 英雄、绝地求生、漫威争锋 7 个游戏的术语包（每个 145–250 个专有名词和黑话，枪名保留英文），同时用于识别热词和翻译约束。“术语”页可以改写、屏蔽、添加自己的词，导入导出术语包，或在“社区术语包”里直接下载别人分享的；在对话记录里改正过的词，经你同意后可以一键提交给开发者改进内置术语包。
+- **更快听到队友**：队友一停顿就先翻译、先合成，说完和预想的一样就直接播；left、behind、one shot 这类短报点直接查表，不等大模型。
+- **语音包**：自带 38 段常用梗音频，点一下就放给队友听，也可以拖入自己的音频。
 - **区分不同队友（试验）**：在本机按声音特征把队友分成“队友 A / B / C”并用颜色标出，可以改名，也可以让不同队友用不同的中文音色。声纹只在内存里，不上传。
 - **对话记录里直接纠错**：鼠标移到某句话上点“反馈”，标记听错、翻错、不该跳过，或者直接改正这个词以后该怎么翻，下一句就生效。停止后弹出本局报告。
 - **防误播**：只是附和的语气词（yeah / okay）、半截话、听不清的碎片不播报；翻译没把握时提示“可能是……”；译文混入别的语言会自动重翻。
@@ -112,6 +114,12 @@
 </details>
 
 <details>
+<summary>在游戏里按快捷键没反应，切到别的窗口就正常？</summary>
+
+游戏（或它的反作弊）以管理员身份运行时，Windows 不会把游戏里的按键交给普通权限的程序。翻译时软件发现这种情况会提醒你，点“重新打开”或“总是这样”就会以管理员身份运行；也可以在“设置 → 常规”里打开“以管理员身份运行”。
+</details>
+
+<details>
 <summary>为什么不能用 Token Plan / Coding Plan 的 sk-sp- Key？</summary>
 
 那类 Key 只允许在开发工具里交互使用，也不包含实时语音识别和合成。请创建“按量付费”的 Key（`sk-ws-` 开头）。
@@ -161,7 +169,7 @@ corpus/           中英关键语义测试语料
 installer/        Inno Setup 安装包脚本
 ```
 
-`GVT.Replay` 常用命令：`mt corpus/zh2en.tsv`（翻译回归）、`run <录音目录> --dir en2zh`（真实录音整链回放）、`asr-ab <录音目录>`（识别方案对比）、`spk-eval <声纹模型> --utt <录音目录>`（区分队友评估）、`env-check`（开始前检查）。
+`GVT.Replay` 常用命令：`regress`（翻译回归测试：跑 `corpus/` 全部固定语料，和 `corpus/baseline.json` 比较误译率和延迟，也可以用 `tools/regress.ps1`）、`mt corpus/zh2en.tsv`（单份语料翻译）、`run <录音目录> --dir en2zh`（真实录音整链回放）、`asr-ab <录音目录>`（识别方案对比）、`spk-eval <声纹模型> --utt <录音目录>`（区分队友评估）、`env-check`（开始前检查）。
 
 ### 贡献术语包
 
@@ -177,10 +185,12 @@ installer/        Inno Setup 安装包脚本
 
 虚拟声卡 VB-CABLE、Hi-Fi Cable 是 [VB-Audio](https://vb-audio.com) 的捐赠软件，**不包含在本项目和安装包中**，由软件在你点击“安装环境”时从 VB-Audio 官网下载。如果它们对你有用，欢迎向 VB-Audio 捐赠支持。
 
+“语音包”自带的音频来自网络（多数来自爱给网），版权归原作者；如有侵权请提 Issue，会在下个版本删除。
+
 本项目与 Activision、Call of Duty、阿里云均无关联。
 
 ---
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty: Modern Warfare 4 DMZ built in, community packs importable), can tell teammates apart with an on-device speaker-embedding model, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs can be browsed and downloaded in the app), answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard, can tell teammates apart with an on-device speaker-embedding model, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.

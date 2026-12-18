@@ -9,6 +9,8 @@
 | Silero VAD（`models/silero_vad.onnx`） | 语音活动检测 | MIT | https://github.com/snakers4/silero-vad |
 | 3D-Speaker CAM++ 中英文声纹模型（`models/speaker_campplus_zh_en.onnx`，即 `iic/speech_campplus_sv_zh_en_16k-common_advanced`，由 sherpa-onnx 导出为 ONNX） | 区分不同队友（本机声纹聚类） | Apache-2.0 | https://www.modelscope.cn/models/iic/speech_campplus_sv_zh_en_16k-common_advanced ，导出版本：https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models |
 | System.Security.Cryptography.ProtectedData | DPAPI 加密保存 API Key | MIT | https://github.com/dotnet/runtime |
+| CommunityToolkit.Mvvm | 界面的数据绑定和命令（MVVM） | MIT | https://github.com/CommunityToolkit/dotnet |
+| 自带语音包（`assets/soundboard/`，38 段音频） | “语音包”页的默认音频 | 来自网络（多数来自爱给网 aigei.com），版权归原作者 | 如有侵权请提 Issue，会在下个版本删除 |
 | .NET 运行时（安装包内置） | 运行环境 | MIT | https://github.com/dotnet/runtime |
 | Inno Setup | 制作安装包（仅构建时使用） | Inno Setup License | https://jrsoftware.org/isinfo.php |
 | Inno Setup 简体中文语言文件（`installer/ChineseSimplified.isl`） | 安装界面中文 | 随 Inno Setup 分发 | https://github.com/jrsoftware/issrc |
