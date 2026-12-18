@@ -13,6 +13,9 @@ public sealed class TermPack
     public string Name { get; set; } = "";
     public string Version { get; set; } = "";
     public string Description { get; set; } = "";
+    /// <summary>作者（社区术语包用，可空）。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public string? Author { get; set; }
     /// <summary>先加载哪个包（例如游戏包在“通用射击游戏”的基础上叠加）。</summary>
     public string? Extends { get; set; }
     /// <summary>识别 / 翻译场景说明里的游戏名。</summary>
@@ -121,7 +124,7 @@ public sealed class TermStore
         Changed?.Invoke();
     }
 
-    public Glossary Build(string? packId, string teammateNote)
+    public Glossary Build(string? packId, string teammateNote, bool includeMine = true)
     {
         var pack = Find(packId) ?? Find(DefaultPackId) ?? _packs.Values.FirstOrDefault() ?? new TermPack { Id = "empty", Name = T("（无）") };
         var chain = new List<TermPack>();
@@ -130,7 +133,7 @@ public sealed class TermStore
         var merged = new List<GlossaryEntry>();
         foreach (var p in chain)
             foreach (var e in p.Entries) Overlay(merged, e.Clone());
-        foreach (var e in My.Entries.Where(e => string.IsNullOrWhiteSpace(e.Pack) || chain.Any(p => string.Equals(p.Id, e.Pack, StringComparison.OrdinalIgnoreCase))))
+        foreach (var e in (includeMine ? My.Entries : new List<GlossaryEntry>()).Where(e => string.IsNullOrWhiteSpace(e.Pack) || chain.Any(p => string.Equals(p.Id, e.Pack, StringComparison.OrdinalIgnoreCase))))
         {
             if (e.Disabled) merged.RemoveAll(m => m.SameTerm(e));
             else Overlay(merged, e.Clone());

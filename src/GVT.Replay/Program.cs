@@ -219,6 +219,33 @@ try
             return 0;
         case "mt" when args.Length > 1:
             return await RunMt(args[1]);
+        case "pack-index":
+        {
+            // 维护社区术语包：按 community/packs/*.json 重新生成 index.json
+            var repo = AppContext.BaseDirectory;
+            while (repo != null && !File.Exists(Path.Combine(repo, "GameVoiceTranslator.sln"))) repo = Path.GetDirectoryName(repo);
+            var dir = Opt("--dir", Path.Combine(repo ?? ".", "community", "packs"));
+            var indexPath = Path.Combine(dir, "index.json");
+            var old = File.Exists(indexPath) ? PackCatalog.ParseIndex(File.ReadAllBytes(indexPath)) : null;
+            var index = PackCatalog.BuildIndex(dir, old);
+            File.WriteAllText(indexPath, System.Text.Json.JsonSerializer.Serialize(index, AppConfig.JsonOptions) + "\n", new UTF8Encoding(false));
+            foreach (var p in index.Packs) Console.WriteLine($"{p.Id,-16} {p.Version,-12} {p.Entries,4} 词 {p.Callouts,3} 报点  {p.Name}");
+            Console.WriteLine($"已写入 {indexPath}（{index.Packs.Count} 个包）");
+            return 0;
+        }
+        case "suggestions" when args.Length > 1:
+        {
+            // 汇总玩家提交的术语建议（软件里“帮助改进内置术语包”生成的 .json）
+            var files = Directory.GetFiles(args[1], "*.json", SearchOption.AllDirectories)
+                .Select(f => { try { return TermSuggestions.FromJson(File.ReadAllText(f)); } catch { Console.WriteLine("跳过（格式不对）：" + f); return null; } })
+                .Where(f => f != null).Cast<TermSuggestionFile>().ToList();
+            Console.WriteLine($"{files.Count} 份建议：");
+            Console.WriteLine("| 份数 | 术语包 | 类型 | 英文 | 建议的中文 | 对话记录里改正过 |");
+            Console.WriteLine("|---|---|---|---|---|---|");
+            foreach (var s in TermSuggestions.Aggregate(files))
+                Console.WriteLine($"| {s.Count} | {s.Pack} | {s.Kind} | {s.En} | {s.Zh} | {(s.FromConversation ? "是" : "")} |");
+            return 0;
+        }
         case "regress":
         {
             var repo = AppContext.BaseDirectory;
