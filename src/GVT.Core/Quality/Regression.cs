@@ -286,6 +286,22 @@ public static class Regression
         return s;
     }
 
+    /// <summary>词错误率（英文按词，大小写和标点不算；数字和英文数词不互换）：编辑距离 / 参考词数。</summary>
+    public static double WordErrorRate(string reference, string hypothesis)
+    {
+        static string[] Words(string s) => Regex.Matches(s.ToLowerInvariant().Replace('’', '\''), "[a-z0-9']+").Select(m => m.Value).ToArray();
+        var r = Words(reference);
+        var h = Words(hypothesis);
+        if (r.Length == 0) return h.Length == 0 ? 0 : 1;
+        var d = new int[r.Length + 1, h.Length + 1];
+        for (int i = 0; i <= r.Length; i++) d[i, 0] = i;
+        for (int j = 0; j <= h.Length; j++) d[0, j] = j;
+        for (int i = 1; i <= r.Length; i++)
+            for (int j = 1; j <= h.Length; j++)
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (r[i - 1] == h[j - 1] ? 0 : 1));
+        return (double)d[r.Length, h.Length] / r.Length;
+    }
+
     public static string ShortHash(string s)
         => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(s)))[..10];
 }

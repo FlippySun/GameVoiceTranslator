@@ -233,6 +233,12 @@ try
             Console.WriteLine($"已写入 {indexPath}（{index.Packs.Count} 个包）");
             return 0;
         }
+        case "clone" when args.Length > 1:
+            // 声音复刻实测：GVT.Replay clone 我的录音.wav [--models qwen-audio-3.1-tts-flash,cosyvoice-v3.5-flash] [--lang zh] [--keep]
+            return await CloneSpike.RunAsync(cfg, SecretStore.GetApiKey() ?? throw new InvalidOperationException("没有 API Key"), args[1],
+                Opt("--models", "qwen-audio-3.1-tts-flash,cosyvoice-v3.5-flash").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                Opt("--lang", "zh"), Opt("--out", Path.Combine(Log.LogDirectory, $"clone-{DateTime.Now:yyyyMMdd-HHmmss}")), Flag("--keep"),
+                Opt("--voice", cfg.Send.Voice));
         case "soundboard-manifest":
         {
             // 维护自带语音包：按 assets/soundboard/official.json 列的文件补上时长、SHA 和统一响度用的音量

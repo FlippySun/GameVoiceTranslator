@@ -143,6 +143,19 @@ public sealed class CustomVoiceConfig
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public string Language { get; set; } = "en";
+    /// <summary>design = 一句话描述设计的音色；clone = 用自己的录音复刻的（“我的声音”）。</summary>
+    public string Kind { get; set; } = "design";
+    /// <summary>复刻用的录音是什么语言（zh / en）。</summary>
+    public string SampleLanguage { get; set; } = "";
+    public DateTime? CreatedAt { get; set; }
+    /// <summary>复刻前用户勾选同意的时间和当时的软件版本。</summary>
+    public DateTime? ConsentAt { get; set; }
+    public string ConsentAppVersion { get; set; } = "";
+    /// <summary>复刻音色用不了（被删、审核没过）时退回的系统音色。</summary>
+    public string FallbackVoice { get; set; } = "";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsClone => Kind == "clone";
 }
 
 public enum TranslatorKind { Mt, Llm }

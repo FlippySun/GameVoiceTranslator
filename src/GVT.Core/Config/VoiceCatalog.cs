@@ -13,7 +13,7 @@ public enum VoiceStyle
     Standard,
 }
 
-public sealed record VoiceInfo(string Id, string Model, string Name, string Description, string Language, bool SupportsStyle)
+public sealed record VoiceInfo(string Id, string Model, string Name, string Description, string Language, bool SupportsStyle, bool IsClone = false)
 {
     /// <summary>界面上显示的名字和描述（按当前界面语言）。</summary>
     public string DisplayName => GVT.Core.Localization.Loc.T(Name);
@@ -68,7 +68,7 @@ public static class VoiceCatalog
     {
         Custom.Clear();
         foreach (var c in cfg.CustomVoices.Where(c => !string.IsNullOrWhiteSpace(c.Id)))
-            Custom.Add(new VoiceInfo(c.Id, c.Model, c.Name, c.Description, c.Language, c.Model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase)));
+            Custom.Add(new VoiceInfo(c.Id, c.Model, c.Name, c.Description, c.Language, c.Model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase) || c.IsClone, c.IsClone));
     }
 
     public static IEnumerable<VoiceInfo> EnglishAll => Custom.Where(v => v.Language == "en").Concat(English);
@@ -96,7 +96,8 @@ public static class VoiceCatalog
             : !string.IsNullOrWhiteSpace(customInstruction) ? customInstruction.Trim()
             : InstructionFor(style, language);
         // qwen-audio 合成普通话或英语时不需要 language_hints；CosyVoice 需要；Qwen3-TTS 用它决定 language_type
-        string? hint = model.StartsWith("cosyvoice", StringComparison.OrdinalIgnoreCase) || model.StartsWith("qwen3-tts", StringComparison.OrdinalIgnoreCase) ? language : null;
+        // 复刻的音色（“我的声音”）样本多半是中文，合成英文时要明确告诉它说英文
+        string? hint = info?.IsClone == true || model.StartsWith("cosyvoice", StringComparison.OrdinalIgnoreCase) || model.StartsWith("qwen3-tts", StringComparison.OrdinalIgnoreCase) ? language : null;
         return new TtsVoice(model, voiceId, rate, hint, instruction);
     }
 }
