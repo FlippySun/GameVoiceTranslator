@@ -45,8 +45,7 @@ public partial class MainWindow
             LoadDevices();
             ShowGuide(_guideKey);
             StreamOption_Changed(this, new RoutedEventArgs());
-            LoadVoices();
-            LoadSpeakerSettings();
+            _voiceVm.RefreshLanguage();
             LoadHotkeys();
             UpdateKeyStatus();
             UpdateOverlayTexts();

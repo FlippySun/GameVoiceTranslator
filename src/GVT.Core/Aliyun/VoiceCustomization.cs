@@ -87,7 +87,7 @@ public sealed class VoiceCustomization(DashScopeConfig cfg, string apiKey)
         catch (DashScopeException ex) when (LooksNotFound(ex.Message)) { return null; }
     }
 
-    internal static bool LooksNotFound(string message)
+    public static bool LooksNotFound(string message)
         => message.Contains("HTTP 404") || message.Contains("NotFound", StringComparison.OrdinalIgnoreCase)
            || message.Contains("not exist", StringComparison.OrdinalIgnoreCase) || message.Contains("not found", StringComparison.OrdinalIgnoreCase);
 

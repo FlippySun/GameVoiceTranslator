@@ -7,6 +7,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using GVT.App.Models;
+using GVT.App.ViewModels;
 using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
@@ -102,7 +103,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         StreamCheck.IsChecked = _cfg.Send.StreamWhileHolding;
         StreamOption_Changed(this, new RoutedEventArgs());
         (_cfg.Receive.ListenMode == ReceiveListenMode.Both ? ListenBoth : ListenFirst).IsChecked = true;
-        LoadVoices();
+        InitVoices();
         LoadOverlaySettings();
         LoadHotkeys();
         InitTerms();
@@ -110,7 +111,6 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         InitMaintenance();
         InitFeedback();
         InitSoundboard();
-        LoadSpeakerSettings();
         InitLanguage();
         InitShell();
         UpdateHero();
@@ -567,135 +567,21 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     // 声音
     // =====================================================================
 
-    private void LoadVoices()
+    private VoiceViewModel _voiceVm = null!;
+
+    private void InitVoices()
     {
-        SendVoiceList.ItemsSource = VoiceCatalog.EnglishAll.ToList();
-        RecvVoiceList.ItemsSource = VoiceCatalog.Chinese;
-        SendVoiceList.SelectedItem = VoiceCatalog.EnglishAll.FirstOrDefault(v => v.Id == _cfg.Send.Voice);
-        RecvVoiceList.SelectedItem = VoiceCatalog.Chinese.FirstOrDefault(v => v.Id == _cfg.Receive.Voice);
-        StyleRadio(_cfg.Send.Style, SendStyleCasual, SendStyleCallout, SendStyleStandard).IsChecked = true;
-        StyleRadio(_cfg.Receive.Style, RecvStyleCasual, RecvStyleCallout, RecvStyleStandard).IsChecked = true;
-        SendRate.Value = _cfg.Send.TtsRate;
-        RecvRate.Value = _cfg.Receive.TtsRate;
-        SendInstruction.Text = _cfg.Send.CustomInstruction;
-        UpdateRateTexts();
+        _voiceVm = new VoiceViewModel(_services, OnVoicesApplied);
+        PageVoice.DataContext = _voiceVm;
+        _ = _voiceVm.Clone.CheckMineAsync();
     }
 
-    private static RadioButton StyleRadio(VoiceStyle s, RadioButton casual, RadioButton callout, RadioButton standard)
-        => s switch { VoiceStyle.Callout => callout, VoiceStyle.Standard => standard, _ => casual };
-
-    private static VoiceStyle StyleOf(RadioButton callout, RadioButton standard)
-        => callout.IsChecked == true ? VoiceStyle.Callout : standard.IsChecked == true ? VoiceStyle.Standard : VoiceStyle.Casual;
-
-    private void Voice_Changed(object sender, RoutedEventArgs e)
+    /// <summary>音色设置改了：正在翻译的话下一句生效，控制台上的音色名也更新。</summary>
+    private void OnVoicesApplied()
     {
-        if (_loading) return;
-        if (SendVoiceList.SelectedItem is VoiceInfo sv) _cfg.Send.Voice = sv.Id;
-        if (RecvVoiceList.SelectedItem is VoiceInfo rv) _cfg.Receive.Voice = rv.Id;
-        _cfg.Send.Style = StyleOf(SendStyleCallout, SendStyleStandard);
-        _cfg.Receive.Style = StyleOf(RecvStyleCallout, RecvStyleStandard);
-        ApplyVoices();
-    }
-
-    private void Rate_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        UpdateRateTexts();
-        if (_loading) return;
-        _cfg.Send.TtsRate = Math.Round(SendRate.Value, 2);
-        _cfg.Receive.TtsRate = Math.Round(RecvRate.Value, 2);
-        ApplyVoices();
-    }
-
-    private void UpdateRateTexts()
-    {
-        if (SendRateText == null || RecvRateText == null) return;
-        SendRateText.Text = $"{SendRate.Value:F2}×";
-        RecvRateText.Text = $"{RecvRate.Value:F2}×";
-    }
-
-    private void Instruction_LostFocus(object sender, RoutedEventArgs e)
-    {
-        _cfg.Send.CustomInstruction = SendInstruction.Text.Trim();
-        ApplyVoices();
-    }
-
-    private void ApplyVoices()
-    {
-        _cfg.Save();
         _engine?.ApplyVoiceSettings();
         UpdateHero();
     }
-
-    private async void PreviewVoice_Click(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        if (sender is not Button { Tag: VoiceInfo v } btn) return;
-        var key = SecretStore.GetApiKey();
-        if (key == null) { Toast(T("请先保存 API Key")); return; }
-        bool en = v.Language == "en";
-        var style = en ? _cfg.Send.Style : _cfg.Receive.Style;
-        var tts = en
-            ? VoiceCatalog.Resolve(v.Id, _cfg.Send.TtsRate, _cfg.Send.Style, _cfg.Send.CustomInstruction, _cfg.DashScope.TtsModel, "en")
-            : VoiceCatalog.Resolve(v.Id, _cfg.Receive.TtsRate, _cfg.Receive.Style, _cfg.Receive.CustomInstruction, _cfg.DashScope.TtsModel, "zh");
-        btn.IsEnabled = false;
-        try
-        {
-            Toast(T("试听 {0} · {1}", T(v.Name), tts.Instruction != null ? StyleName(style) : T("标准")));
-            await VoicePreview.PlayAsync(_cfg, key, tts, en ? VoicePreview.EnglishSample : VoicePreview.ChineseSample);
-        }
-        catch (Exception ex)
-        {
-            Toast(T("试听失败：") + ex.Message);
-        }
-        finally
-        {
-            btn.IsEnabled = true;
-        }
-    }
-
-    private async void DesignVoice_Click(object sender, RoutedEventArgs e)
-    {
-        var prompt = DesignPrompt.Text.Trim();
-        if (prompt.Length < 6) { Toast(T("先写一句声音描述")); return; }
-        var key = SecretStore.GetApiKey();
-        if (key == null) { Toast(T("请先保存 API Key")); return; }
-        DesignBtn.IsEnabled = false;
-        DesignBtn.Content = T("生成中…");
-        try
-        {
-            var custom = new VoiceCustomization(_cfg.DashScope, key);
-            var prefix = "c" + Guid.NewGuid().ToString("N")[..6];
-            var r = await custom.DesignAsync(prompt, VoicePreview.EnglishSample, prefix, "en", VoiceCatalog.QwenAudio, CancellationToken.None);
-            int n = _cfg.CustomVoices.Count + 1;
-            _cfg.CustomVoices.Insert(0, new CustomVoiceConfig
-            {
-                Id = r.VoiceId, Model = VoiceCatalog.QwenAudio, Name = T("自定义 {0}", n),
-                Description = prompt.Length > 18 ? prompt[..18] + "…" : prompt, Language = "en",
-            });
-            VoiceCatalog.LoadCustom(_cfg);
-            _cfg.Send.Voice = r.VoiceId;
-            _cfg.Save();
-            _loading = true;
-            SendVoiceList.ItemsSource = VoiceCatalog.EnglishAll.ToList();
-            SendVoiceList.SelectedItem = VoiceCatalog.EnglishAll.FirstOrDefault(v => v.Id == r.VoiceId);
-            _loading = false;
-            ApplyVoices();
-            Toast(T("已生成“{0}”并设为当前英文声音，正在试听", T("自定义 {0}", n)));
-            var tts = VoiceCatalog.Resolve(r.VoiceId, _cfg.Send.TtsRate, _cfg.Send.Style, _cfg.Send.CustomInstruction, _cfg.DashScope.TtsModel, "en");
-            await VoicePreview.PlayAsync(_cfg, key, tts, VoicePreview.EnglishSample);
-        }
-        catch (Exception ex)
-        {
-            Toast(T("生成失败：") + ex.Message);
-        }
-        finally
-        {
-            DesignBtn.IsEnabled = true;
-            DesignBtn.Content = T("生成新音色");
-        }
-    }
-
-    private static string StyleName(VoiceStyle s) => s switch { VoiceStyle.Callout => T("冷静报点"), VoiceStyle.Standard => T("标准"), _ => T("开黑口语") };
 
     // =====================================================================
     // 浮窗

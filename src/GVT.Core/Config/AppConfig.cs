@@ -21,6 +21,8 @@ public sealed class AppConfig
     public TermsConfig Terms { get; set; } = new();
     public UpdateConfig Update { get; set; } = new();
     public SoundboardConfig Soundboard { get; set; } = new();
+    /// <summary>试验功能（还在实测、默认不显示的）。</summary>
+    public LabsConfig Labs { get; set; } = new();
     /// <summary>音色设计 / 声音复刻得到的自定义音色。</summary>
     public List<CustomVoiceConfig> CustomVoices { get; set; } = new();
 
@@ -367,4 +369,13 @@ public sealed class SoundboardConfig
     public float Volume { get; set; } = 1.0f;
     /// <summary>同时在自己耳机里播一遍，知道放了什么。</summary>
     public bool MonitorInHeadphones { get; set; } = true;
+}
+
+public sealed class LabsConfig
+{
+    /// <summary>
+    /// “用我的声音”（声音复刻）：实测通过前默认不显示（见 docs/research/voice-clone.md 第 8 节）。
+    /// 在 config.json 里改成 true，或在设置页“试验功能”里打开。
+    /// </summary>
+    public bool VoiceClone { get; set; }
 }

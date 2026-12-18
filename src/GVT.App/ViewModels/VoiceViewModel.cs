@@ -1,0 +1,220 @@
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GVT.App.Models;
+using GVT.App.Services;
+using GVT.Core.Aliyun;
+using GVT.Core.Config;
+
+using static GVT.Core.Localization.Loc;
+
+namespace GVT.App.ViewModels;
+
+/// <summary>音色下拉框的一项（显示名字）。</summary>
+public sealed record VoiceChoice(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>“不同队友用不同的中文音色”里的一个队友。</summary>
+public sealed class SpeakerVoiceSlot(string labelKey, Brush color) : Observable
+{
+    private IReadOnlyList<VoiceChoice> _choices = Array.Empty<VoiceChoice>();
+    private VoiceChoice? _selected;
+
+    /// <summary>“队友 A”等（按当前界面语言）。</summary>
+    public string Label => T(labelKey);
+    public void RefreshLanguage() => Raise(nameof(Label));
+    public Brush Color { get; } = color;
+    public IReadOnlyList<VoiceChoice> Choices { get => _choices; set => Set(ref _choices, value); }
+    public VoiceChoice? Selected { get => _selected; set { if (Set(ref _selected, value)) Changed?.Invoke(this); } }
+    public event Action<SpeakerVoiceSlot>? Changed;
+}
+
+/// <summary>声音页：英文 / 中文音色、说话风格、语速、自定义风格、设计音色、不同队友不同音色、用我的声音。</summary>
+public sealed partial class VoiceViewModel : PageViewModel
+{
+    private readonly Action _applied;
+
+    /// <param name="applied">音色设置改了之后（主窗口让正在运行的翻译下一句生效、刷新控制台）。</param>
+    public VoiceViewModel(AppServices services, Action applied) : base(services)
+    {
+        _applied = applied;
+        string[] labels = { "队友 A", "队友 B", "队友 C", "队友 D" };
+        string[] colors = { "#FFB547", "#4FD1C5", "#B18CFF", "#FF7AC6" };
+        Speakers = labels.Select((l, i) => new SpeakerVoiceSlot(l, (Brush)new BrushConverter().ConvertFromString(colors[i])!)).ToList();
+        foreach (var s in Speakers) s.Changed += OnSpeakerVoiceChanged;
+        Clone = new CloneViewModel(services, this);
+        Load();
+    }
+
+    public CloneViewModel Clone { get; }
+    public IReadOnlyList<SpeakerVoiceSlot> Speakers { get; }
+
+    [ObservableProperty] private IReadOnlyList<VoiceInfo> _englishVoices = Array.Empty<VoiceInfo>();
+    [ObservableProperty] private IReadOnlyList<VoiceInfo> _chineseVoices = Array.Empty<VoiceInfo>();
+    [ObservableProperty] private VoiceInfo? _sendVoice;
+    [ObservableProperty] private VoiceInfo? _recvVoice;
+    [ObservableProperty] private VoiceStyle _sendStyle;
+    [ObservableProperty] private VoiceStyle _recvStyle;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(SendRateText))] private double _sendRate;
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(RecvRateText))] private double _recvRate;
+    [ObservableProperty] private string _sendInstruction = "";
+    [ObservableProperty] private string _designPrompt = "";
+    [ObservableProperty][NotifyPropertyChangedFor(nameof(DesignButtonText))] private bool _designing;
+    [ObservableProperty] private bool _perSpeaker;
+
+    public string SendRateText => $"{SendRate:F2}×";
+    public string RecvRateText => $"{RecvRate:F2}×";
+    public string DesignButtonText => Designing ? T("生成中…") : T("生成新音色");
+
+    /// <summary>从配置重新填一遍（音色列表变了、换了界面语言时也调用）。</summary>
+    public void Load()
+    {
+        Loading = true;
+        var c = S.Config;
+        EnglishVoices = VoiceCatalog.EnglishAll.ToList();
+        ChineseVoices = VoiceCatalog.Chinese.ToList();
+        SendVoice = EnglishVoices.FirstOrDefault(v => v.Id == c.Send.Voice);
+        RecvVoice = ChineseVoices.FirstOrDefault(v => v.Id == c.Receive.Voice);
+        SendStyle = c.Send.Style;
+        RecvStyle = c.Receive.Style;
+        SendRate = c.Send.TtsRate;
+        RecvRate = c.Receive.TtsRate;
+        SendInstruction = c.Send.CustomInstruction;
+        PerSpeaker = c.Receive.PerSpeakerVoices;
+        var choices = VoiceCatalog.ChineseAll.Select(v => new VoiceChoice(v.Id, $"{v.DisplayName} · {v.DisplayDescription}")).ToList();
+        for (int i = 0; i < Speakers.Count; i++)
+        {
+            Speakers[i].Choices = choices;
+            var id = i < c.Receive.SpeakerVoices.Count ? c.Receive.SpeakerVoices[i] : null;
+            Speakers[i].Selected = choices.FirstOrDefault(x => x.Id == id) ?? choices.ElementAtOrDefault(i);
+        }
+        Loading = false;
+        Clone.Refresh();
+    }
+
+    public override void RefreshLanguage()
+    {
+        Load();
+        OnPropertyChanged(nameof(DesignButtonText));
+        foreach (var s in Speakers) s.RefreshLanguage();
+        Clone.RefreshLanguage();
+    }
+
+    private void Apply()
+    {
+        if (Loading) return;
+        S.SaveConfig();
+        _applied();
+    }
+
+    partial void OnSendVoiceChanged(VoiceInfo? value) { if (!Loading && value != null) { S.Config.Send.Voice = value.Id; Apply(); } }
+    partial void OnRecvVoiceChanged(VoiceInfo? value) { if (!Loading && value != null) { S.Config.Receive.Voice = value.Id; Apply(); } }
+    partial void OnSendStyleChanged(VoiceStyle value) { if (!Loading) { S.Config.Send.Style = value; Apply(); } }
+    partial void OnRecvStyleChanged(VoiceStyle value) { if (!Loading) { S.Config.Receive.Style = value; Apply(); } }
+    partial void OnSendRateChanged(double value) { if (!Loading) { S.Config.Send.TtsRate = Math.Round(value, 2); Apply(); } }
+    partial void OnRecvRateChanged(double value) { if (!Loading) { S.Config.Receive.TtsRate = Math.Round(value, 2); Apply(); } }
+
+    /// <summary>自定义风格：输入框失去焦点时提交。</summary>
+    partial void OnSendInstructionChanged(string value) { if (!Loading) { S.Config.Send.CustomInstruction = value.Trim(); Apply(); } }
+
+    partial void OnPerSpeakerChanged(bool value)
+    {
+        if (Loading) return;
+        S.Config.Receive.PerSpeakerVoices = value;
+        SaveSpeakerVoices();
+        if (value && !S.Config.Receive.SpeakerId) S.Shell.Toast(T("还需要在“设备与接入”里打开“区分不同队友”"));
+    }
+
+    private void OnSpeakerVoiceChanged(SpeakerVoiceSlot slot)
+    {
+        if (Loading) return;
+        SaveSpeakerVoices();
+        if (slot.Selected is { } v) _ = PreviewByIdAsync(v.Id, chinese: true);
+    }
+
+    private void SaveSpeakerVoices()
+    {
+        S.Config.Receive.SpeakerVoices = Speakers.Select(s => s.Selected?.Id ?? "").ToList();
+        S.SaveConfig();
+    }
+
+    // ---------- 试听 ----------
+
+    internal TtsVoice EnglishTts(string voiceId) => VoiceCatalog.Resolve(voiceId, S.Config.Send.TtsRate, S.Config.Send.Style, S.Config.Send.CustomInstruction, S.Config.DashScope.TtsModel, "en");
+    private TtsVoice ChineseTts(string voiceId) => VoiceCatalog.Resolve(voiceId, S.Config.Receive.TtsRate, S.Config.Receive.Style, S.Config.Receive.CustomInstruction, S.Config.DashScope.TtsModel, "zh");
+
+    private static string StyleName(VoiceStyle s) => s switch { VoiceStyle.Callout => T("冷静报点"), VoiceStyle.Standard => T("标准"), _ => T("开黑口语") };
+
+    [RelayCommand]
+    private async Task Preview(VoiceInfo? v)
+    {
+        if (v == null) return;
+        bool en = v.Language == "en";
+        var tts = en ? EnglishTts(v.Id) : ChineseTts(v.Id);
+        S.Shell.Toast(T("试听 {0} · {1}", T(v.Name), tts.Instruction != null ? StyleName(en ? S.Config.Send.Style : S.Config.Receive.Style) : T("标准")));
+        await PlayAsync(tts, en ? VoicePreview.EnglishSample : VoicePreview.ChineseSample);
+    }
+
+    internal async Task PlayAsync(TtsVoice tts, string text)
+    {
+        var key = SecretStore.GetApiKey();
+        if (key == null) { S.Shell.Toast(T("请先保存 API Key")); return; }
+        try { await VoicePreview.PlayAsync(S.Config, key, tts, text); }
+        catch (Exception ex) { S.Shell.Toast(T("试听失败：") + ex.Message); }
+    }
+
+    private Task PreviewByIdAsync(string voiceId, bool chinese)
+        => PlayAsync(chinese ? ChineseTts(voiceId) : EnglishTts(voiceId), chinese ? VoicePreview.ChineseSample : VoicePreview.EnglishSample);
+
+    // ---------- 设计音色 ----------
+
+    [RelayCommand]
+    private async Task Design()
+    {
+        var prompt = DesignPrompt.Trim();
+        if (prompt.Length < 6) { S.Shell.Toast(T("先写一句声音描述")); return; }
+        var key = SecretStore.GetApiKey();
+        if (key == null) { S.Shell.Toast(T("请先保存 API Key")); return; }
+        Designing = true;
+        try
+        {
+            var custom = new VoiceCustomization(S.Config.DashScope, key);
+            var prefix = "c" + Guid.NewGuid().ToString("N")[..6];
+            var r = await custom.DesignAsync(prompt, VoicePreview.EnglishSample, prefix, "en", VoiceCatalog.QwenAudio, CancellationToken.None);
+            int n = S.Config.CustomVoices.Count(v => !v.IsClone) + 1;
+            S.Config.CustomVoices.Insert(0, new CustomVoiceConfig
+            {
+                Id = r.VoiceId, Model = VoiceCatalog.QwenAudio, Name = T("自定义 {0}", n),
+                Description = prompt.Length > 18 ? prompt[..18] + "…" : prompt, Language = "en", Kind = "design", CreatedAt = DateTime.Now,
+            });
+            UseCustomVoice(r.VoiceId);
+            S.Shell.Toast(T("已生成“{0}”并设为当前英文声音，正在试听", T("自定义 {0}", n)));
+            await PlayAsync(EnglishTts(r.VoiceId), VoicePreview.EnglishSample);
+        }
+        catch (Exception ex) { S.Shell.Toast(T("生成失败：") + ex.Message); }
+        finally { Designing = false; }
+    }
+
+    /// <summary>音色列表加了一个自定义音色：重新载入，并设为英文声音。</summary>
+    internal void UseCustomVoice(string voiceId)
+    {
+        VoiceCatalog.LoadCustom(S.Config);
+        S.Config.Send.Voice = voiceId;
+        S.SaveConfig();
+        Load();
+        _applied();
+    }
+
+    /// <summary>自定义音色删了：重新载入；当前英文声音是它的话换成 fallback。</summary>
+    internal void RemovedCustomVoice(string voiceId, string fallback)
+    {
+        VoiceCatalog.LoadCustom(S.Config);
+        if (S.Config.Send.Voice == voiceId)
+            S.Config.Send.Voice = string.IsNullOrWhiteSpace(fallback) ? new SendConfig().Voice : fallback;
+        S.SaveConfig();
+        Load();
+        _applied();
+    }
+}

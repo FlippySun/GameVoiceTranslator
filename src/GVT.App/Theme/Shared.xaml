@@ -7,6 +7,7 @@
     <!-- 也接受数字（非 0 为真）和字符串（非空为真）；Inv = 反过来 -->
     <c:BoolToVisibility x:Key="Vis"/>
     <c:BoolToVisibility x:Key="VisInv" Invert="True"/>
+    <c:EnumEquals x:Key="EnumEq"/>
 
     <ItemsPanelTemplate x:Key="WrapPanelTemplate">
         <c:AdaptiveGrid MinItemWidth="190" Spacing="8"/>
