@@ -341,6 +341,8 @@ public sealed class GeneralConfig
     public CloseAction CloseAction { get; set; } = CloseAction.Ask;
     /// <summary>第一次最小化到托盘时弹一次系统通知，告诉用户程序还在后台。</summary>
     public bool TrayHintShown { get; set; }
+    /// <summary>每次打开都以管理员身份运行：游戏以管理员身份运行时，快捷键在游戏里才收得到。</summary>
+    public bool RunAsAdmin { get; set; }
     /// <summary>界面语言（zh / en）；空 = 还没选过，第一次打开时跟随 Windows 系统语言。</summary>
     public string Language { get; set; } = "";
 }

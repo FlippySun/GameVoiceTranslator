@@ -26,6 +26,9 @@ public partial class App : Application
             return;
         }
 
+        // 以管理员身份重新打开的：等旧的那个退出
+        GVT.App.Services.Elevation.WaitForPreviousInstance(e.Args);
+
         // 只允许运行一个：再次打开时把已经在运行（可能缩在托盘里）的窗口叫出来
         bool debugShot = e.Args.Contains("--shot");
         if (!debugShot)
@@ -55,6 +58,17 @@ public partial class App : Application
         catch { }
 
         var cfg = AppConfig.LoadOrCreate();
+
+        // 设置了“以管理员身份运行”：重新以管理员身份打开（用户在权限确认框点“否”就照常以普通权限运行）
+        if (cfg.General.RunAsAdmin && !GVT.App.Services.Elevation.IsElevated && !debugShot
+            && !e.Args.Contains(GVT.App.Services.Elevation.AfterPidArg))
+        {
+            _instanceMutex?.ReleaseMutex();
+            _instanceMutex?.Dispose();
+            _instanceMutex = null;
+            if (GVT.App.Services.Elevation.RelaunchElevated()) { Shutdown(); return; }
+            _instanceMutex = new Mutex(true, InstanceMutexName, out _);
+        }
         // 界面语言：没选过就跟随系统语言，之后记住
         if (string.IsNullOrEmpty(cfg.General.Language)) { cfg.General.Language = GVT.Core.Localization.Loc.SystemDefault(); cfg.Save(); }
         // 截图调试用：--lang en 只影响这一次运行

@@ -113,6 +113,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         InitSoundboard();
         InitLanguage();
         InitShell();
+        InitElevationCheck();
         UpdateHero();
         _loading = false;
 

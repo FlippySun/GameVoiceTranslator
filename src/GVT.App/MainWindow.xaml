@@ -813,6 +813,13 @@
                                     <TextBlock Text="{l:T '点右上角关闭时'}" Style="{StaticResource SettingLabel}"/>
                                 </DockPanel>
                                 <DockPanel Style="{StaticResource SettingRow}">
+                                    <CheckBox x:Name="RunAsAdminCheck" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center" Click="RunAsAdmin_Click"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{l:T '以管理员身份运行'}" Style="{StaticResource SettingLabel}"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '游戏或反作弊以管理员身份运行时，Windows 不会把游戏里的按键交给普通权限的程序，按住说话键在游戏里就没反应。&#x0a;打开后每次启动都会以管理员身份运行（会弹一次 Windows 权限确认）。'}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                                <DockPanel Style="{StaticResource SettingRow}">
                                     <c:BudgetPicker x:Name="DiagBudget" DockPanel.Dock="Right"/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,9,0,0">
                                         <TextBlock Text="{l:T '单次花费上限'}" Style="{StaticResource SettingLabel}"/>
