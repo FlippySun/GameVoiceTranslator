@@ -1,0 +1,16 @@
+# 绝地求生 中文 → 英文 关键语义测试。格式：原文<TAB>译文必须包含的词（| 分隔多个，/ 表示任选其一，! 开头表示不能出现）
+有人劝架，北边房区那队	third part|north|compound/building/house
+P城红区了，快进房子	Pochinki|red zone|house/building/inside
+蓝圈来了，找辆车跑毒	blue|car/vehicle|!poison
+我有三级头和98K	level 3/level three/lvl 3|helmet|Kar98k/98k|!third-level
+空投掉在军事基地，谁有信号枪	airdrop/crate/care package|Military Base|flare gun
+他穿吉利服趴在草里	ghillie|prone/lying
+我要急救包，有没有能量饮料	first aid|energy drink
+桥上有人卡桥，别开车过去	bridge|don't/do not|camp/block
+把我的蓝色晶片拿去信号塔召回我	Blue Chip|tower|recall/revive
+扔燃烧瓶了，压上去	Molotov/molly|push
+去他盒子里拿8倍镜	8x|box/crate|!lunch
+这把米拉玛，跳狮城	Miramar|Los Leones
+决赛圈在山坡上，趴着别动	final circle/final zone|ridge/hill/slope|prone/stay down/get down/lie down
+上吉普，我来开	UAZ/jeep|driv
+你要AKM还是M416	AKM|M416

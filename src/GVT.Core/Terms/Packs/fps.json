@@ -32,6 +32,8 @@
     { "Zh": "身后", "En": "behind you", "ZhAliases": [ "背后" ], "EnAliases": [ "on your six", "your six" ], "Category": "报点" },
     { "Zh": "压上去", "En": "push", "ZhAliases": [ "推上去", "推过去", "推进去" ], "EnAliases": [ "pushing", "rush" ], "Category": "动作", "Note": "不用单字“推”：会误配“推荐”" },
     { "Zh": "撤退", "En": "fall back", "ZhAliases": [ "往回撤" ], "EnAliases": [ "retreat", "back off" ], "Category": "动作" },
+    { "Zh": "劝架", "En": "third party", "ZhAliases": [ "拉架", "第三方" ], "EnAliases": [ "third partying", "third partied", "third-party" ], "Category": "动作", "Note": "第三支队伍趁两队交火时进场捡便宜（玩家黑话），不是调解" },
+    { "Zh": "打残", "En": "lit", "ZhAliases": [ "打了很多血" ], "EnAliases": [ "he's lit", "lit him", "lit up" ], "Category": "报点", "Note": "lit = 打掉了对方很多血，不是点燃" },
     { "Zh": "蹲点", "En": "camping", "ZhAliases": [ "老六", "阴人" ], "EnAliases": [ "camper", "rat" ], "Category": "动作" },
     { "Zh": "架枪", "En": "holding the angle", "ZhAliases": [ "架着" ], "EnAliases": [ "holding", "watching the angle" ], "Category": "动作" }
   ],

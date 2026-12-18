@@ -235,4 +235,29 @@ public class PackConsistencyTests
     public void KeepOriginal_OnlyWhenNoChineseName()
         => Assert.All(TermStore.LoadBuiltInPacks().SelectMany(p => p.Entries).Where(e => e.KeepOriginal),
             e => Assert.DoesNotContain(e.Zh, c => GVT.Core.Pipeline.TextUtil.IsCjk(c)));
+
+    /// <summary>同一个包里两条词“算同一个词”（英文或中文相同）时，合并后后一条会把前一条顶掉。</summary>
+    [Fact]
+    public void NoTwoEntriesInAPackAreTheSameTerm()
+    {
+        foreach (var p in TermStore.LoadBuiltInPacks())
+            for (int i = 0; i < p.Entries.Count; i++)
+                for (int j = i + 1; j < p.Entries.Count; j++)
+                    Assert.False(p.Entries[i].SameTerm(p.Entries[j]), $"{p.Id}：“{p.Entries[i].En} / {p.Entries[i].Zh}”和“{p.Entries[j].En} / {p.Entries[j].Zh}”是同一个词");
+    }
+
+    [Fact]
+    public void Callouts_AreShortAndNotEmptyKeys()
+    {
+        foreach (var p in TermStore.LoadBuiltInPacks())
+        {
+            Assert.False(string.IsNullOrWhiteSpace(p.GameEn), p.Id);
+            foreach (var (k, v) in p.Callouts)
+            {
+                var key = GVT.Core.Pipeline.QuickTranslations.Normalize(k);
+                Assert.True(GVT.Core.Pipeline.QuickTranslations.IsShort(key), $"{p.Id}：报点“{k}”超过 {GVT.Core.Pipeline.QuickTranslations.MaxWords} 个词，永远查不到");
+                Assert.True(v.Length == 0 || v.Any(GVT.Core.Pipeline.TextUtil.IsCjk) || v.Any(char.IsLetter), $"{p.Id}：报点“{k}”的中文是空的");
+            }
+        }
+    }
 }
