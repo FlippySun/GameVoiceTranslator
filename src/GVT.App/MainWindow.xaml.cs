@@ -90,6 +90,13 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     // 初始化
     // =====================================================================
 
+    /// <summary>启动时的一步：出错只记日志（带上是哪一步），后面的照常进行。</summary>
+    private static void Step(string name, Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { Log.Error($"启动时“{name}”出错，已跳过：{ex}"); }
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         UpdateKeyStatus();
@@ -103,18 +110,19 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         StreamCheck.IsChecked = _cfg.Send.StreamWhileHolding;
         StreamOption_Changed(this, new RoutedEventArgs());
         (_cfg.Receive.ListenMode == ReceiveListenMode.Both ? ListenBoth : ListenFirst).IsChecked = true;
-        InitVoices();
-        LoadOverlaySettings();
-        LoadHotkeys();
-        InitTerms();
-        UpdatePackLabel();
-        InitMaintenance();
-        InitFeedback();
-        InitSoundboard();
-        InitLanguage();
-        InitShell();
-        InitElevationCheck();
-        UpdateHero();
+        // 每一步单独兜底：某一步出错（例如 1.0.4 的托盘图标）只记日志，不能连带跳过后面的快捷键、状态刷新
+        Step("声音", InitVoices);
+        Step("浮窗", LoadOverlaySettings);
+        Step("快捷键列表", LoadHotkeys);
+        Step("术语", InitTerms);
+        Step("术语包名称", UpdatePackLabel);
+        Step("更新检查", InitMaintenance);
+        Step("反馈", InitFeedback);
+        Step("语音包", InitSoundboard);
+        Step("界面语言", InitLanguage);
+        Step("托盘和提示", InitShell);
+        Step("管理员权限检查", InitElevationCheck);
+        Step("控制台", UpdateHero);
         _loading = false;
 
         try

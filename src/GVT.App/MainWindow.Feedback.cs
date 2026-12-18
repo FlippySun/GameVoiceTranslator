@@ -70,7 +70,7 @@ public partial class MainWindow
     {
         if (!IsVisible && _tray != null)
         {
-            _tray.ShowHint(T("本局报告"), text);
+            _tray?.ShowHint(T("本局报告"), text);
             return;
         }
         ReportText.Text = text;
