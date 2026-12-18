@@ -66,6 +66,8 @@ public sealed class UpdateChecker
         var r = Parse(json);
         if (r == null || r.Version <= Normalize(current)) return null;
         if (ParseVersion(skippedVersion) is { } skip && skip == r.Version) return null;
+        // 刚发布、安装包还在上传（CI 要几分钟）：先当作没有新版本，下次检查再提示
+        if (r.InstallerUrl == null || r.ShaUrl == null) return null;
         return r;
     }
 

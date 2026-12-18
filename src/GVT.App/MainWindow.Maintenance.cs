@@ -215,6 +215,12 @@ public partial class MainWindow
         });
         try
         {
+            // 发布后安装包要过几分钟才传上来：之前检查时还没有安装包的话，下载前重新查一次
+            if (_release.InstallerUrl == null || _release.ShaUrl == null)
+            {
+                var fresh = await _updater.CheckAsync(GVT.Core.Maintenance.UpdateChecker.CurrentVersion, null, _downloadCts.Token);
+                if (fresh != null && fresh.Version >= _release.Version) _release = fresh;
+            }
             _downloaded = await _updater.DownloadAsync(_release, progress, _downloadCts.Token);
             UpdateProgress.Visibility = Visibility.Collapsed;
             UpdateLaterBtn.Content = T("稍后");

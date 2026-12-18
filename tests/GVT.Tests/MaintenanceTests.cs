@@ -130,6 +130,16 @@ public class MaintenanceTests : IDisposable
     }
 
     [Fact]
+    public async Task Check_ReleaseWhoseInstallerIsStillUploading_IsNotOfferedYet()
+    {
+        // 刚发布、CI 还没上传安装包：不提示（否则点“更新”会报“这个版本没有安装包”）
+        var noAssets = """{ "tag_name": "v1.0.6", "name": "1.0.6", "draft": false, "prerelease": false, "body": "", "html_url": "x", "assets": [] }""";
+        Assert.Null(await new UpdateChecker(new HttpClient(new FakeHttp(_ => Ok(noAssets)))).CheckAsync(new Version(1, 0, 5), null));
+        // 只传了安装包、还没传校验文件：也先不提示
+        Assert.Null(await new UpdateChecker(new HttpClient(new FakeHttp(_ => Ok(ReleaseJson("v1.0.6", withSha: false))))).CheckAsync(new Version(1, 0, 5), null));
+    }
+
+    [Fact]
     public async Task Check_IgnoresPrerelease()
     {
         var u = new UpdateChecker(new HttpClient(new FakeHttp(_ => Ok(ReleaseJson("v2.0.0", prerelease: true)))));
