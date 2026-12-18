@@ -93,6 +93,26 @@ public sealed class RawInputHotkeys : IDisposable
 
     public void Dispose() => _source.Dispose();
 
+    /// <summary>当前前台窗口所属的进程名（诊断用）；取不到返回“?”。</summary>
+    public static string ForegroundProcessName()
+    {
+        try
+        {
+            var hwnd = GetForegroundWindow();
+            if (hwnd == IntPtr.Zero) return "?";
+            GetWindowThreadProcessId(hwnd, out var pid);
+            using var p = System.Diagnostics.Process.GetProcessById((int)pid);
+            return p.ProcessName;
+        }
+        catch { return "?"; }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+
     [StructLayout(LayoutKind.Sequential)]
     private struct RAWINPUTDEVICE
     {

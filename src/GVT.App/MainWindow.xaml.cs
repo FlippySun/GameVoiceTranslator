@@ -728,6 +728,9 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
             return;
         }
         var engine = _engine;
+        // 诊断：按住说话 / 说原声键每次按下松开都记一笔，连同当时的前台程序（排查“游戏里按键没反应”）
+        if (RawInputHotkeys.Matches(h.PushToTalk, name) || RawInputHotkeys.Matches(h.HoldRawVoice, name))
+            Log.Info($"快捷键 {name} {(down ? "按下" : "松开")}（前台：{RawInputHotkeys.ForegroundProcessName()}，翻译{(engine == null ? "未运行" : "运行中")}）");
         if (engine == null) return;
         if (RawInputHotkeys.Matches(h.PushToTalk, name)) engine.PushToTalk(down);
         else if (RawInputHotkeys.Matches(h.HoldOriginal, name)) engine.HoldOriginal(down);
