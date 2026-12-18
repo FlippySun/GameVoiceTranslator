@@ -7,19 +7,12 @@ using static GVT.Core.Localization.Loc;
 
 namespace GVT.App.Models;
 
-public abstract class Observable : INotifyPropertyChanged
+/// <summary>列表行等小对象的属性通知基类（CommunityToolkit.Mvvm 的 ObservableObject，保留原来的 Set / Raise 写法）。</summary>
+public abstract class Observable : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
-    public event PropertyChangedEventHandler? PropertyChanged;
+    protected bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null) => SetProperty(ref field, value, name);
 
-    protected bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        Raise(name);
-        return true;
-    }
-
-    protected void Raise([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    protected void Raise([CallerMemberName] string? name = null) => OnPropertyChanged(name);
 }
 
 public enum ItemState { Listening, Translating, Done, Skipped, Error, System }

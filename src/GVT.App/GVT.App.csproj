@@ -45,4 +45,8 @@
     <None Include="..\..\models\speaker_campplus_zh_en.onnx" Link="models\speaker_campplus_zh_en.onnx" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\speaker_campplus_zh_en.onnx')" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
 </Project>

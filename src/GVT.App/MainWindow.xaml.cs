@@ -26,12 +26,13 @@ public sealed class HotkeyRow : Observable
     public string Display { get => _display; set => Set(ref _display, value); }
 }
 
-public partial class MainWindow : Window
+public partial class MainWindow : Window, GVT.App.Services.IShell
 {
     private static string DefaultItem => T("（系统默认设备）");
     private static string NotFoundSuffix => T("（未找到）");
     private readonly AppConfig _cfg;
     private readonly TermStore _terms;
+    private readonly GVT.App.Services.AppServices _services;
     private readonly OverlayWindow _overlay;
     private readonly TimelineStore _timeline = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
@@ -51,6 +52,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _cfg = cfg;
         _terms = terms;
+        _services = new GVT.App.Services.AppServices(cfg, terms, this);
         // 浮窗条目不再按条数截断：浮窗多高就显示多少，放不下的旧条目从顶上滚出去。这里只是防止无限增长
         _timeline.RecentMax = 40;
         _overlay = new OverlayWindow(cfg, _timeline);
@@ -263,7 +265,7 @@ public partial class MainWindow : Window
             new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
-    private void Toast(string text)
+    public void Toast(string text)
     {
         ToastText.Text = text;
         var fade = new DoubleAnimationUsingKeyFrames();
