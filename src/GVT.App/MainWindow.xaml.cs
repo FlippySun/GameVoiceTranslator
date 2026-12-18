@@ -159,10 +159,24 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         PageVoice.ScrollToEnd();
         await Task.Delay(300);
         SavePng(this, System.IO.Path.Combine(dir, "voice-bottom.png"));
-        OpenTermEditor(null, new GlossaryEntry { En = "Cardinal", KeepOriginal = true, Category = "武器", EnAliases = { "the Cardinal" } }, T("新增术语"));
+        NavTerms.IsChecked = true;
+        _termsVm.OpenEditor(null, new GlossaryEntry { En = "Cardinal", KeepOriginal = true, Category = "武器", EnAliases = { "the Cardinal" } }, T("新增术语"));
         await Task.Delay(700);
         SavePng(this, System.IO.Path.Combine(dir, "terms-edit.png"));
-        TermEditor.Visibility = Visibility.Collapsed;
+        _termsVm.EditorOpen = false;
+        // 社区术语包、改进建议（演示数据，不联网）
+        _termsVm.Community.ShowDemo(new[]
+        {
+            new GVT.Core.Config.PackIndexEntry { Id = "overwatch2", Name = "守望先锋 2", Game = "守望先锋", Version = "2026.12.18", Author = "游戏双译", Entries = 132, Callouts = 28, Description = "英雄、技能和大招、地图点位、推车 / 占点术语。" },
+            new GVT.Core.Config.PackIndexEntry { Id = "rainbow6", Name = "彩虹六号：围攻", Game = "彩虹六号", Version = "2026.12.18", Author = "游戏双译", Entries = 118, Callouts = 30, Description = "干员和道具、地图房间报点、加固 / 无人机 / 拆包术语。" },
+        });
+        await Task.Delay(600);
+        SavePng(this, System.IO.Path.Combine(dir, "terms-community.png"));
+        _termsVm.Community.IsOpen = false;
+        _termsVm.Suggestions.Open();
+        await Task.Delay(600);
+        SavePng(this, System.IO.Path.Combine(dir, "terms-suggestions.png"));
+        _termsVm.Suggestions.IsOpen = false;
         NavHome.IsChecked = true;
         ShowUpdateBanner(new GVT.Core.Maintenance.ReleaseInfo(new Version(1, 0, 4), "v1.0.4", "1.0.4",
             "## 新功能\n- **术语包**：按游戏切换\n- 对话记录里可以直接纠错", "", "GameVoiceTranslator-Setup-1.0.4.exe", "", 0, ""));
