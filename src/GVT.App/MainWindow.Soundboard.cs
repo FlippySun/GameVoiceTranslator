@@ -20,9 +20,10 @@ public sealed class SoundItem : Observable
     public string Name => Clip.Name;
     public string DurationText => T("{0} 秒", Clip.Seconds.ToString("0.0"));
     public string Tip => T("点一下放给队友听，再点一下停止");
+    public string DeleteTip => Clip.BuiltIn ? T("隐藏这段自带语音（可以“恢复默认”）") : T("从语音包里删掉（原文件不受影响）");
     public bool IsPlaying { get => _isPlaying; set => Set(ref _isPlaying, value); }
 
-    public void RefreshLanguage() { Raise(nameof(DurationText)); Raise(nameof(Tip)); }
+    public void RefreshLanguage() { Raise(nameof(DurationText)); Raise(nameof(Tip)); Raise(nameof(DeleteTip)); }
 }
 
 /// <summary>语音包页面：点一下就把一段音频放给队友听。</summary>
@@ -33,7 +34,7 @@ public partial class MainWindow
 
     private void InitSoundboard()
     {
-        _soundboard = new SoundboardStore(AppConfig.ConfigDirectory);
+        _soundboard = new SoundboardStore(AppConfig.ConfigDirectory, System.IO.Path.Combine(AppContext.BaseDirectory, "soundboard"));
         SoundList.ItemsSource = _sounds;
         ReloadSounds();
         SbVolume.Value = _cfg.Soundboard.Volume;
@@ -50,12 +51,28 @@ public partial class MainWindow
         _sounds.Clear();
         foreach (var c in _soundboard.Clips) _sounds.Add(new SoundItem(c) { IsPlaying = c.Id == SoundboardPlayer.PlayingId });
         SoundEmpty.Visibility = _sounds.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSoundboardRestore();
+    }
+
+    private void UpdateSoundboardRestore()
+    {
+        int hidden = _soundboard.HiddenOfficialCount;
+        SbRestore.Visibility = hidden > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SbRestoreText.Text = T("恢复默认（{0} 段）", hidden);
+    }
+
+    private void SoundboardRestore_Click(object sender, RoutedEventArgs e)
+    {
+        _soundboard.RestoreOfficial();
+        ReloadSounds();
+        Toast(T("自带语音已全部恢复"));
     }
 
     private void RefreshSoundboardLanguage()
     {
         foreach (var s in _sounds) s.RefreshLanguage();
         SbVolumeText.Text = $"{_cfg.Soundboard.Volume:P0}";
+        UpdateSoundboardRestore();
     }
 
     private async void SoundPlay_Click(object sender, RoutedEventArgs e)
@@ -73,7 +90,7 @@ public partial class MainWindow
         _soundboard.Remove(item.Clip.Id);
         SoundboardPlayer.Forget(item.Clip.Id);
         ReloadSounds();
-        Toast(T("已删掉“{0}”", item.Name));
+        Toast(item.Clip.BuiltIn ? T("已隐藏“{0}”，可以点“恢复默认”找回来", item.Name) : T("已删掉“{0}”", item.Name));
     }
 
     private void SoundboardAdd_Click(object sender, RoutedEventArgs e)

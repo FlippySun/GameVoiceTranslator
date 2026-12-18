@@ -87,6 +87,9 @@ public static class SoundboardPlayer
         lock (Cache)
             if (Cache.TryGetValue(clip.Id, out var hit)) return hit;
         var r = SoundDecoder.DecodeMono(store.PathOf(clip));
+        // 自带语音包按响度统一过音量
+        if (Math.Abs(clip.Gain - 1f) > 0.01f && clip.Gain > 0)
+            for (int i = 0; i < r.Samples.Length; i++) r.Samples[i] = Math.Clamp(r.Samples[i] * clip.Gain, -1f, 1f);
         lock (Cache) Cache[clip.Id] = r;
         return r;
     }

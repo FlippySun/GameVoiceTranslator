@@ -1,0 +1,309 @@
+{
+  "Schema": 1,
+  "Clips": [
+    {
+      "Id": "o001",
+      "Name": "噢耶",
+      "File": "001.mp3",
+      "Seconds": 1.24,
+      "Sha": "f4f043b89204f8c8",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o002",
+      "Name": "救我我要死了救我啊",
+      "File": "002.mp3",
+      "Seconds": 4.74,
+      "Sha": "8f16d7ac716d4783",
+      "Gain": 1.18
+    },
+    {
+      "Id": "o003",
+      "Name": "卢本伟 15 秒骂人",
+      "File": "003.mp3",
+      "Seconds": 15.47,
+      "Sha": "a00e9f0134a22f70",
+      "Gain": 1.06
+    },
+    {
+      "Id": "o004",
+      "Name": "曼波：哥我求你了，不要再针对我了",
+      "File": "004.mp3",
+      "Seconds": 31.1,
+      "Sha": "a70e39fe96251524",
+      "Gain": 0.76
+    },
+    {
+      "Id": "o005",
+      "Name": "曼波 duang",
+      "File": "005.mp3",
+      "Seconds": 0.8,
+      "Sha": "133294d005444d0c",
+      "Gain": 0.95
+    },
+    {
+      "Id": "o006",
+      "Name": "曼波",
+      "File": "006.mp3",
+      "Seconds": 0.71,
+      "Sha": "1f8e1243957f944f",
+      "Gain": 0.88
+    },
+    {
+      "Id": "o007",
+      "Name": "Ciallo～(∠・ω< )⌒☆",
+      "File": "007.mp3",
+      "Seconds": 0.98,
+      "Sha": "89143e920ac1a60d",
+      "Gain": 0.74
+    },
+    {
+      "Id": "o008",
+      "Name": "咕咕嘎嘎（短）",
+      "File": "008.mp3",
+      "Seconds": 1.89,
+      "Sha": "b29e3ea80193e12f",
+      "Gain": 2
+    },
+    {
+      "Id": "o009",
+      "Name": "咕咕嘎嘎（长）",
+      "File": "009.mp3",
+      "Seconds": 6.57,
+      "Sha": "07e15f372f16250b",
+      "Gain": 0.58
+    },
+    {
+      "Id": "o010",
+      "Name": "你好，我是丁真",
+      "File": "010.mp3",
+      "Seconds": 1.55,
+      "Sha": "8d566d13ca56d773",
+      "Gain": 1.35
+    },
+    {
+      "Id": "o011",
+      "Name": "哈基米：基米到",
+      "File": "011.mp3",
+      "Seconds": 21.25,
+      "Sha": "308a124b67f2722d",
+      "Gain": 0.48
+    },
+    {
+      "Id": "o012",
+      "Name": "菜就多练，输不起就别玩",
+      "File": "012.mp3",
+      "Seconds": 6.4,
+      "Sha": "bbc6b3ba8942d423",
+      "Gain": 0.9
+    },
+    {
+      "Id": "o013",
+      "Name": "丢~~~咚",
+      "File": "013.mp3",
+      "Seconds": 2.77,
+      "Sha": "fd6893dd01d46e83",
+      "Gain": 0.74
+    },
+    {
+      "Id": "o014",
+      "Name": "超级无敌大开门：真棒！",
+      "File": "014.mp3",
+      "Seconds": 1.01,
+      "Sha": "92848f09d927ad28",
+      "Gain": 0.43
+    },
+    {
+      "Id": "o015",
+      "Name": "巴巴博一",
+      "File": "015.mp3",
+      "Seconds": 1.61,
+      "Sha": "18cf828b51fa72d3",
+      "Gain": 0.46
+    },
+    {
+      "Id": "o016",
+      "Name": "我老爸得了 MVP",
+      "File": "016.mp3",
+      "Seconds": 19.24,
+      "Sha": "f6eaae22cef108f3",
+      "Gain": 0.71
+    },
+    {
+      "Id": "o017",
+      "Name": "土松鼠叫：啊~",
+      "File": "017.mp3",
+      "Seconds": 5.34,
+      "Sha": "89cbb69f0ac7b435",
+      "Gain": 1.01
+    },
+    {
+      "Id": "o018",
+      "Name": "抽象打鼾声",
+      "File": "018.mp3",
+      "Seconds": 5.39,
+      "Sha": "3e17ddc7c28eaeac",
+      "Gain": 1.25
+    },
+    {
+      "Id": "o019",
+      "Name": "汤姆嚎叫",
+      "File": "019.mp3",
+      "Seconds": 2.29,
+      "Sha": "fc33ed4d939930b8",
+      "Gain": 0.42
+    },
+    {
+      "Id": "o020",
+      "Name": "啊~（AUGHHHHHH~）",
+      "File": "020.mp3",
+      "Seconds": 2.53,
+      "Sha": "870a6186fa5076e9",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o021",
+      "Name": "杰哥，让我看看",
+      "File": "021.mp3",
+      "Seconds": 5.96,
+      "Sha": "b70cadc213643aa2",
+      "Gain": 1.94
+    },
+    {
+      "Id": "o022",
+      "Name": "天啊~（omg~）",
+      "File": "022.mp3",
+      "Seconds": 1.91,
+      "Sha": "a7ba87761543cc65",
+      "Gain": 0.8
+    },
+    {
+      "Id": "o023",
+      "Name": "昆汀：牛逼~",
+      "File": "023.mp3",
+      "Seconds": 2.99,
+      "Sha": "d03193535e3895af",
+      "Gain": 2
+    },
+    {
+      "Id": "o024",
+      "Name": "橡皮鸭子叫",
+      "File": "024.mp3",
+      "Seconds": 0.88,
+      "Sha": "38e95ba36b68a703",
+      "Gain": 1.03
+    },
+    {
+      "Id": "o025",
+      "Name": "窜：窜水",
+      "File": "025.mp3",
+      "Seconds": 1.45,
+      "Sha": "3845d797c66cf300",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o026",
+      "Name": "奶牛猫：hun？",
+      "File": "026.mp3",
+      "Seconds": 1.38,
+      "Sha": "d31b8a94b65bba08",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o027",
+      "Name": "嘎子：喷",
+      "File": "027.mp3",
+      "Seconds": 0.98,
+      "Sha": "9a9480256df64927",
+      "Gain": 0.54
+    },
+    {
+      "Id": "o028",
+      "Name": "戴夫：歪比巴卜",
+      "File": "028.mp3",
+      "Seconds": 3.93,
+      "Sha": "4ae19877491a7c53",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o029",
+      "Name": "做事要讲良心！",
+      "File": "029.mp3",
+      "Seconds": 14.22,
+      "Sha": "eb3d76e09e059c74",
+      "Gain": 0.82
+    },
+    {
+      "Id": "o030",
+      "Name": "比比拉布",
+      "File": "030.mp3",
+      "Seconds": 0.98,
+      "Sha": "fb35e79edc636636",
+      "Gain": 0.54
+    },
+    {
+      "Id": "o031",
+      "Name": "嘎子：你们拿东西给我拿好了啊",
+      "File": "031.mp3",
+      "Seconds": 5.66,
+      "Sha": "8c11c45693fc64b5",
+      "Gain": 0.63
+    },
+    {
+      "Id": "o032",
+      "Name": "我的刀盾",
+      "File": "032.mp3",
+      "Seconds": 1.14,
+      "Sha": "8b6a762d36493a01",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o033",
+      "Name": "东北雨姐：带派不老铁？",
+      "File": "033.mp3",
+      "Seconds": 0.93,
+      "Sha": "b8b1edf49e58755a",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o034",
+      "Name": "BABABOOEY",
+      "File": "034.mp3",
+      "Seconds": 1.01,
+      "Sha": "86babd6fb2c2b347",
+      "Gain": 0.5
+    },
+    {
+      "Id": "o035",
+      "Name": "老外：斯国一",
+      "File": "035.mp3",
+      "Seconds": 2.29,
+      "Sha": "1c3df2bd483932da",
+      "Gain": 0.74
+    },
+    {
+      "Id": "o036",
+      "Name": "Oh my god",
+      "File": "036.mp3",
+      "Seconds": 1.69,
+      "Sha": "a7644c29ba16e100",
+      "Gain": 0.4
+    },
+    {
+      "Id": "o037",
+      "Name": "你再骂？",
+      "File": "037.mp3",
+      "Seconds": 1.24,
+      "Sha": "3add65447fbf6320",
+      "Gain": 2
+    },
+    {
+      "Id": "o038",
+      "Name": "wow（曼波版）",
+      "File": "038.mp3",
+      "Seconds": 0.9,
+      "Sha": "c0c09b081296371e",
+      "Gain": 0.8
+    }
+  ]
+}

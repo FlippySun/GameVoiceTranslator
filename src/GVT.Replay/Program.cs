@@ -233,6 +233,20 @@ try
             Console.WriteLine($"已写入 {indexPath}（{index.Packs.Count} 个包）");
             return 0;
         }
+        case "soundboard-manifest":
+        {
+            // 维护自带语音包：按 assets/soundboard/official.json 列的文件补上时长、SHA 和统一响度用的音量
+            var repo = AppContext.BaseDirectory;
+            while (repo != null && !File.Exists(Path.Combine(repo, "GameVoiceTranslator.sln"))) repo = Path.GetDirectoryName(repo);
+            var dir = Opt("--dir", Path.Combine(repo ?? ".", "assets", "soundboard"));
+            var path = Path.Combine(dir, GVT.Core.Soundboard.SoundboardStore.ManifestName);
+            var m = System.Text.Json.JsonSerializer.Deserialize<GVT.Core.Soundboard.SoundboardManifest>(File.ReadAllText(path), AppConfig.JsonOptions)!;
+            GVT.Core.Soundboard.SoundboardStore.FillManifest(m, dir);
+            File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(m, AppConfig.JsonOptions) + "\n", new UTF8Encoding(false));
+            foreach (var c in m.Clips) Console.WriteLine($"{c.File}  {c.Seconds,6:F2} 秒  音量 ×{c.Gain:F2}  {c.Name}");
+            Console.WriteLine($"已更新 {path}（{m.Clips.Count} 段，{m.Clips.Sum(c => c.Seconds):F0} 秒）");
+            return 0;
+        }
         case "suggestions" when args.Length > 1:
         {
             // 汇总玩家提交的术语建议（软件里“帮助改进内置术语包”生成的 .json）

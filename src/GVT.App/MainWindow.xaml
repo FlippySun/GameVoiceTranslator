@@ -1231,6 +1231,13 @@
                                             <TextBlock Text="{l:T '添加音频'}" Margin="6,0,0,0"/>
                                         </StackPanel>
                                     </Button>
+                                    <Button x:Name="SbRestore" DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Margin="0,0,8,0" Visibility="Collapsed"
+                                            Click="SoundboardRestore_Click" ToolTip="{l:T '把隐藏了的自带语音显示回来，改过的名字也恢复'}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE777;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="SbRestoreText" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="{l:T '点一下就放给队友听'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
                                         <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '声音从虚拟麦克风发出，队友在游戏语音里听到；翻译没开也能用。&#x0a;正在播时点同一段停止，点另一段换成另一段。&#x0a;支持 mp3、wav、m4a、aac、wma、flac，每段最长 2 分钟；也可以把文件直接拖到这一页。&#x0a;添加时会复制一份到配置文件夹，原文件删掉也不影响。'}"/>
@@ -1277,7 +1284,7 @@
                                                         <TextBlock x:Name="Sub" Text="{Binding DurationText}" Style="{StaticResource T.Caption}" Margin="0,2,0,0"/>
                                                     </StackPanel>
                                                     <Button x:Name="Del" Grid.Column="2" Style="{StaticResource BtnGhost}" Padding="8,6" VerticalAlignment="Center" Foreground="{StaticResource B.Text3}"
-                                                            ToolTip="{l:T '从语音包里删掉（原文件不受影响）'}" Click="SoundDelete_Click" Tag="{Binding}">
+                                                            ToolTip="{Binding DeleteTip}" Click="SoundDelete_Click" Tag="{Binding}">
                                                         <TextBlock Text="&#xE74D;" FontFamily="{StaticResource F.Icon}" FontSize="12"/>
                                                     </Button>
                                                 </Grid>
