@@ -13,6 +13,8 @@ public sealed class SpeechSlot
     public DateTime? StartedUtc { get; internal set; }
     public DateTime? EndedUtc { get; internal set; }
     public bool Started => StartedUtc != null;
+    /// <summary>第一段音频到达的时刻（发出前等待从这里算起）。</summary>
+    public DateTime? FirstDataUtc { get; internal set; }
 
     public volatile bool Completed;
     public volatile bool Cancelled;
@@ -50,6 +52,11 @@ public sealed class SpeechQueuePlayer : ISampleProvider
     /// 正常从说完到开播 P95 约 1.5 秒；超过 3 秒基本是某个请求卡住了，再等下去后面的报点也过时了。
     /// </summary>
     public double HeadOfLineSeconds { get; set; } = 3;
+    /// <summary>
+    /// 发出前等一下：每句的声音准备好后再等这么久（秒）才开始播，留时间取消（0 = 不等）。
+    /// 后面的句子照样排在它后面，不会因此插队。
+    /// </summary>
+    public double HoldBeforeStartSeconds { get; set; }
     public Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
     /// <summary>为真时同步触发事件（测试用）；否则投递到线程池，避免阻塞音频线程。</summary>
@@ -57,6 +64,8 @@ public sealed class SpeechQueuePlayer : ISampleProvider
 
     public event Action<SpeechSlot>? SlotStarted;
     public event Action<SpeechSlot>? SlotEnded;
+    /// <summary>一句的第一段声音到了，要先等 HoldBeforeStartSeconds 才播（只在设了等待时触发）。</summary>
+    public event Action<SpeechSlot>? SlotHolding;
 
     public SpeechQueuePlayer(int deviceRate, int deviceChannels, int sourceRate)
     {
@@ -95,8 +104,19 @@ public sealed class SpeechQueuePlayer : ISampleProvider
         var data = slot.Resampler.Process(monoSource);
         if (data.Length == 0) return;
         Interlocked.Add(ref slot.QueuedFrames, data.Length);
+        bool first;
+        lock (_lock)
+        {
+            first = slot.FirstDataUtc == null;
+            if (first) slot.FirstDataUtc = Clock();
+        }
         slot.Chunks.Enqueue(data);
+        if (first && HoldBeforeStartSeconds > 0) Raise(SlotHolding, slot);
     }
+
+    /// <summary>这句还在“发出前等一下”里（声音到了但还没到时间）。</summary>
+    private bool Holding(SpeechSlot s, DateTime now)
+        => !s.Started && HoldBeforeStartSeconds > 0 && s.FirstDataUtc is DateTime f && (now - f).TotalSeconds < HoldBeforeStartSeconds;
 
     public void Complete(SpeechSlot slot) => slot.Completed = true;
 
@@ -150,6 +170,7 @@ public sealed class SpeechQueuePlayer : ISampleProvider
                     End(s, "stale", now, ref ended);
                     continue;
                 }
+                if (Holding(s, now)) break; // 发出前等一下：时间没到，后面的句子也接着等（保持顺序）
                 if (s.Current == null || s.CurrentPos >= s.Current.Length)
                 {
                     if (s.Chunks.TryDequeue(out var chunk))

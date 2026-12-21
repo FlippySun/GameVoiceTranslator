@@ -178,6 +178,10 @@ public sealed class SendConfig
     public string MicDevice { get; set; } = "";
     public string OutputDevice { get; set; } = "CABLE Input (VB-Audio Virtual Cable)";
     public GateMode Gate { get; set; } = GateMode.PushToTalk;
+    /// <summary>松开后快速双击“按住说话”键：取消刚说的那句（还没播出去的部分）。点的这两下不录音。</summary>
+    public bool DoubleTapCancel { get; set; } = true;
+    /// <summary>发出前等一下（毫秒）：英文译音准备好后再等这么久才发给队友，留时间双击取消。0 = 不等。</summary>
+    public int HoldBeforeSendMs { get; set; } = 500;
     /// <summary>边说边翻：按住说话期间，每说完一个完整分句就先翻译发给队友，剩下的继续听（只在按住说话 + Fun-ASR 时生效）。</summary>
     public bool StreamWhileHolding { get; set; }
     public string AsrLanguageHint { get; set; } = "zh";

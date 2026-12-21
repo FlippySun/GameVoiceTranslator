@@ -713,5 +713,21 @@
   "不支持的格式：{0}": "Unsupported format: {0}",
   "太长了（{0} 秒），最长 {1} 秒": "Too long ({0} s); the maximum is {1} s",
   "没有声音内容": "No audio content",
-  "无法读取这个音频文件：": "Cannot read this audio file: "
+  "无法读取这个音频文件：": "Cannot read this audio file: ",
+  "{0} 秒后发出": "Sending in {0} s",
+  "0.3 秒": "0.3 s",
+  "0.5 秒（推荐）": "0.5 s (recommended)",
+  "1 秒": "1 s",
+  "1.5 秒": "1.5 s",
+  "按 {0} 取消": "Press {0} to cancel",
+  "按得太短，已忽略": "Pressed too briefly, ignored",
+  "按住时录音，松开后这句会完整翻译并发出；松开后快速双击取消刚说的那句": "Records while held; on release the sentence is translated and sent. Double-click quickly after releasing to cancel it",
+  "不等": "No wait",
+  "发出前等一下": "Wait before sending",
+  "刚才那句已经发出去了，取消不了": "That sentence has already been sent and can't be cancelled",
+  "即将发出": "About to send",
+  "双击{0}取消": "Double-click {0} to cancel",
+  "说完松开后，看到识别出的文字不对，快速连按两下按住说话键，这句还没发出去的英文就全部丢掉。点的这两下本身不会录音。\n已经播给队友的部分撤不回来，所以配合下面的“发出前等一下”最好用。\n原来的“取消本句”快捷键照样能用。立即生效。": "After releasing, if the recognized text looks wrong, quickly press the push-to-talk key twice: everything from that sentence that hasn't been sent yet is discarded. These two clicks are not recorded.\nWhat teammates have already heard can't be taken back, so this works best with \"Wait before sending\" below.\nThe \"Cancel this sentence\" hotkey still works. Takes effect immediately.",
+  "松开后双击按住说话键：取消刚说的那句": "Double-click push-to-talk after releasing: cancel what you just said",
+  "英文译音准备好之后，先等一会儿再发给队友，留出时间看一眼文字、双击取消。浮窗上会显示倒计时。\n等得越久越从容，但队友听到得越晚。下次点“开始”时生效。": "Once the English speech is ready, wait a moment before sending it to teammates, so you can glance at the text and double-click to cancel. The overlay shows a countdown.\nLonger waits give you more time but teammates hear you later. Takes effect the next time you press Start."
 }

@@ -26,6 +26,8 @@ public sealed class ChannelOptions
     public IReadOnlyDictionary<string, int>? PreviewHotwords { get; init; }
     /// <summary>主识别出结果后，显示用识别这么久（毫秒）还没跟上就当它坏了，这句改回显示主识别的中间结果。</summary>
     public int PreviewStallMs { get; init; } = 3000;
+    /// <summary>发出前等一下：译音准备好后再等这么久（毫秒）才播，留时间取消（0 = 不等）。</summary>
+    public int HoldBeforeSendMs { get; init; }
     /// <summary>预编译热词表 ID（后台建好后填进来，下一句生效）。</summary>
     public string? AsrVocabularyId { get; set; }
     /// <summary>可在运行中替换（下一句生效）。</summary>
@@ -94,6 +96,10 @@ public sealed class TranslationChannel
     public int Epoch => Volatile.Read(ref _epoch);
     public ChannelStage Stage => _enabled ? _stage : ChannelStage.Off;
     public bool IsCapturing { get { lock (_lock) return _current != null; } }
+    /// <summary>有还没播完的内容（正在识别 / 翻译 / 合成，或者在排队、正在播）。</summary>
+    public bool HasPending => Volatile.Read(ref _processing) > 0 || _player.PendingCount > 0;
+    /// <summary>给用户一条提示（界面上显示成系统提示）。</summary>
+    public void Notice(string text) => Emit(0, SubtitleKind.Info, text);
     public ChannelOptions Options => _opt;
     public SpeechQueuePlayer Player => _player;
 
@@ -116,6 +122,11 @@ public sealed class TranslationChannel
         _usage = usage;
         _player.SlotStarted += OnSlotStarted;
         _player.SlotEnded += OnSlotEnded;
+        if (opt.HoldBeforeSendMs > 0)
+        {
+            _player.HoldBeforeStartSeconds = opt.HoldBeforeSendMs / 1000.0;
+            _player.SlotHolding += s => Emit(s.Id, SubtitleKind.Holding, s.Text, holdMs: opt.HoldBeforeSendMs);
+        }
     }
 
     public bool Enabled
@@ -163,7 +174,7 @@ public sealed class TranslationChannel
                     paused = u.Paused && _current == u;
                     previewing = PreviewAliveLocked(u);
                 }
-                if (shown.Length > 0 && !previewing) Emit(id, SubtitleKind.Partial, shown);
+                if (shown.Length > 0 && !previewing) { u.Shown = true; Emit(id, SubtitleKind.Partial, shown); }
                 // 停顿中识别结果还在更新（识别比声音慢一点）：用新的结果再推测一次
                 if (paused) TrySpeculate(u, SpeculationText(u));
             };
@@ -219,7 +230,7 @@ public sealed class TranslationChannel
                 (stable, tail) = SplitShown(t, agreed, u.ConsumedText);
                 id = u.Id;
             }
-            if (stable.Length + tail.Length > 0) Emit(id, SubtitleKind.Partial, stable, tail);
+            if (stable.Length + tail.Length > 0) { u.Shown = true; Emit(id, SubtitleKind.Partial, stable, tail); }
         };
     }
 
@@ -376,6 +387,29 @@ public sealed class TranslationChannel
     /// <summary>
     /// 取消：正在录的这句不再识别，所有未播完的句子（包括正在播的）立刻停止，迟到结果全部丢弃。
     /// </summary>
+    /// <summary>
+    /// 丢掉正在录的这句，其它句子不受影响：按键只是点了一下（双击取消的那两下），不是在说话。不识别、不翻译、不计入记录。
+    /// </summary>
+    public void DiscardCurrent()
+    {
+        Utterance? u;
+        lock (_lock)
+        {
+            u = _current;
+            _current = null;
+        }
+        if (u == null) return;
+        foreach (var s in new[] { u.Asr, u.Preview })
+        {
+            if (s == null) continue;
+            s.Abort();
+            _ = s.DisposeAsync().AsTask();
+        }
+        if (u.Shown) Emit(u.Id, SubtitleKind.Dropped, T("按得太短，已忽略"));
+        if (Volatile.Read(ref _processing) == 0 && _player.PendingCount == 0 && _enabled) SetStage(ChannelStage.Idle);
+        else if (_enabled) SetStage(ChannelStage.Processing);
+    }
+
     public void Cancel(string reason)
     {
         CancellationTokenSource old;
@@ -664,7 +698,7 @@ public sealed class TranslationChannel
 
         slot.Text = spoken;
         if (_opt.FollowPan && u.EnergySum > 1e-6f) slot.Pan = Math.Clamp(u.PanSum / u.EnergySum, -0.8f, 0.8f);
-        Emit(u.Id, SubtitleKind.Translation, spoken);
+        Emit(u.Id, SubtitleKind.Translation, spoken, holdMs: _opt.HoldBeforeSendMs);
         Translated?.Invoke(tr.Text);
 
         if (_opt.LeadInMs > 0) _player.Append(slot, LeadIn(_services.TtsSampleRate));
@@ -854,6 +888,7 @@ public sealed class TranslationChannel
             e.R.EndToPlayMs = Stopwatch.GetElapsedTime(e.U.EndTicks).TotalMilliseconds;
             e.R.SpeechEndToPlayMs = Stopwatch.GetElapsedTime(e.U.PauseTicks != 0 ? e.U.PauseTicks : e.U.EndTicks).TotalMilliseconds;
         }
+        if (_opt.HoldBeforeSendMs > 0) Emit(slot.Id, SubtitleKind.Playing, slot.Text);
         SetStage(ChannelStage.Speaking);
     }
 
@@ -1294,8 +1329,8 @@ public sealed class TranslationChannel
         return buf;
     }
 
-    private void Emit(long id, SubtitleKind kind, string text, string tail = "")
-        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now) { Tail = tail });
+    private void Emit(long id, SubtitleKind kind, string text, string tail = "", int holdMs = 0)
+        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now) { Tail = tail, HoldMs = holdMs });
 
     private void SetStage(ChannelStage s)
     {
@@ -1319,6 +1354,8 @@ public sealed class TranslationChannel
         public long MainAheadTicks { get; set; }
         /// <summary>显示用识别长时间没动静，这句改回显示主识别的中间结果。</summary>
         public bool PreviewDead { get; set; }
+        /// <summary>这句已经在界面上显示过文字。</summary>
+        public volatile bool Shown;
         public SpeechSlot? Slot { get; set; }
         public long EndTicks { get; set; }
         public float PanSum { get; set; }

@@ -109,6 +109,10 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         SaveAudioCheck.IsChecked = _cfg.Debug.SaveUtteranceAudio;
         StreamCheck.IsChecked = _cfg.Send.StreamWhileHolding;
         StreamOption_Changed(this, new RoutedEventArgs());
+        DoubleTapCheck.IsChecked = _cfg.Send.DoubleTapCancel;
+        DoubleTapCheck.Checked += (_, _) => DoubleTapChanged();
+        DoubleTapCheck.Unchecked += (_, _) => DoubleTapChanged();
+        SelectHold(_cfg.Send.HoldBeforeSendMs);
         (_cfg.Receive.ListenMode == ReceiveListenMode.Both ? ListenBoth : ListenFirst).IsChecked = true;
         // 每一步单独兜底：某一步出错（例如 1.0.4 的托盘图标）只记日志，不能连带跳过后面的快捷键、状态刷新
         Step("声音", InitVoices);
@@ -441,8 +445,38 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         _cfg.Receive.AsrModel = RecvAsrFun.IsChecked == true ? "fun-asr-realtime" : "qwen3-asr-flash-realtime";
         _cfg.Send.AsrModel = SendAsrQwen3.IsChecked == true ? "qwen3-asr-flash-realtime" : "fun-asr-realtime";
         _cfg.Send.StreamWhileHolding = StreamCheck.IsChecked == true;
+        _cfg.Send.DoubleTapCancel = DoubleTapCheck.IsChecked == true;
+        _cfg.Send.HoldBeforeSendMs = PickedHold();
         _cfg.Receive.SpeakerId = SpeakerIdCheck.IsChecked == true;
         _cfg.Save();
+    }
+
+    /// <summary>“发出前等一下”选中离设置值最近的一档。</summary>
+    private void SelectHold(int ms)
+    {
+        var options = HoldSegments.Children.OfType<RadioButton>().ToList();
+        options.OrderBy(r => Math.Abs(int.Parse((string)r.Tag) - ms)).First().IsChecked = true;
+    }
+
+    private int PickedHold()
+        => HoldSegments.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true) is { Tag: string t } ? int.Parse(t) : _cfg.Send.HoldBeforeSendMs;
+
+    /// <summary>双击取消开关立即生效（引擎每次松键时读配置），同时更新快捷键说明和卡片上的取消提示。</summary>
+    private void DoubleTapChanged()
+    {
+        _cfg.Send.DoubleTapCancel = DoubleTapCheck.IsChecked == true;
+        _cfg.Save();
+        UpdateCancelHint();
+        LoadHotkeys();
+    }
+
+    /// <summary>“即将发出”的卡片上提示怎么取消。</summary>
+    private void UpdateCancelHint()
+    {
+        var h = _cfg.Hotkeys;
+        TimelineItem.CancelHint = _cfg.Send.DoubleTapCancel && _cfg.Send.Gate == GateMode.PushToTalk && !string.IsNullOrEmpty(h.PushToTalk)
+            ? T("双击{0}取消", KeyName(h.PushToTalk))
+            : !string.IsNullOrEmpty(h.CancelSentence) ? T("按 {0} 取消", KeyName(h.CancelSentence)) : "";
     }
 
     // =====================================================================
@@ -520,6 +554,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     private void UpdateHero()
     {
         bool running = _engine?.Running == true;
+        UpdateCancelHint();
         PowerBtn.Tag = running;
         HeroTitle.Text = running ? T("翻译进行中") : T("准备就绪");
         var send = VoiceCatalog.Find(_cfg.Send.Voice)?.DisplayName ?? _cfg.Send.Voice;
@@ -662,7 +697,9 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     {
         _hotkeyRows.Clear();
         void Row(string key, string title, string desc) => _hotkeyRows.Add(new HotkeyRow { Key = key, Title = title, Description = desc });
-        Row(nameof(HotkeyConfig.PushToTalk), T("按住说话"), T("按住时录音，松开后这句会完整翻译并发出"));
+        Row(nameof(HotkeyConfig.PushToTalk), T("按住说话"), _cfg.Send.DoubleTapCancel
+            ? T("按住时录音，松开后这句会完整翻译并发出；松开后快速双击取消刚说的那句")
+            : T("按住时录音，松开后这句会完整翻译并发出"));
         Row(nameof(HotkeyConfig.CancelSentence), T("取消本句"), T("丢弃正在录的和还没发出的英文（已播出的无法撤回）"));
         Row(nameof(HotkeyConfig.ToggleSend), T("停止 / 恢复发送"), T("立即静音虚拟麦克风，清空待发内容"));
         Row(nameof(HotkeyConfig.HoldRawVoice), T("按住说原声（不翻译）"), T("按住时麦克风原声直接发给队友，不识别、不翻译；还没播完的英文译音先暂停，松开后接着播"));

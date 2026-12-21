@@ -15,7 +15,8 @@ public abstract class Observable : CommunityToolkit.Mvvm.ComponentModel.Observab
     protected void Raise([CallerMemberName] string? name = null) => OnPropertyChanged(name);
 }
 
-public enum ItemState { Listening, Translating, Done, Skipped, Error, System }
+/// <summary>Holding：我说的译音准备好了，正在“发出前等一下”（还能双击取消）。</summary>
+public enum ItemState { Listening, Translating, Done, Skipped, Error, System, Holding }
 
 /// <summary>
 /// 对话里的一句话。同一句的“识别中 → 原文 → 译文”在同一张卡片里原地更新，
@@ -165,13 +166,35 @@ public sealed class TimelineItem : Observable
     {
         ItemState.Listening => T("正在听"),
         ItemState.Translating => T("翻译中"),
+        ItemState.Holding => HoldText,
         ItemState.Done => IsMe ? T("已发给队友") : T("已播报"),
         ItemState.Skipped => string.IsNullOrEmpty(Note) ? T("已跳过") : Note,
         ItemState.Error => string.IsNullOrEmpty(Note) ? T("失败") : Note,
         _ => "",
     };
 
-    public bool IsBusy => State is ItemState.Listening or ItemState.Translating;
+    public bool IsBusy => State is ItemState.Listening or ItemState.Translating or ItemState.Holding;
+
+    /// <summary>“发出前等一下”结束的时刻（null = 声音还没准备好，时间还没开始算）。</summary>
+    public DateTime? HoldUntil { get => _holdUntil; set { _holdUntil = value; RaiseTexts(); } }
+    private DateTime? _holdUntil;
+
+    /// <summary>怎么取消（主界面按当前快捷键设置，如“双击鼠标前侧键取消”）；空 = 不提示。</summary>
+    public static string CancelHint { get; set; } = "";
+
+    private string HoldText
+    {
+        get
+        {
+            var hint = string.IsNullOrEmpty(CancelHint) ? "" : " · " + CancelHint;
+            if (HoldUntil is not DateTime until) return T("即将发出") + hint;
+            var left = Math.Max(0, (until - DateTime.Now).TotalSeconds);
+            return T("{0} 秒后发出", left.ToString("0.0")) + hint;
+        }
+    }
+
+    /// <summary>倒计时刷新。</summary>
+    public void TickHold() => Raise(nameof(StateText));
     public bool IsFaded => State is ItemState.Skipped;
     public bool IsError => State is ItemState.Error;
 
@@ -250,7 +273,19 @@ public sealed class TimelineStore
                 break;
             case SubtitleKind.Translation:
                 item.Translation = e.Text;
-                item.State = ItemState.Done;
+                // 设了“发出前等一下”：先显示“即将发出”，开始播了才算发给队友
+                item.State = e.HoldMs > 0 ? ItemState.Holding : ItemState.Done;
+                break;
+            case SubtitleKind.Holding:
+                if (item.State is ItemState.Holding or ItemState.Translating)
+                {
+                    item.State = ItemState.Holding;
+                    item.HoldUntil = e.At.AddMilliseconds(e.HoldMs);
+                    StartHoldTimer();
+                }
+                break;
+            case SubtitleKind.Playing:
+                if (item.State is ItemState.Holding or ItemState.Translating) item.State = ItemState.Done;
                 break;
             case SubtitleKind.Dropped:
             case SubtitleKind.Info:
@@ -266,6 +301,21 @@ public sealed class TimelineStore
                 item.State = ItemState.Error;
                 break;
         }
+    }
+
+    private System.Windows.Threading.DispatcherTimer? _holdTimer;
+
+    /// <summary>有句子在“发出前等一下”时每 100 ms 刷新倒计时，没有了就停。</summary>
+    private void StartHoldTimer()
+    {
+        _holdTimer ??= new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(100), System.Windows.Threading.DispatcherPriority.Background, (_, _) =>
+        {
+            bool any = false;
+            foreach (var i in Recent.Concat(Items.Skip(Math.Max(0, Items.Count - 8))).Distinct())
+                if (i.State == ItemState.Holding) { i.TickHold(); any = true; }
+            if (!any) _holdTimer!.Stop();
+        }, System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        _holdTimer.Start();
     }
 
     // ---------- 区分队友：改名、改归属、合并（只影响界面上的标注；改归属 / 合并另外要告诉引擎） ----------
@@ -316,7 +366,7 @@ public sealed class TimelineStore
     public void Complete(string channel, long id, string outcome)
     {
         if (!_index.TryGetValue((channel, id), out var item)) return;
-        if (item.State is ItemState.Listening or ItemState.Translating)
+        if (item.State is ItemState.Listening or ItemState.Translating or ItemState.Holding)
         {
             if (outcome is "empty" or "empty-translation") { Remove(item); return; }
             if (outcome is "cancelled" or "取消本句" or "停止" or "通道已关闭") { item.Note = T("已取消"); item.State = ItemState.Skipped; }

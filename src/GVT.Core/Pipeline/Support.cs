@@ -154,13 +154,20 @@ public sealed class UsageMeter(BudgetConfig budget)
             $"估算 ¥{CostYuan:F3} / 预算 ¥{BudgetYuan:F2}（识别 {AsrSeconds:F0}s，合成 {TtsChars} 字符，翻译 {MtInputTokens}+{MtOutputTokens} tokens）");
 }
 
-/// <summary>Speaker：这句是哪个队友（Text 是标签 A / B / C…）。</summary>
-public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker }
+/// <summary>
+/// Speaker：这句是哪个队友（Text 是标签 A / B / C…）。
+/// Holding：译音准备好了，正在“发出前等一下”（HoldMs 毫秒后开始播）；Playing：等待结束，开始播给队友（只在设了等待时出现）。
+/// </summary>
+public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker, Holding, Playing }
 
 public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKind Kind, string Text, DateTime At)
 {
     /// <summary>识别中间结果里还没确认、可能还会变的尾巴（Partial 用，界面淡色显示在 Text 后面）。</summary>
     public string Tail { get; init; } = "";
+    /// <summary>
+    /// 发出前还要等多久（毫秒）。Translation 上非 0 表示这句不会马上发出（先显示“即将发出”）；Holding 上是从此刻起的倒计时。
+    /// </summary>
+    public int HoldMs { get; init; }
 }
 
 public sealed class LatencyRecord

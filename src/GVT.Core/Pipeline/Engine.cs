@@ -44,6 +44,7 @@ public sealed class Engine : IDisposable
     private Timer? _duckTimer;
     private Timer? _warmTimer;
     private volatile bool _pttDown;
+    private readonly PushToTalkTaps _taps = new();
     private volatile bool _holdOriginal;
     private float _lastPan;
     private string? _warning;
@@ -125,6 +126,7 @@ public sealed class Engine : IDisposable
             AsrLanguageHint = c.AsrLanguageHint,
             AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(Direction.ZhToEn) : null,
             PreviewAsrModel = c.PreviewAsrModel,
+            HoldBeforeSendMs = Math.Clamp(c.HoldBeforeSendMs, 0, 3000),
             PreviewHotwords = _cfg.DashScope.UseAsrHotwords ? _glossary.HotwordsFor(Direction.ZhToEn) : null,
             Tts = c.ToTts(_cfg.DashScope.TtsModel),
             LeadInMs = c.LeadInMs,
@@ -318,12 +320,29 @@ public sealed class Engine : IDisposable
     public void PushToTalk(bool down)
     {
         if (Send == null || _sendVad != null) return;
+        var release = PushToTalkRelease.Speech;
         lock (_pttLock)
         {
             if (down == _pttDown) return;
             _pttDown = down;
-            if (down) Send.BeginUtterance(_preRoll!.Drain());
-            else Send.EndUtterance();
+            if (down)
+            {
+                _taps.Down();
+                Send.BeginUtterance(_preRoll!.Drain());
+            }
+            else
+            {
+                release = _cfg.Send.DoubleTapCancel ? _taps.Up() : PushToTalkRelease.Speech;
+                if (release == PushToTalkRelease.Speech) Send.EndUtterance();
+                else Send.DiscardCurrent(); // 点的这一下不是在说话
+            }
+        }
+        if (release == PushToTalkRelease.DoubleTap)
+        {
+            bool pending = Send.HasPending;
+            Log.Info(pending ? "双击按住说话键：取消刚说的那句" : "双击按住说话键：没有还没发出的内容");
+            if (pending) Send.Cancel("取消本句");
+            else Send.Notice(T("刚才那句已经发出去了，取消不了"));
         }
         StatusChanged?.Invoke();
     }

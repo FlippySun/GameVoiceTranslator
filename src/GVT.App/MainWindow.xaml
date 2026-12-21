@@ -639,6 +639,25 @@
                                         <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '按住说话期间，每说完一句（停顿约 0.7 秒）就先翻译发给队友，剩下的继续听，长话不用等到松键。&#x0a;已经发出去的分句不能再用取消键撤回；分句之间的翻译衔接也会差一点。&#x0a;只在“按住说话”并且“识别我的中文”选 Fun-ASR 时生效，下次点“开始”时生效。'}"/>
                                     </StackPanel>
                                 </CheckBox>
+                                <CheckBox x:Name="DoubleTapCheck" Style="{StaticResource Toggle}" Margin="0,12,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="DoubleTapText" Text="{l:T '松开后双击按住说话键：取消刚说的那句'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '说完松开后，看到识别出的文字不对，快速连按两下按住说话键，这句还没发出去的英文就全部丢掉。点的这两下本身不会录音。&#x0a;已经播给队友的部分撤不回来，所以配合下面的“发出前等一下”最好用。&#x0a;原来的“取消本句”快捷键照样能用。立即生效。'}"/>
+                                    </StackPanel>
+                                </CheckBox>
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
+                                    <TextBlock Text="{l:T '发出前等一下'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '英文译音准备好之后，先等一会儿再发给队友，留出时间看一眼文字、双击取消。浮窗上会显示倒计时。&#x0a;等得越久越从容，但队友听到得越晚。下次点“开始”时生效。'}"/>
+                                </StackPanel>
+                                <Border Style="{StaticResource SegmentHost}">
+                                    <StackPanel x:Name="HoldSegments" Orientation="Horizontal">
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Hold" Content="{l:T '不等'}" Tag="0"/>
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Hold" Content="{l:T '0.3 秒'}" Tag="300"/>
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Hold" Content="{l:T '0.5 秒（推荐）'}" Tag="500"/>
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Hold" Content="{l:T '1 秒'}" Tag="1000"/>
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="Hold" Content="{l:T '1.5 秒'}" Tag="1500"/>
+                                    </StackPanel>
+                                </Border>
                                 <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
                                     <TextBlock Text="{l:T '翻译引擎'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
                                     <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '快：qwen-flash。&#x0a;更准：qwen3.8-flash，更善于察觉听错的句子（标成“可能是”或不播报），每句多等约 0.35 秒。&#x0a;机器翻译：qwen-mt-flash 专用翻译模型。&#x0a;说话方式和翻译引擎在下次点“开始”时生效。'}"/>
