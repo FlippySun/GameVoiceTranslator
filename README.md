@@ -23,6 +23,8 @@
 ## ✨ 功能
 
 - **双向同声翻译**：按住说话键说中文，队友在游戏语音里听到自然口语化的英文；队友说英文，你在耳机里听到中文，同时保留压低的原声，不影响听脚步、枪声。
+- **像真人说话，不像机翻**：翻译时把意思和语气用对方母语玩家真会说的话说出来，而不是逐字对应；“翻译风格”可选快 / 均衡 / 自然（默认，最像真人，每句约 0.75 秒）。
+- **说错了来得及撤回**：说话过程中浮窗显示识别到的中文（已确认的正常显示，还可能变的部分淡色显示）；松开后发现不对，快速双击按住说话键就能取消，英文默认等 0.5 秒才发出，浮窗有倒计时。
 - **按游戏切换术语包**：内置使命召唤（DMZ / 多人）、三角洲行动、CS2、无畏契约、Apex 英雄、绝地求生、漫威争锋 7 个游戏的术语包（每个 145–250 个专有名词和黑话，枪名保留英文），同时用于识别热词和翻译约束。“术语”页可以改写、屏蔽、添加自己的词，导入导出术语包，或在“社区术语包”里直接下载别人分享的；在对话记录里改正过的词，经你同意后可以一键提交给开发者改进内置术语包。
 - **更快听到队友**：队友一停顿就先翻译、先合成，说完和预想的一样就直接播；left、behind、one shot 这类短报点直接查表，不等大模型。
 - **语音包**：自带 38 段常用梗音频，点一下就放给队友听，也可以拖入自己的音频。
@@ -32,7 +34,7 @@
 - **边说边翻（可选）**：按住说话期间每说完一句就先发给队友，长话不用等到松键。
 - **按住说原声**：按住鼠标后侧键说话时，原声直接发给队友、不翻译（例如和会中文的队友说话、喊名字）。
 - **中文 / English 界面**：左下角一键切换，第一次打开跟随系统语言；安装包也有英文界面。
-- **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种英文、中文音色，支持用一句话描述“设计”自己的声音。
+- **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种英文、中文音色，支持用一句话描述“设计”自己的声音；也可以朗读 20 秒，用你自己的声音说英文（试验）。
 - **游戏内字幕浮窗**：鼠标穿透、不抢焦点；按 F6 拖动、改大小、调透明度和配色，内容自动铺满浮窗。
 - **新手友好**：
   - 缺虚拟声卡时一键“安装环境”，自动从 VB-Audio 官网下载、校验签名、安装并配置好设备
@@ -93,6 +95,7 @@
 | 按键 | 作用 |
 |---|---|
 | 鼠标前侧键（按住） | 说话；松开后这句会完整翻译并发出 |
+| 鼠标前侧键（松开后快速双击） | 取消刚说的那句（还没发出去的部分） |
 | 鼠标后侧键（按住） | 说原声：麦克风原声直接发给队友，不翻译；还没播完的英文译音先暂停 |
 | F7 | 取消本句（已经播出去的无法撤回） |
 | F8 | 停止 / 恢复发送 |
@@ -193,4 +196,4 @@ installer/        Inno Setup 安装包脚本
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs can be browsed and downloaded in the app), answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard, can tell teammates apart with an on-device speaker-embedding model, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs can be browsed and downloaded in the app), answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard, can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.
