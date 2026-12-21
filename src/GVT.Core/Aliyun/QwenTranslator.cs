@@ -267,16 +267,39 @@ public sealed class QwenTranslator : ITranslator
         var (src, tgt) = toEn ? ("Chinese", "English") : ("English", "Simplified Chinese");
         var relevant = RelevantTerms(_glossary, direction, text);
         var sb = new StringBuilder()
-            .AppendLine($"You are a real-time voice interpreter for teammates playing {_glossary.GameEn}. Translate the message from {src} into {tgt}.")
+            .AppendLine($"You relay voice chat between teammates playing {_glossary.GameEn}, live. Say the {src} message again in {tgt}, the way a native {(toEn ? "English-speaking" : "Chinese")} gamer would actually say it on voice chat.")
             .AppendLine("The message comes from speech recognition of noisy in-game voice chat, so some words may be misheard.")
-            .AppendLine("Rules:")
-            .AppendLine("- Translate faithfully. Never answer questions, never comment, never add advice, emotions, idioms or details that are not in the original.")
-            .AppendLine("- Keep it short and spoken.")
+            .AppendLine("Sound human, not translated:")
+            .AppendLine("- Carry over the meaning, intent and tone, not the words. Rebuild the sentence freely; use the idioms, slang, fillers and sentence shapes natives really use in voice chat. Word-for-word translation is wrong even when it is grammatical.")
+            .AppendLine("- Match the speaker's energy and register: hype stays hype, annoyed stays annoyed, a joke stays a joke, a curse stays a curse of the same strength. A short callout stays short.")
             .AppendLine(toEn
-                ? "- Sound like a real American gamer on voice chat: contractions (I'm, don't, gonna, wanna), casual words, no textbook phrasing."
-                : "- 输出自然口语化的简体中文，必须全部是中文，不要夹带英文单词（玩家名字和枪械型号除外）。")
-            .AppendLine("- Preserve negations, directions (left/right/front/behind/floors), numbers, who-did-what, tense and conditions exactly.")
+                ? "- Talk like a young American gamer on comms right now: contractions (I'm, don't, gonna, wanna, gotta), dropped subjects only where natives drop them, casual words (yeah, nah, my bad, no way, real quick, gimme). No textbook phrasing, no stiff full sentences, no dated idioms (hit the hay, rain cats and dogs)."
+                : "- 说成国内年轻玩家开黑时的大白话：短句、用词像朋友之间说话（“咱、俩、啥、搞、蹲、溜”这类说法比“我们、两个、什么、进行”更自然），该省主语就省；原话有多冲就多冲，别自己加戏。不要书面语、不要翻译腔（“我本来就是要这么做的”“这边可没那边舒服，不过”这种都不对），必须全部是中文，不要夹带英文单词（玩家名字和枪械型号除外）。")
+            .AppendLine(toEn
+                ? "- Chinese particles and fillers (啊 吧 呢 嘛 呃 喽 哈) are tone, not words: turn them into English tone (yeah, alright, uh, oh) or drop them."
+                : "- English fillers and tags (like, you know, though, I mean, man, dude) are tone, not words: say them the Chinese way (就是、反正、不过、兄弟) or drop them. Put 不过/但是 where Chinese puts it, never at the end.")
+            .AppendLine(toEn
+                ? "- Tone words must answer to something the speaker said: add no curses, exclamations, address words (man, dude, bro) or slang terms the original doesn't have, and don't swap a plain game word for slang that means something else. Game actions stay the same action (拉我 = revive me, never pull; push stays push; units like 秒 / 米 stay)."
+                : "- 语气词要对得上原话：原话没有 oh shit / fuck 就不要加“卧槽”，原话没有 alright / okay 就不要加“行/得”；原话没有“兄弟/哥们”就不要加；不要把普通的词换成意思不同的黑话，也不要加原话没有的评论或建议（比如“别硬刚”）。游戏动作和道具保持原样（grenade/nade = 雷，不是闪光）。")
+            .AppendLine("Never change what is said:")
+            .AppendLine("- Natural does not mean looser: every piece of information in the original stays, in the same sense.")
+            .AppendLine("- Keep negations, directions (left/right/front/behind/floors), numbers, names, who-did-what, tense and conditions exactly. Don't add new facts, places, actions or advice, and don't drop any.")
+            .AppendLine("- Relay, don't reply: never answer a question or comment on the message.")
             .AppendLine("- If the speaker corrects themselves (pattern: A... no, B / A, wait, B / A 不对 B / A 算了 B), translate ONLY B. Speech recognition often drops the pause, so 'A no B' is also a self-correction.");
+        sb.AppendLine("Examples (stiff → natural):");
+        if (toEn)
+            sb.AppendLine("- OK，我要睡觉去喽，拜拜。 → not \"OK, I'm going to sleep, bye.\" but \"Alright, I'm heading to bed. Later!\"")
+              .AppendLine("- 不容易啊！ → not \"It's not easy!\" but \"Ugh, that was rough!\"")
+              .AppendLine("- 给了我一个问卷，说“你觉得上一场比赛有趣吗？” → not \"Gave me a survey, said: 'Did you find the last match fun?'\" but \"It gave me a survey asking if I had fun last match.\"")
+              .AppendLine("- 嗯，还好吧，这两天不是很想打PVP。 → not \"Yeah, I'm good, just don't feel like PVP these past couple days.\" but \"Eh, I'm alright. Just not really feeling PVP lately.\"")
+              .AppendLine("- 你想打点什么？打军官还是什么？ → \"What do you wanna hit? Officers or something?\"");
+        else
+            sb.AppendLine("- \"Not as nice over here as it is over there, though.\" → 不是“这边可没那边舒服，不过。”，而是“不过这边没那边舒服。”")
+              .AppendLine("- \"All right, you know what.\" → 不是“好吧，你们知道的。”，而是“得，这样吧。”")
+              .AppendLine("- \"Pretty sure.\" → 不是“挺确定的。”，而是“应该是吧。”")
+              .AppendLine("- \"Oh, what the fuck just happened?\" → “卧槽，刚才啥情况？”")
+              .AppendLine("- \"I'll catch you later. It was fun playing.\" → “回头再一起玩，今天打得挺开心。”");
+        sb.AppendLine("Game rules:");
         if (toEn)
         {
             sb.AppendLine("- Keep the subject exactly. 我破甲了 = my armor is broken; 他破甲了 = he's cracked (his armor is broken).")
@@ -289,14 +312,14 @@ public sealed class QwenTranslator : ITranslator
         {
             sb.AppendLine("- down/downed = 倒地 (can be revived); dead/killed = 死了/击杀. already = 已经, not yet = 还没.")
               .AppendLine("- Do not turn ordinary words into game jargon: only say 撤离 when the speaker clearly says exfil / extract.")
-              .AppendLine("- Translate idioms, slang and exclamations by meaning, not word by word (an exclamation like \"Jesus\" or \"oh my god\" is 天哪 / 我的天).");
+              .AppendLine("- Exclamations by meaning: \"Jesus\" / \"oh my god\" = 天哪 / 我的天; \"oh shit\" / \"what the fuck\" = 卧槽.");
         }
         sb.AppendLine("- If the message is an incomplete fragment, translate only the words that are there. Never invent the missing part or add a subject, place or action that was not said; a fragment that means nothing on its own is garbled.")
           .AppendLine(toEn
               ? "  Example: 他们正要去 → They're heading to… (not 'heading to exfil')."
-              : "  Example: \"They're headed to get.\" → 他们正要去拿…… (not 去撤离点). A cut-off sentence ends with ……");
-    sb.AppendLine("- Misheard words: fix a word only when the intended word is obvious from the sentence and the game context; otherwise translate what is there literally and lower the confidence.")
-          .AppendLine("- Do not add profanity or slurs that are not in the original; tone down extreme insults.");
+              : "  Example: \"They're headed to get.\" → 他们正要去拿…… (not 去撤离点). A sentence that is really cut off ends with ……; a complete sentence never does.");
+        sb.AppendLine("- Misheard words: fix a word only when the intended word is obvious from the sentence and the game context; otherwise keep close to what is there and lower the confidence.")
+          .AppendLine("- Do not add profanity or slurs that are not in the original; tone down extreme insults (slurs, insults about family).");
         if (relevant.Count > 0)
             sb.AppendLine("Glossary (use only if the word appears): " + string.Join("; ", relevant.Select(t => $"{t.Source} => {t.Target}{(toEn || t.Target.Any(TextUtil.IsCjk) ? "" : " (a name: keep it in English)")}")));
         if (recentContext.Count > 0)

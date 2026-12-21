@@ -163,10 +163,14 @@ public static class Regression
     /// （英文按整词比较，单个字母区分大小写，例如 !A 不会误伤 “a”）。
     /// </summary>
     public static string[] Missing(string translation, IReadOnlyList<string> must)
-        => must.Where(m => m.StartsWith('!')
+    {
+        // 口语里的“俩 / 仨”就是“两个 / 三个”：找关键词时当成“两 / 三”（禁止词照原文比）
+        var spoken = translation.Replace('俩', '两').Replace('仨', '三');
+        return must.Where(m => m.StartsWith('!')
                 ? Forbidden(translation, m[1..])
-                : !m.Split('/').Any(alt => translation.Contains(alt, StringComparison.OrdinalIgnoreCase)))
+                : !m.Split('/').Any(alt => spoken.Contains(alt, StringComparison.OrdinalIgnoreCase)))
             .ToArray();
+    }
 
     private static bool Forbidden(string translation, string word)
     {

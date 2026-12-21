@@ -659,14 +659,14 @@
                                     </StackPanel>
                                 </Border>
                                 <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
-                                    <TextBlock Text="{l:T '翻译引擎'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '快：qwen-flash。&#x0a;更准：qwen3.8-flash，更善于察觉听错的句子（标成“可能是”或不播报），每句多等约 0.35 秒。&#x0a;机器翻译：qwen-mt-flash 专用翻译模型。&#x0a;说话方式和翻译引擎在下次点“开始”时生效。'}"/>
+                                    <TextBlock Text="{l:T '翻译风格'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '三档都按“像母语玩家在语音里说话”来翻：意思不变，说法换成对方母语里真会说的话。区别只在模型：&#x0a;快：qwen-flash，每句约 0.45 秒，最便宜；但把意思翻错的情况明显更多（实测约为“自然”的两倍）。&#x0a;均衡：qwen3.7-flash，每句约 0.6 秒，价格和“快”差不多。&#x0a;自然：qwen3.8-flash，每句约 0.75 秒，听起来最像真人；价格约为“快”的 4 倍，每千句也不到 1 元。&#x0a;下次点“开始”时生效。'}"/>
                                 </StackPanel>
                                 <Border Style="{StaticResource SegmentHost}">
                                     <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="TrLlm" Style="{StaticResource Segment}" GroupName="Tr" Content="{l:T '快（推荐）'}"/>
-                                        <RadioButton x:Name="TrLlmPlus" Style="{StaticResource Segment}" GroupName="Tr" Content="{l:T '更准'}"/>
-                                        <RadioButton x:Name="TrMt" Style="{StaticResource Segment}" GroupName="Tr" Content="{l:T '机器翻译'}"/>
+                                        <RadioButton x:Name="TrFast" Style="{StaticResource Segment}" GroupName="Tr" Content="{l:T '快'}"/>
+                                        <RadioButton x:Name="TrBalanced" Style="{StaticResource Segment}" GroupName="Tr" Content="{l:T '均衡'}"/>
+                                        <RadioButton x:Name="TrNatural" Style="{StaticResource Segment}" GroupName="Tr" Content="{l:T '自然（推荐）'}"/>
                                     </StackPanel>
                                 </Border>
                                 <Grid Margin="0,14,0,0">

@@ -103,7 +103,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         LoadDevices();
         ShowGuide("MW4");
         (_cfg.Send.Gate == GateMode.PushToTalk ? GatePtt : GateVad).IsChecked = true;
-        (_cfg.DashScope.Translator == TranslatorKind.Mt ? TrMt : _cfg.DashScope.LlmModel == "qwen3.8-flash" ? TrLlmPlus : TrLlm).IsChecked = true;
+        (_cfg.DashScope.LlmModel switch { TranslationStyles.Fast => TrFast, TranslationStyles.Balanced => TrBalanced, _ => TrNatural }).IsChecked = true;
         (IsQwen3Asr(_cfg.Receive.AsrModel) ? RecvAsrQwen3 : RecvAsrFun).IsChecked = true;
         (IsQwen3Asr(_cfg.Send.AsrModel) ? SendAsrQwen3 : SendAsrFun).IsChecked = true;
         SaveAudioCheck.IsChecked = _cfg.Debug.SaveUtteranceAudio;
@@ -440,8 +440,10 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         _cfg.Receive.SourceDevice = Picked(SourceCombo);
         _cfg.Receive.HeadphoneDevice = Picked(HeadphoneCombo);
         _cfg.Send.Gate = GateVad.IsChecked == true ? GateMode.VoiceActivity : GateMode.PushToTalk;
-        _cfg.DashScope.Translator = TrMt.IsChecked == true ? TranslatorKind.Mt : TranslatorKind.Llm;
-        _cfg.DashScope.LlmModel = TrLlmPlus.IsChecked == true ? "qwen3.8-flash" : "qwen-flash";
+        _cfg.DashScope.Translator = TranslatorKind.Llm;
+        _cfg.DashScope.LlmModel = TrFast.IsChecked == true ? TranslationStyles.Fast
+            : TrBalanced.IsChecked == true ? TranslationStyles.Balanced
+            : TranslationStyles.Natural;
         _cfg.Receive.AsrModel = RecvAsrFun.IsChecked == true ? "fun-asr-realtime" : "qwen3-asr-flash-realtime";
         _cfg.Send.AsrModel = SendAsrQwen3.IsChecked == true ? "qwen3-asr-flash-realtime" : "fun-asr-realtime";
         _cfg.Send.StreamWhileHolding = StreamCheck.IsChecked == true;

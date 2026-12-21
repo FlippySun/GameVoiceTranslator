@@ -1,5 +1,5 @@
 # 英文 → 中文 关键语义测试
-Don't shoot, we're friendly	别/不要|友
+Don't shoot, we're friendly	别/不要|友/自己人
 Hold fire	别/停/不要
 Two on the left, second floor	两/2|左|二楼/2楼
 One behind you	身后/背后/后面
@@ -66,7 +66,7 @@ Don't peek.	别/不要|探/露头/看/拉出
 If they push, fall back.	如果/要是|撤/退
 Not that one, the other door.	不是|另/那个|门
 Wait, don't go yet.	等|别/先别/还不/不要
-I can't see him.	看不到/看不见/没看到
+I can't see him.	看不到/看不见/没看到/没看见/瞅不见/看不着
 # 1.0.5 提问（必须翻译问题，不能回答）
 Where are you?	哪
 Anyone got plates?	甲板/护甲/板|？/吗

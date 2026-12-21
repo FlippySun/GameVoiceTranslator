@@ -151,6 +151,24 @@ try
                 Opt("--prefix", ""), int.Parse(Opt("--limit", "100000")), int.Parse(Opt("--pause", "200")), int.Parse(Opt("--par", "8")));
         case "lang-probe" when args.Length > 1:
             return await LangProbe.RunAsync(cfg, SecretStore.GetApiKey()!, args[1], Opt("--prefix", ""), Opt("--out", "lang-probe.tsv"), int.Parse(Opt("--par", "8")));
+        case "natural-ab" when args.Length > 1:
+            return await NaturalAb.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
+                Opt("--variants", "qwen-flash@old,qwen-flash@new").Split(',', StringSplitOptions.RemoveEmptyEntries),
+                Opt("--judges", "deepseek-v4-pro,glm-5.4").Split(',', StringSplitOptions.RemoveEmptyEntries),
+                int.Parse(Opt("--n", "40")), int.Parse(Opt("--par", "6")), Opt("--out", "natural-ab.tsv"), Opt("--cache", "natural-ab-cache.json"));
+        case "models":
+        {
+            // 列出这个 Key 能用的模型（只打印包含关键字的）
+            using var http = new HttpClient();
+            using var req = new HttpRequestMessage(HttpMethod.Get, cfg.DashScope.CompatibleBaseUrl.TrimEnd('/') + "/models");
+            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", SecretStore.GetApiKey());
+            var json = await (await http.SendAsync(req)).Content.ReadAsStringAsync();
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var filter = args.Length > 1 ? args[1] : "";
+            foreach (var m in doc.RootElement.GetProperty("data").EnumerateArray().Select(m => m.GetProperty("id").GetString()!).Where(id => id.Contains(filter)).OrderBy(x => x))
+                Console.WriteLine(m);
+            return 0;
+        }
         case "lang-judge" when args.Length > 1:
             return await LangJudge.RunAsync(cfg, SecretStore.GetApiKey()!, args[1]);
         case "env-check":

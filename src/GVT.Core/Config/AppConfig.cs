@@ -18,6 +18,9 @@ public sealed class AppConfig
     public OverlayConfig Overlay { get; set; } = new();
     public DebugConfig Debug { get; set; } = new();
     public GeneralConfig General { get; set; } = new();
+    /// <summary>设置升级到第几版（老配置文件没有这个字段 = 0）。见 Upgrade。</summary>
+    public int SettingsRevision { get; set; }
+    public const int CurrentSettingsRevision = 1;
     public TermsConfig Terms { get; set; } = new();
     public UpdateConfig Update { get; set; } = new();
     public SoundboardConfig Soundboard { get; set; } = new();
@@ -60,12 +63,29 @@ public sealed class AppConfig
         {
             var cfg = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), JsonOptions) ?? new AppConfig();
             cfg.Hotkeys.ResolveNewDefaults();
+            cfg.Upgrade();
             cfg.Save(path); // 补齐新版本增加的字段
             return cfg;
         }
-        var created = new AppConfig();
+        var created = new AppConfig { SettingsRevision = CurrentSettingsRevision };
         created.Save(path);
         return created;
+    }
+
+    /// <summary>老版本的设置升级一次（每一步只做一次，用户之后再改的照常保留）。</summary>
+    public void Upgrade()
+    {
+        if (SettingsRevision < 1)
+        {
+            // 1.0.6：翻译改成“像母语玩家说话”的新规则，大家先用“自然”档（qwen3.8-flash）；
+            // 机器翻译（qwen-mt）跟不了新规则，设置页不再提供，用它的也换到“自然”档
+            DashScope.Translator = TranslatorKind.Llm;
+            DashScope.LlmModel = TranslationStyles.Natural;
+            // 费用估算按“自然”档的价格（之前是 qwen-flash 附近的旧价）
+            if (Budget.MtYuanPerMInputTokens == 0.7) Budget.MtYuanPerMInputTokens = 0.8;
+            if (Budget.MtYuanPerMOutputTokens == 1.95) Budget.MtYuanPerMOutputTokens = 2.7;
+        }
+        SettingsRevision = CurrentSettingsRevision;
     }
 
     public void Save(string? path = null)
@@ -93,7 +113,8 @@ public sealed class DashScopeConfig
     /// <summary>llm = 通用模型 + 规则提示词（默认，实测改口和主语更准）；mt = qwen-mt 专用翻译模型。</summary>
     public TranslatorKind Translator { get; set; } = TranslatorKind.Llm;
     public string MtModel { get; set; } = "qwen-mt-flash";
-    public string LlmModel { get; set; } = "qwen-flash";
+    /// <summary>翻译模型。设置页的三档翻译风格见 TranslationStyles，默认“自然”。</summary>
+    public string LlmModel { get; set; } = TranslationStyles.Natural;
 
     public int RequestTimeoutMs { get; set; } = 8000;
     /// <summary>音频推完后等识别结果的上限。正常 0.3 秒内返回；超时就换新连接重试一次。</summary>
@@ -161,6 +182,20 @@ public sealed class CustomVoiceConfig
 }
 
 public enum TranslatorKind { Mt, Llm }
+
+/// <summary>
+/// 设置页的三档翻译风格（都用“像母语玩家说话”的规则，只是模型不同）。2026-12-21 用 40 句我说的中文 + 40 句队友的英文实测，两个模型盲评：
+/// 快 = qwen-flash：约 0.45 秒，最便宜，但英译中偶尔会把意思说走样；
+/// 均衡 = qwen3.7-flash：约 0.6 秒，价格和“快”差不多；
+/// 自然 = qwen3.8-flash：约 0.75 秒，听起来最像真人，价格约为“快”的 4 倍（每千句不到 1 元）。
+/// 更大的模型（qwen3.8-max、qwen4-max、qwen3.7-plus）和“先翻再润色”两步法都更慢，也没有更自然，所以不提供。
+/// </summary>
+public static class TranslationStyles
+{
+    public const string Fast = "qwen-flash";
+    public const string Balanced = "qwen3.7-flash";
+    public const string Natural = "qwen3.8-flash";
+}
 
 public enum GateMode { PushToTalk, VoiceActivity }
 
@@ -309,8 +344,9 @@ public sealed class BudgetConfig
     public double SessionBudgetYuan { get; set; } = 5.0;
     public double AsrYuanPerSecond { get; set; } = 0.00033;
     public double TtsYuanPer10kChars { get; set; } = 1.0;
-    public double MtYuanPerMInputTokens { get; set; } = 0.7;
-    public double MtYuanPerMOutputTokens { get; set; } = 1.95;
+    /// <summary>翻译价格（元/百万 token），按“自然”档 qwen3.8-flash 的价格估算；“快”“均衡”档实际更便宜。</summary>
+    public double MtYuanPerMInputTokens { get; set; } = 0.8;
+    public double MtYuanPerMOutputTokens { get; set; } = 2.7;
     /// <summary>qwen-audio-3.1-asr-flash-message / -streaming：输入 6 元/百万 token、输出 4.5 元/百万 token。</summary>
     public double AsrYuanPerMInputTokens { get; set; } = 6.0;
     public double AsrYuanPerMOutputTokens { get; set; } = 4.5;
