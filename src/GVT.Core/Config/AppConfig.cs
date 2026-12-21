@@ -373,11 +373,7 @@ public sealed class SoundboardConfig
     public bool MonitorInHeadphones { get; set; } = true;
 }
 
+/// <summary>试验功能开关。1.0.6 起“用我的声音”（声音复刻）直接显示，旧配置里的 VoiceClone 读取时忽略。</summary>
 public sealed class LabsConfig
 {
-    /// <summary>
-    /// “用我的声音”（声音复刻）：实测通过前默认不显示（见 docs/research/voice-clone.md 第 8 节）。
-    /// 在 config.json 里改成 true，或在设置页“试验功能”里打开。
-    /// </summary>
-    public bool VoiceClone { get; set; }
 }

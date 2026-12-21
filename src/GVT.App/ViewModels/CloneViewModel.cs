@@ -39,9 +39,6 @@ public sealed partial class CloneViewModel : PageViewModel
         _recorder.AutoStopped += () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => { if (Step == CloneStep.Recording) FinishRecording(); });
     }
 
-    /// <summary>试验功能开关（设置页 / config.json 的 Labs.VoiceClone）。</summary>
-    public bool Enabled => S.Config.Labs.VoiceClone;
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIntro), nameof(IsRecording), nameof(IsReview), nameof(IsCreating), nameof(IsDone))]
     private CloneStep _step;
@@ -69,7 +66,6 @@ public sealed partial class CloneViewModel : PageViewModel
 
     public void Refresh()
     {
-        OnPropertyChanged(nameof(Enabled));
         OnPropertyChanged(nameof(Mine));
         OnPropertyChanged(nameof(HasMine));
         OnPropertyChanged(nameof(MineText));

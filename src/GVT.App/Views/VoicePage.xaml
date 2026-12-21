@@ -130,7 +130,7 @@
                     </Border>
 
                     <!-- ========== 用我的声音（声音复刻，试验功能） ========== -->
-                    <Border Style="{StaticResource Inset}" Margin="0,12,0,0" DataContext="{Binding Clone}" Visibility="{Binding Enabled, Converter={StaticResource Vis}}">
+                    <Border Style="{StaticResource Inset}" Margin="0,12,0,0" DataContext="{Binding Clone}">
                         <StackPanel>
                             <DockPanel Margin="0,0,0,10">
                                 <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Padding="8,1" Background="{StaticResource B.Surface3}" VerticalAlignment="Center">
