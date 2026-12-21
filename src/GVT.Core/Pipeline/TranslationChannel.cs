@@ -20,6 +20,12 @@ public sealed class ChannelOptions
     /// <summary>识别热词（词 → 权重）。</summary>
     public IReadOnlyDictionary<string, int>? AsrHotwords { get; init; }
     public bool AsrDisfluencyRemoval { get; init; }
+    /// <summary>说话过程中显示用的识别模型（另开一路，只用来显示）；空 = 显示主识别的中间结果。</summary>
+    public string? PreviewAsrModel { get; init; }
+    /// <summary>显示用识别的即时热词。</summary>
+    public IReadOnlyDictionary<string, int>? PreviewHotwords { get; init; }
+    /// <summary>主识别出结果后，显示用识别这么久（毫秒）还没跟上就当它坏了，这句改回显示主识别的中间结果。</summary>
+    public int PreviewStallMs { get; init; } = 3000;
     /// <summary>预编译热词表 ID（后台建好后填进来，下一句生效）。</summary>
     public string? AsrVocabularyId { get; set; }
     /// <summary>可在运行中替换（下一句生效）。</summary>
@@ -149,9 +155,15 @@ public sealed class TranslationChannel
                 u.LastPartial = t;
                 string shown;
                 long id;
-                bool paused;
-                lock (_lock) { shown = RemoveSpokenPrefix(t, u.ConsumedText); id = u.Id; paused = u.Paused && _current == u; }
-                if (shown.Length > 0) Emit(id, SubtitleKind.Partial, shown);
+                bool paused, previewing;
+                lock (_lock)
+                {
+                    shown = RemoveSpokenPrefix(t, u.ConsumedText);
+                    id = u.Id;
+                    paused = u.Paused && _current == u;
+                    previewing = PreviewAliveLocked(u);
+                }
+                if (shown.Length > 0 && !previewing) Emit(id, SubtitleKind.Partial, shown);
                 // 停顿中识别结果还在更新（识别比声音慢一点）：用新的结果再推测一次
                 if (paused) TrySpeculate(u, SpeculationText(u));
             };
@@ -165,9 +177,103 @@ public sealed class TranslationChannel
             if (_opt.StreamSentences && u.Asr is ISentenceAsr sentences) sentences.SentenceFinal += (sid, text) => OnSentenceFinal(u, sid, text);
             u.Asr.Push(preRoll16k);
             u.Recorded?.AddRange(preRoll16k.ToArray());
+            StartPreviewLocked(u);
+            u.Preview?.Push(preRoll16k);
             _current = u;
         }
         SetStage(ChannelStage.Listening);
+    }
+
+    // ---------- 说话过程中显示的文字 ----------
+
+    /// <summary>
+    /// 另开一路识别专门用来显示说话过程中的文字（主识别的中间结果经常整句不对，见 SendConfig.PreviewAsrModel）。
+    /// 连续两次结果一致的开头部分正常显示，后面还没确认的尾巴淡色显示。翻译仍用主识别的结果。
+    /// </summary>
+    private void StartPreviewLocked(Utterance u)
+    {
+        if (string.IsNullOrWhiteSpace(_opt.PreviewAsrModel)) return;
+        try
+        {
+            u.Preview = _services.StartAsr(new AsrRequest(_opt.AsrLanguageHint, _opt.AsrContext)
+            {
+                Model = _opt.PreviewAsrModel,
+                Hotwords = _opt.PreviewHotwords,
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("无法开显示用的识别，改为显示主识别的中间结果：" + ex.Message);
+            return;
+        }
+        u.Preview.Partial += t =>
+        {
+            string stable, tail;
+            long id;
+            lock (_lock)
+            {
+                if (_current != u || u.PreviewDead) return;
+                var agreed = AgreedPrefix(t, u.PreviewLast);
+                u.PreviewLast = t;
+                u.MainAheadTicks = 0;
+                (stable, tail) = SplitShown(t, agreed, u.ConsumedText);
+                id = u.Id;
+            }
+            if (stable.Length + tail.Length > 0) Emit(id, SubtitleKind.Partial, stable, tail);
+        };
+    }
+
+    /// <summary>
+    /// 主识别出了新结果时调用（持有 _lock）：显示用识别还在正常工作就返回 true。
+    /// 主识别已经出结果 PreviewStallMs 毫秒了、显示用识别却一直没跟上，就判定它坏了，这句之后都显示主识别的。
+    /// </summary>
+    private bool PreviewAliveLocked(Utterance u)
+    {
+        if (u.Preview == null || u.PreviewDead) return false;
+        if (u.MainAheadTicks == 0) u.MainAheadTicks = Stopwatch.GetTimestamp();
+        if (Stopwatch.GetElapsedTime(u.MainAheadTicks).TotalMilliseconds < _opt.PreviewStallMs) return true;
+        u.PreviewDead = true;
+        Log.Warn($"{_opt.Name}#{u.Id} 显示用的识别 {_opt.PreviewStallMs} ms 没跟上，改为显示主识别的中间结果");
+        return false;
+    }
+
+    /// <summary>
+    /// 把显示用识别的结果分成“已确认”和“还没确认的尾巴”，并去掉已经单独发出去的分句（边说边翻）。
+    /// agreed 是 text 和上一次结果一致的开头部分。
+    /// </summary>
+    internal static (string Stable, string Tail) SplitShown(string text, string agreed, string spoken)
+    {
+        var full = RemoveSpokenPrefix(text, spoken);
+        var stable = agreed.Length == 0 ? "" : RemoveSpokenPrefix(agreed, spoken);
+        if (!full.StartsWith(stable, StringComparison.Ordinal)) return ("", full);
+        return (stable, full[stable.Length..]);
+    }
+
+    /// <summary>a 里和 b 一致（忽略标点、空格和大小写）的开头部分，保留 a 原样（含紧跟其后的标点）。</summary>
+    internal static string AgreedPrefix(string a, string b)
+    {
+        int j = 0, end = 0;
+        for (int i = 0; i < a.Length; i++)
+        {
+            if (!char.IsLetterOrDigit(a[i])) { if (end == i) end = i + 1; continue; }
+            while (j < b.Length && !char.IsLetterOrDigit(b[j])) j++;
+            if (j >= b.Length || char.ToLowerInvariant(b[j]) != char.ToLowerInvariant(a[i])) break;
+            j++;
+            end = i + 1;
+        }
+        return a[..end].TrimEnd();
+    }
+
+    /// <summary>这句说完了：显示用识别收尾（拿到用量好计费）后关掉。</summary>
+    private void FinishPreview(IAsrSession? preview)
+    {
+        if (preview == null) return;
+        _ = Task.Run(async () =>
+        {
+            try { await preview.FinishAsync(CancellationToken.None).ConfigureAwait(false); } catch { }
+            ChargeAsr(preview);
+            await preview.DisposeAsync().ConfigureAwait(false);
+        });
     }
 
     public void PushAudio(ReadOnlySpan<float> samples16k, float pan = 0)
@@ -177,6 +283,7 @@ public sealed class TranslationChannel
             var u = _current;
             if (u == null) return;
             u.Asr?.Push(samples16k);
+            u.Preview?.Push(samples16k);
             u.Recorded?.AddRange(samples16k.ToArray());
             float energy = 0;
             foreach (var s in samples16k) energy += s * s;
@@ -252,6 +359,8 @@ public sealed class TranslationChannel
         var u = _current;
         _current = null;
         if (u == null) return;
+        FinishPreview(u.Preview);
+        u.Preview = null;
         u.EndTicks = Stopwatch.GetTimestamp();
         if (u.PauseTicks == 0) u.PauseTicks = u.EndTicks;
         RememberAudio(u.Id, u.Recorded);
@@ -281,6 +390,8 @@ public sealed class TranslationChannel
         }
         cur?.Asr?.Abort();
         if (cur?.Asr != null) _ = cur.Asr.DisposeAsync().AsTask();
+        cur?.Preview?.Abort();
+        if (cur?.Preview != null) _ = cur.Preview.DisposeAsync().AsTask();
         _player.CancelBelowEpoch(Epoch, reason);
         // 不 Dispose：在途任务可能还会对它的 Token 注册回调
         try { old.Cancel(); } catch { }
@@ -1183,8 +1294,8 @@ public sealed class TranslationChannel
         return buf;
     }
 
-    private void Emit(long id, SubtitleKind kind, string text)
-        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now));
+    private void Emit(long id, SubtitleKind kind, string text, string tail = "")
+        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now) { Tail = tail });
 
     private void SetStage(ChannelStage s)
     {
@@ -1200,6 +1311,14 @@ public sealed class TranslationChannel
         public int Epoch { get; } = epoch;
         public CancellationToken Token { get; } = token;
         public IAsrSession? Asr { get; set; }
+        /// <summary>说话过程中显示用的识别（只用来显示，松键时关掉）。</summary>
+        public IAsrSession? Preview { get; set; }
+        /// <summary>显示用识别上一次的结果（判断哪部分已经确认）。</summary>
+        public string PreviewLast { get; set; } = "";
+        /// <summary>显示用识别上次出结果之后，主识别第一次出新结果的时刻（0 = 显示用识别没有落后）。</summary>
+        public long MainAheadTicks { get; set; }
+        /// <summary>显示用识别长时间没动静，这句改回显示主识别的中间结果。</summary>
+        public bool PreviewDead { get; set; }
         public SpeechSlot? Slot { get; set; }
         public long EndTicks { get; set; }
         public float PanSum { get; set; }

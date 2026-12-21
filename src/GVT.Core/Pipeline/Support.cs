@@ -157,7 +157,11 @@ public sealed class UsageMeter(BudgetConfig budget)
 /// <summary>Speaker：这句是哪个队友（Text 是标签 A / B / C…）。</summary>
 public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker }
 
-public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKind Kind, string Text, DateTime At);
+public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKind Kind, string Text, DateTime At)
+{
+    /// <summary>识别中间结果里还没确认、可能还会变的尾巴（Partial 用，界面淡色显示在 Text 后面）。</summary>
+    public string Tail { get; init; } = "";
+}
 
 public sealed class LatencyRecord
 {

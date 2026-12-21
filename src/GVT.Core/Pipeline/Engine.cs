@@ -124,6 +124,8 @@ public sealed class Engine : IDisposable
             AsrModel = c.AsrModel,
             AsrLanguageHint = c.AsrLanguageHint,
             AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(Direction.ZhToEn) : null,
+            PreviewAsrModel = c.PreviewAsrModel,
+            PreviewHotwords = _cfg.DashScope.UseAsrHotwords ? _glossary.HotwordsFor(Direction.ZhToEn) : null,
             Tts = c.ToTts(_cfg.DashScope.TtsModel),
             LeadInMs = c.LeadInMs,
             LeadInLevel = c.LeadInLevel,

@@ -24,6 +24,7 @@ public enum ItemState { Listening, Translating, Done, Skipped, Error, System }
 public sealed class TimelineItem : Observable
 {
     private string _source = "";
+    private string _tail = "";
     private string _translation = "";
     private string _note = "";
     private ItemState _state;
@@ -117,6 +118,8 @@ public sealed class TimelineItem : Observable
     public string TimeText => Time.ToString("HH:mm:ss");
 
     public string Source { get => _source; set { if (Set(ref _source, value)) RaiseTexts(); } }
+    /// <summary>识别中：还没确认、可能还会变的尾巴（淡色跟在 Source 后面）。</summary>
+    public string Tail { get => _tail; set { if (Set(ref _tail, value)) RaiseTexts(); } }
     public string Translation { get => _translation; set { if (Set(ref _translation, value)) RaiseTexts(); } }
     public string Note { get => _note; set { if (Set(ref _note, value)) RaiseTexts(); } }
     public ItemState State { get => _state; set { if (Set(ref _state, value)) RaiseTexts(); } }
@@ -147,7 +150,11 @@ public sealed class TimelineItem : Observable
     /// <summary>大字：有译文显示译文（这才是对方听到 / 我听到的内容），否则显示正在识别的原文。</summary>
     public string Primary => !string.IsNullOrEmpty(Translation) ? Translation
         : IsSystem ? Note
-        : !string.IsNullOrEmpty(Source) ? Source : "…";
+        : !string.IsNullOrEmpty(Source) ? Source
+        : string.IsNullOrEmpty(PendingTail) ? "…" : "";
+
+    /// <summary>大字后面淡色显示的部分：正在听、还没确认的文字。</summary>
+    public string PendingTail => State == ItemState.Listening && string.IsNullOrEmpty(Translation) && !IsSystem ? _tail : "";
 
     /// <summary>小字：原文。</summary>
     public string Secondary => !string.IsNullOrEmpty(Translation) ? Source : "";
@@ -186,6 +193,7 @@ public sealed class TimelineItem : Observable
     private void RaiseTexts()
     {
         Raise(nameof(Primary));
+        Raise(nameof(PendingTail));
         Raise(nameof(Secondary));
         Raise(nameof(HasSecondary));
         Raise(nameof(StateText));
@@ -233,10 +241,11 @@ public sealed class TimelineStore
         switch (e.Kind)
         {
             case SubtitleKind.Partial:
-                if (item.State is ItemState.Listening) item.Source = e.Text;
+                if (item.State is ItemState.Listening) { item.Source = e.Text; item.Tail = e.Tail; }
                 break;
             case SubtitleKind.Source:
                 item.Source = e.Text;
+                item.Tail = "";
                 if (item.State == ItemState.Listening) item.State = ItemState.Translating;
                 break;
             case SubtitleKind.Translation:

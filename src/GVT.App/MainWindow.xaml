@@ -132,8 +132,8 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
-                            <TextBlock x:Name="Primary" Text="{Binding Primary}" FontSize="16" FontWeight="Medium"
-                                       Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="23"/>
+                            <TextBlock x:Name="Primary" FontSize="16" FontWeight="Medium"
+                                       Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="23"><Run Text="{Binding Primary, Mode=OneWay}"/><Run Text="{Binding PendingTail, Mode=OneWay}" Foreground="{StaticResource B.Text3}" FontWeight="Normal"/></TextBlock>
                             <TextBlock Text="{Binding Secondary}" FontSize="12.5" Foreground="{StaticResource B.Text3}" TextWrapping="Wrap"
                                        Margin="0,4,0,0" Visibility="{Binding HasSecondary, Converter={StaticResource BoolVis}}"/>
                         </StackPanel>

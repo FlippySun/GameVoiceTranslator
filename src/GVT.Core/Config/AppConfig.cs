@@ -183,6 +183,11 @@ public sealed class SendConfig
     public string AsrLanguageHint { get; set; } = "zh";
     /// <summary>识别我说的中文的模型。实测 fun-asr-realtime（配游戏热词）在中文上最稳。</summary>
     public string AsrModel { get; set; } = "fun-asr-realtime";
+    /// <summary>
+    /// 说话过程中浮窗显示用的识别（另开一路，只用来显示，翻译仍用 AsrModel 的结果）。空 = 不另开，直接显示 AsrModel 的中间结果。
+    /// 实测（1.0.6，60 句真实录音按真实语速回放）：fun-asr 的中间结果有 29% 的时刻整句明显不对，这个模型配“连续两次一致才算确认”降到 5%，且不再跳字。
+    /// </summary>
+    public string PreviewAsrModel { get; set; } = "qwen-audio-3.1-asr-flash-message";
     public string Voice { get; set; } = "Andy_v3.1";
     public VoiceStyle Style { get; set; } = VoiceStyle.Casual;
     /// <summary>自定义说话风格（自然语言），填写后覆盖 Style。</summary>

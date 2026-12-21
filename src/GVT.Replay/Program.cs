@@ -140,6 +140,12 @@ try
             return await AsrAb.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "100000")),
                 int.Parse(Opt("--realtime", "0")), Opt("--out", "asr-ab.tsv"), int.Parse(Opt("--par", "8")));
+        case "partial-probe" when args.Length > 1:
+            return await PartialProbe.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
+                Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "60")),
+                int.Parse(Opt("--par", "8")), Opt("--out", "partial-probe.tsv"));
+        case "partial-rescore" when args.Length > 2:
+            return PartialProbe.Rescore(args[1], args[2]);
         case "spec-probe" when args.Length > 1:
             return await SpecProbe.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--prefix", ""), int.Parse(Opt("--limit", "100000")), int.Parse(Opt("--pause", "200")), int.Parse(Opt("--par", "8")));
@@ -402,6 +408,8 @@ async Task<int> RunPipeline(string wavDir, bool fast)
         AsrLanguageHint = isSend ? cfg.Send.AsrLanguageHint
             : Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel) || Qwen3AsrFlashSession.Handles(cfg.Receive.AsrModel) ? null : cfg.Receive.AsrLanguageHint,
         AsrContext = cfg.DashScope.UseGlossaryAsAsrContext ? glossary.AsrContextFor(direction) : null,
+        PreviewAsrModel = isSend && !Flag("--no-preview") ? cfg.Send.PreviewAsrModel : null,
+        PreviewHotwords = cfg.DashScope.UseAsrHotwords ? glossary.HotwordsFor(direction) : null,
         FilterBackchannel = !isSend && cfg.Receive.SkipBackchannel,
         LowConfidencePrefix = isSend ? "" : cfg.Receive.LowConfidencePrefix,
         Tts = isSend ? cfg.Send.ToTts(cfg.DashScope.TtsModel) : cfg.Receive.ToTts(cfg.DashScope.TtsModel),
@@ -423,7 +431,13 @@ async Task<int> RunPipeline(string wavDir, bool fast)
     var records = new List<LatencyRecord>();
     TaskCompletionSource<LatencyRecord>? waiting = null;
     ch.Completed += r => { csv.Append(r); records.Add(r); waiting?.TrySetResult(r); };
-    ch.Subtitle += e => { if (e.Kind is SubtitleKind.Error or SubtitleKind.Dropped) Console.WriteLine($"   ! {e.Text}"); };
+    var showPartials = Flag("--partials");
+    ch.Subtitle += e =>
+    {
+        if (e.Kind is SubtitleKind.Error or SubtitleKind.Dropped) Console.WriteLine($"   ! {e.Text}");
+        else if (showPartials && e.Kind is SubtitleKind.Partial) Console.WriteLine($"   … {e.Text}［{e.Tail}］");
+        else if (showPartials && e.Kind is SubtitleKind.Source) Console.WriteLine($"   = {e.Text}");
+    };
     string? currentName = null;
     player.SlotEnded += s =>
     {
