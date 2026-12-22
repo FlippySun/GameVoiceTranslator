@@ -531,6 +531,12 @@
                         <Border x:Name="DeviceCard" Style="{StaticResource Card}" Margin="0,0,0,14">
                             <StackPanel>
                                 <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Margin="8,0,0,0" Click="SoundCheck_Click" ToolTip="{l:T '一步步试麦克风、译音发送和队友声音'}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE767;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{l:T '试音'}" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
                                     <Grid DockPanel.Dock="Right">
                                         <Button x:Name="RefreshDevicesBtn" Style="{StaticResource BtnBase}" Click="RefreshDevices_Click">
                                             <StackPanel Orientation="Horizontal">
@@ -1016,6 +1022,9 @@
                 </ItemsControl>
             </StackPanel>
         </Border>
+
+        <!-- 试音向导 -->
+        <v:SoundCheckDialog x:Name="SoundCheckView" Grid.ColumnSpan="2"/>
 
         <!-- 关闭方式对话框 -->
         <!-- 本局报告：停止翻译后弹出，约 10 秒后自动收起，点 × 关闭 -->

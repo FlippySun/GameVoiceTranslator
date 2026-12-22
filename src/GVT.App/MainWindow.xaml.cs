@@ -148,7 +148,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         if (pi >= 0 && pi + 1 < args.Length)
             (args[pi + 1] switch { "setup" => NavSetup, "voice" => NavVoice, "terms" => NavTerms, "overlay" => NavOverlay, "soundboard" => NavSoundboard, "settings" => NavSettings, "diag" => NavDiag, _ => NavHome }).IsChecked = true;
         if (args.Contains("--demo")) FillDemo();
-        if (args.Contains("--autostart")) StartEngine();
+        if (args.Contains("--autostart")) _ = StartEngineAsync();
         var si = Array.IndexOf(args, "--shot");
         if (si >= 0 && si + 1 < args.Length) _ = ShootAllAsync(args[si + 1]).ContinueWith(t => { if (t.Exception != null) { File.WriteAllText(System.IO.Path.Combine(args[si + 1], "error.txt"), t.Exception.ToString()); Dispatcher.Invoke(Close); } });
     }
@@ -370,7 +370,16 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         SecretStore.SaveApiKey(ApiKeyBox.Password);
         ApiKeyBox.Clear();
         UpdateKeyStatus();
-        Toast(T("API Key 已加密保存"));
+        Toast(T("API Key 已加密保存，正在检查能不能用…"));
+        _ = CheckNewKeyAsync();
+    }
+
+    /// <summary>刚保存的 Key 马上试一下，不用等到开始翻译才发现填错了。</summary>
+    private async Task CheckNewKeyAsync()
+    {
+        if (_engine != null || _checking != null || SecretStore.GetApiKey() is not { } key) return;
+        ApplyFormToConfig();
+        if (await CheckServiceAsync(key, starting: false)) Toast(T("API Key 可以用"));
     }
 
     private void UpdateKeyStatus(bool? forceHas = null)
@@ -488,15 +497,21 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     private void Power_Click(object sender, RoutedEventArgs e)
     {
         if (_engine != null) StopEngine();
-        else StartEngine();
+        else if (_checking != null) _checking.Cancel();
+        else _ = StartEngineAsync();
     }
 
-    private void StartEngine()
+    private async Task StartEngineAsync(bool skipCheck = false)
     {
+        if (_engine != null || _checking != null) return;
+        SoundCheckView.Close(); // 试音占着设备
         ApplyFormToConfig();
         // 开始前检查 API Key、虚拟声卡、设备选择，缺什么一次列出来
         if (!Preflight()) return;
         var key = SecretStore.GetApiKey()!;
+        // 再真的试一遍 Key、余额、网络和选中的模型（约一秒）
+        if (!skipCheck && !await CheckServiceAsync(key, starting: true)) return;
+        if (_engine != null) return;
         WarnText.Text = "";
         try
         {
@@ -540,6 +555,8 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
 
     private void Shutdown()
     {
+        _checking?.Cancel();
+        SoundCheckView.Close();
         _timer.Stop();
         _updateTimer.Stop();
         _downloadCts?.Cancel();

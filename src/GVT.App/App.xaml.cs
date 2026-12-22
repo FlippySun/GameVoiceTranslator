@@ -31,6 +31,9 @@ public partial class App : Application
 
         // 只允许运行一个：再次打开时把已经在运行（可能缩在托盘里）的窗口叫出来
         bool debugShot = e.Args.Contains("--shot");
+        // 截图会切语言、改设置：没指定配置目录就用临时的，不动用户自己的设置
+        if (debugShot && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GVT_CONFIG_DIR")))
+            Environment.SetEnvironmentVariable("GVT_CONFIG_DIR", Path.Combine(Path.GetTempPath(), "GVT-shot-" + Environment.ProcessId));
         if (!debugShot)
         {
             _instanceMutex = new Mutex(true, InstanceMutexName, out bool first);

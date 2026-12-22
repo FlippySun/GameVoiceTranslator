@@ -166,3 +166,49 @@ public class RecoveryTests
         Assert.Equal(0.3f, one[100], 3);
     }
 }
+
+/// <summary>开始前检查的归并规则、试音的判断。</summary>
+public class StartCheckTests
+{
+    [Fact]
+    public void Summarize_WholeAccountProblems_ShowOnce_AndBlock()
+    {
+        var p = GVT.Core.Setup.ServiceCheck.Summarize([("翻译", FailureKind.Arrears, ""), ("英文译音", FailureKind.Arrears, ""), ("中文播报", FailureKind.Other, "x")]);
+        var only = Assert.Single(p);
+        Assert.True(only.Blocking);
+        Assert.Equal("", only.What);
+    }
+
+    [Fact]
+    public void Summarize_OneStep_CanStillStart()
+    {
+        var p = GVT.Core.Setup.ServiceCheck.Summarize([("翻译", FailureKind.None, ""), ("英文译音", FailureKind.Other, "voice not found"), ("中文播报", FailureKind.FreeQuota, ""), ("识别", FailureKind.RateLimit, "")]);
+        Assert.Equal(2, p.Count);
+        Assert.All(p, x => Assert.False(x.Blocking));
+        Assert.Contains(p, x => x.Title.Contains("中文播报"));
+        Assert.Contains(p, x => x.Detail.Contains("voice not found"));
+        Assert.Empty(GVT.Core.Setup.ServiceCheck.Summarize([("翻译", FailureKind.None, "")]));
+    }
+
+    [Fact]
+    public void LevelJudge_NeedsSustainedSound()
+    {
+        var j = new GVT.Core.Setup.LevelJudge();
+        for (int i = 0; i < 100; i++) j.Push(-70);
+        j.Push(-5); // 碰了一下桌子
+        Assert.Equal(GVT.Core.Setup.LevelVerdict.Silent, j.Verdict);
+        for (int i = 0; i < 20; i++) j.Push(-45);
+        Assert.Equal(GVT.Core.Setup.LevelVerdict.Quiet, j.Verdict);
+        for (int i = 0; i < 8; i++) j.Push(-20);
+        Assert.Equal(GVT.Core.Setup.LevelVerdict.Good, j.Verdict);
+    }
+
+    [Fact]
+    public void OtherEnd_OfVirtualCables()
+    {
+        Assert.Equal("CABLE Output (VB-Audio Virtual Cable)", GVT.Core.Setup.SoundCheck.OtherEnd("CABLE Input (VB-Audio Virtual Cable)", true));
+        Assert.Equal("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)", GVT.Core.Setup.SoundCheck.OtherEnd("Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)", false));
+        Assert.Null(GVT.Core.Setup.SoundCheck.OtherEnd("Voicemeeter Input", true));
+        Assert.InRange(GVT.Core.Setup.SoundCheck.Chime(48000).Max(), 0.1f, 0.3f);
+    }
+}

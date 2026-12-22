@@ -51,6 +51,19 @@ try
             foreach (var d in DeviceCatalog.ListCapture()) Console.WriteLine("  " + d);
             Console.WriteLine(DefaultDevices.Describe());
             return 0;
+        case "service-check":
+        {
+            // 开始前检查：--key 换成别的 Key（试填错的情况），--voice 换成不存在的音色
+            var ck = Opt("--key", SecretStore.GetApiKey() ?? "");
+            if (Opt("--voice", "") is { Length: > 0 } cv) cfg.Send.Voice = cv;
+            if (Opt("--url", "") is { Length: > 0 } cu) { cfg.DashScope.CompatibleBaseUrlOverride = "https://" + cu + "/compatible-mode/v1"; cfg.DashScope.WebSocketUrlOverride = "wss://" + cu + "/api-ws/v1/inference"; }
+            var meter = new UsageMeter(cfg.Budget);
+            var csw = Stopwatch.StartNew();
+            var problems = await GVT.Core.Setup.ServiceCheck.RunAsync(new DashScopeServices(cfg.DashScope, ck, TermStore.LoadActive(cfg)), cfg, meter, CancellationToken.None);
+            Console.WriteLine($"{csw.ElapsedMilliseconds} ms，{problems.Count} 个问题，{meter}");
+            foreach (var p in problems) Console.WriteLine($"[{p.Kind}{(p.Blocking ? " 不能开始" : "")}] {p.Title}\n    {p.Detail}");
+            return problems.Count == 0 ? 0 : 1;
+        }
         case "save-key":
         {
             // 从标准输入读取 Key 并用 DPAPI 加密保存，不回显

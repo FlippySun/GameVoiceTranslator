@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using GVT.App.Controls;
 using GVT.Core.Audio;
+using GVT.Core.Aliyun;
 using GVT.Core.Config;
 using GVT.Core.Pipeline;
 using GVT.Core.Setup;
@@ -166,6 +167,7 @@ public partial class MainWindow
         };
         if (!SecretStore.HasApiKey)
             rows.Add(new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = T("还没有配置 API Key"), Detail = T("保存后就可以开始翻译了。"), ActionText = T("去配置"), Action = GoToApiKey });
+        rows.Add(new() { Glyph = "\uE767", GlyphBrush = Res("B.Me"), Title = T("试音"), Detail = T("一步步确认麦克风、译音发送和队友声音都通了。"), ActionText = T("开始试音"), Action = OpenSoundCheck });
         ShowNotice("ok", T("环境已装好"), message + T("最后在游戏和语音软件里选好下面两项："), rows, preflight: false);
     }
 
@@ -180,6 +182,101 @@ public partial class MainWindow
         if (issues.Count == 0) { if (_noticeIsPreflight) HideNotice(); return true; }
         ShowNotice("danger", T("还不能开始翻译"), T("发现 {0} 个问题，处理好后再点开始：", issues.Count), issues.Select(ToRow).ToList(), preflight: true);
         return false;
+    }
+
+    private async Task StartFromTrayAsync()
+    {
+        await StartEngineAsync();
+        if (_engine == null) ShowFromTray(); // 没能开始：把窗口叫出来看提示卡
+    }
+
+    private CancellationTokenSource? _checking;
+    private DateTime _checkedAt;
+    private string _checkedFor = "";
+    /// <summary>检查通过后这么久之内再开始，不重复检查（设置没变的话）。</summary>
+    private static readonly TimeSpan CheckValidFor = TimeSpan.FromMinutes(10);
+
+    /// <summary>
+    /// 真的用一遍识别、翻译、合成，能用才返回 true。查出问题就弹提示卡；不是非处理不可的，可以选“仍然开始”。
+    /// 查的过程中再点一次开始按钮就是取消。
+    /// </summary>
+    private async Task<bool> CheckServiceAsync(string key, bool starting)
+    {
+        // 用到的 Key、模型、音色变了就要重新查
+        var fingerprint = string.Join("|", key.GetHashCode(), _cfg.DashScope.LlmModel, _cfg.Send.AsrModel, _cfg.Receive.AsrModel, _cfg.Send.Voice, _cfg.Receive.Voice);
+        if (starting && fingerprint == _checkedFor && DateTime.UtcNow - _checkedAt < CheckValidFor) return true;
+        var cts = new CancellationTokenSource();
+        _checking = cts;
+        if (starting) HeroTitle.Text = T("正在检查 Key 和网络…");
+        List<ServiceProblem> problems;
+        try
+        {
+            var services = new DashScopeServices(_cfg.DashScope, key, _terms.Current);
+            problems = await ServiceCheck.RunAsync(services, _cfg, new UsageMeter(_cfg.Budget), cts.Token);
+        }
+        catch (OperationCanceledException) { return false; }
+        finally
+        {
+            _checking = null;
+            UpdateHero();
+        }
+        if (problems.Count == 0)
+        {
+            (_checkedFor, _checkedAt) = (fingerprint, DateTime.UtcNow);
+            if (_noticeIsService) HideNotice();
+            return true;
+        }
+        ShowServiceProblems(problems, starting);
+        return false;
+    }
+
+    private bool _noticeIsService;
+
+    private void ShowServiceProblems(List<ServiceProblem> problems, bool starting)
+    {
+        bool blocking = problems.Any(p => p.Blocking);
+        var rows = problems.Select(p => new NoticeRow
+        {
+            Glyph = "\uE7BA",
+            GlyphBrush = Res(p.Blocking ? "B.Danger" : "B.Warn"),
+            Title = p.Title,
+            Detail = p.Detail,
+            ActionText = p.Kind == FailureKind.KeyInvalid ? T("去配置") : ServiceFailure.Url(p.Kind) != null ? T("去处理") : p.Kind == FailureKind.Other ? T("去选择") : "",
+            Action = p.Kind == FailureKind.KeyInvalid ? GoToApiKey
+                : ServiceFailure.Url(p.Kind) is { } url ? () => OpenUrl(url)
+                : p.Kind == FailureKind.Other ? () => NavVoice.IsChecked = true : null,
+        }).ToList();
+        if (starting && !blocking)
+            rows.Add(new() { Glyph = "\uE768", GlyphBrush = Res("B.Text2"), Title = T("仍然开始"), Detail = T("能用的部分照常工作；网络恢复后会自动继续。"), ActionText = T("开始"), Action = () => { NavHome.IsChecked = true; _ = StartEngineAsync(skipCheck: true); } });
+        ShowNotice(blocking ? "danger" : "warn", blocking ? T("还不能开始翻译") : T("有的功能现在用不了"), "", rows, preflight: false);
+        _noticeIsService = true;
+    }
+
+    private void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { Toast(T("打不开浏览器：") + ex.Message); }
+    }
+
+    // =====================================================================
+    // 试音
+    // =====================================================================
+
+    private void SoundCheck_Click(object sender, RoutedEventArgs e) => OpenSoundCheck();
+
+    private void OpenSoundCheck()
+    {
+        if (_engine != null) { Toast(T("请先停止翻译，再试音")); return; }
+        ApplyFormToConfig();
+        // 设备都没装好、没选对时，先把这些处理好（没填 Key 不影响试音）
+        var issues = EnvironmentCheck.Run(_cfg, hasApiKey: true);
+        if (issues.Count > 0)
+        {
+            ShowNotice("danger", T("还不能试音"), T("发现 {0} 个问题，处理好后再试：", issues.Count), issues.Select(ToRow).ToList(), preflight: false);
+            return;
+        }
+        HideNotice();
+        SoundCheckView.Open(_cfg);
     }
 
     private NoticeRow ToRow(EnvIssue i) => i.Fix switch
@@ -216,9 +313,10 @@ public partial class MainWindow
         }
         ShowNotice("ok", T("都准备好了"), T("可以开始翻译了。"), new List<NoticeRow>
         {
-            new() { Glyph = "", GlyphBrush = Res("B.Ok"), Title = T("开始翻译"), Detail = T("之后也可以按控制台的开始按钮。"), ActionText = T("开始"), Action = () => { NavHome.IsChecked = true; StartEngine(); } },
+            new() { Glyph = "", GlyphBrush = Res("B.Ok"), Title = T("开始翻译"), Detail = T("之后也可以按控制台的开始按钮。"), ActionText = T("开始"), Action = () => { NavHome.IsChecked = true; _ = StartEngineAsync(); } },
+            new() { Glyph = "\uE767", GlyphBrush = Res("B.Me"), Title = T("第一次用，先试音"), Detail = T("一步步确认麦克风、译音发送和队友声音都通了。"), ActionText = T("开始试音"), Action = OpenSoundCheck },
         }, preflight: false);
-        _noticeHide = DispatcherTimerHolder.Once(TimeSpan.FromSeconds(8), HideNotice);
+        _noticeHide = DispatcherTimerHolder.Once(TimeSpan.FromSeconds(15), HideNotice);
     }
 
     // =====================================================================
@@ -264,6 +362,7 @@ public partial class MainWindow
     {
         _noticeHide?.Stop();
         _noticeIsPreflight = preflight;
+        _noticeIsService = false;
         var (glyph, fg, bg) = kind switch
         {
             "ok" => ("", "B.Ok", "B.OkSoft"),
@@ -290,7 +389,7 @@ public partial class MainWindow
     private void HideNotice()
     {
         _noticeHide?.Stop();
-        _noticeIsPreflight = false;
+        _noticeIsPreflight = _noticeIsService = false;
         if (NoticeBox.Visibility != Visibility.Visible) return;
         var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180));
         fade.Completed += (_, _) => { if (NoticeBox.Opacity < 0.05) NoticeBox.Visibility = Visibility.Collapsed; };
@@ -359,8 +458,7 @@ public partial class MainWindow
         _tray.PowerRequested += () => Dispatcher.BeginInvoke(() =>
         {
             if (_engine != null) { StopEngine(); return; }
-            StartEngine();
-            if (_engine == null) ShowFromTray(); // 没能开始：把窗口叫出来看提示卡
+            _ = StartFromTrayAsync();
         });
         _tray.SendToggleRequested += () => Dispatcher.BeginInvoke(() => _engine?.ToggleSend());
         _tray.ReceiveToggleRequested += () => Dispatcher.BeginInvoke(() => _engine?.ToggleReceive());
@@ -509,6 +607,22 @@ public partial class MainWindow
         await Task.Delay(400);
         SavePng(this, P("notice-installed"));
         HideNotice();
+
+        ShowServiceProblems(ServiceCheck.Summarize([(T("翻译"), FailureKind.Arrears, "")]), starting: true);
+        await Task.Delay(400);
+        SavePng(this, P("notice-arrears"));
+        ShowServiceProblems(ServiceCheck.Summarize([(T("翻译"), FailureKind.None, ""), (T("英文译音"), FailureKind.Other, "InvalidParameter: TTS speak operation failed")]), starting: true);
+        await Task.Delay(400);
+        SavePng(this, P("notice-voice"));
+        HideNotice();
+        await Task.Delay(300);
+        for (int i = 0; i < 3; i++)
+        {
+            SoundCheckView.ShowDemo(i);
+            await Task.Delay(300);
+            SavePng(this, P("soundcheck" + (i + 1)));
+        }
+        SoundCheckView.Close();
 
         ShowCloseDialog();
         await Task.Delay(500);
