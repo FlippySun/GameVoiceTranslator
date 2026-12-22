@@ -195,9 +195,12 @@ public class LatencyTests
         ch.BeginUtterance(new float[160]);
         asr.Raise("Two on the left");
         ch.SpeechPaused(200);
+        // 等第一次真的发出去：机器忙时它可能还没开始就被下面那次取代，那样本来就不会发
+        for (int i = 0; i < 400; i++) { lock (svc.Fake.Calls) if (svc.Fake.Calls.Count > 0) break; await Task.Delay(5); }
         asr.Raise("Two on the left!");          // 只差标点：不重复推测
         asr.Raise("Two on the left building");  // 识别补上了最后一个词：再推测一次
         asr.Raise("Two on the left building now"); // 已到上限
+        for (int i = 0; i < 400; i++) { lock (svc.Fake.Calls) if (svc.Fake.Calls.Count > 1) break; await Task.Delay(5); }
         await Task.Delay(50);
         Assert.Equal(2, svc.Fake.Calls.Count);
         Assert.True(svc.Fake.Tokens[0].IsCancellationRequested); // 旧的那次取消
