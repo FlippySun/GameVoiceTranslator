@@ -34,7 +34,7 @@ static class AsrAb
 
     private sealed record Clip(string Name, string Wav, bool Send, string Original, float[] Samples);
 
-    public static async Task<int> RunAsync(AppConfig cfg, Glossary glossary, string key, string dir, string[] variantNames, int limit, int realtime, string outPath, int parallel = 8)
+    public static async Task<int> RunAsync(AppConfig cfg, Glossary glossary, string key, string dir, string[] variantNames, int limit, int realtime, string outPath, int parallel = 8, string[]? extraHot = null, int extraWeight = 4)
     {
         var variants = All.Where(v => variantNames.Length == 0 || variantNames.Contains(v.Name)).ToArray();
         var clips = Directory.GetFiles(dir, "*.wav").OrderBy(f => f).Take(limit).Select(Load).Where(c => c.Samples.Length > 1600).ToList();
@@ -45,6 +45,8 @@ static class AsrAb
             [true] = glossary.HotwordsFor(Direction.ZhToEn),
             [false] = glossary.HotwordsFor(Direction.EnToZh),
         };
+        // --hot：模拟“我的术语”打开了“用来帮助识别”（不改本机术语文件）
+        foreach (var w in extraHot ?? Array.Empty<string>()) hot[true][w] = extraWeight;
         Console.WriteLine($"热词 中文 {hot[true].Count} 个：{string.Join("、", hot[true].Keys)}");
         var scene = new Dictionary<bool, string> { [true] = glossary.AsrScenePromptFor(Direction.ZhToEn), [false] = glossary.AsrScenePromptFor(Direction.EnToZh) };
         Console.WriteLine("场景提示 中文：" + scene[true]);

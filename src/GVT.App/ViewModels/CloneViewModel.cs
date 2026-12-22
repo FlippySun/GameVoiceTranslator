@@ -51,6 +51,12 @@ public sealed partial class CloneViewModel : PageViewModel
     [ObservableProperty] private string _problemsText = "";
     [ObservableProperty] private string _statusText = "";
     [ObservableProperty] private bool _sampleOk;
+    /// <summary>更像我：用 qwen-audio-3.1-tts-plus 生成（更像、每句慢约 0.2 秒）；关掉用 flash。</summary>
+    [ObservableProperty] private bool _preferSimilar = true;
+    private VoiceSampleReport? _report;
+
+    /// <summary>录音很干净时不让平台降噪（官方建议：安静环境关掉最能还原音色），噪声大时才开。</summary>
+    internal const double PreprocessBelowSnrDb = 30;
 
     public bool IsIntro => Step == CloneStep.Intro;
     public bool IsRecording => Step == CloneStep.Recording;
@@ -61,14 +67,21 @@ public sealed partial class CloneViewModel : PageViewModel
     /// <summary>已经生成过的“我的声音”（最多一个；重录会保留同一个 ID）。</summary>
     public CustomVoiceConfig? Mine => S.Config.CustomVoices.FirstOrDefault(v => v.IsClone);
     public bool HasMine => Mine != null;
-    public string MineText => Mine is { } m ? T("已生成 · {0}", m.CreatedAt?.ToString("yyyy-MM-dd") ?? "") : "";
+    public string MineText => Mine is { } m
+        ? T("已生成 · {0}", m.CreatedAt?.ToString("yyyy-MM-dd") ?? "") + " · " + (IsPlus(m) ? T("更像我") : T("更快"))
+        : "";
+    /// <summary>1.0.7 之前生成的（flash）：提示重录一次会更像。</summary>
+    public string MineHint => Mine is { } m && !IsPlus(m) ? T("重录一次并打开“更像我”，说英文时会明显更像你本人") : "";
     public bool UsingMine => Mine is { } m && S.Config.Send.Voice == m.Id;
+
+    private static bool IsPlus(CustomVoiceConfig m) => string.Equals(m.Model, VoiceCatalog.QwenAudioPlus, StringComparison.OrdinalIgnoreCase);
 
     public void Refresh()
     {
         OnPropertyChanged(nameof(Mine));
         OnPropertyChanged(nameof(HasMine));
         OnPropertyChanged(nameof(MineText));
+        OnPropertyChanged(nameof(MineHint));
         OnPropertyChanged(nameof(UsingMine));
         if (HasMine && Step == CloneStep.Intro) Step = CloneStep.Done;
     }
@@ -108,6 +121,7 @@ public sealed partial class CloneViewModel : PageViewModel
         _samples = _recorder.Stop();
         Level = 0;
         var r = VoiceSample.Analyze(_samples, Math.Max(_rate, 1));
+        _report = r;
         ReportText = T("录了 {0} 秒，有效说话 {1} 秒，最长停顿 {2} 秒", r.TotalSeconds.ToString("0.0"), r.SpeechSeconds.ToString("0.0"), r.LongestPauseSeconds.ToString("0.0"));
         ProblemsText = string.Join("\n", r.Problems);
         SampleOk = r.Ok;
@@ -139,16 +153,20 @@ public sealed partial class CloneViewModel : PageViewModel
             var custom = new VoiceCustomization(S.Config.DashScope, key);
             var wav = VoiceSample.ToUploadWav(_samples, _rate);
             _samples = Array.Empty<float>(); // 录音不在本机留存
+            var model = PreferSimilar ? VoiceCatalog.QwenAudioPlus : VoiceCatalog.QwenAudio;
+            bool preprocess = _report is not { } rep || rep.SnrDb < PreprocessBelowSnrDb;
             string id;
             var mine = Mine;
-            if (mine != null)
+            // 同一个模型：换样本、保留 ID；换了模型（音色绑定模型，不能跨模型用）：新建一个，审核通过后删掉旧的
+            bool update = mine != null && string.Equals(mine.Model, model, StringComparison.OrdinalIgnoreCase);
+            if (update)
             {
-                await custom.UpdateAsync(mine.Id, wav, ct);
+                await custom.UpdateAsync(mine!.Id, wav, ct, preprocess);
                 id = mine.Id;
             }
             else
             {
-                var r = await custom.CloneAsync(wav, "me" + Guid.NewGuid().ToString("N")[..6], VoiceCatalog.QwenAudio, ct, sampleLanguage: "zh");
+                var r = await custom.CloneAsync(wav, "me" + Guid.NewGuid().ToString("N")[..6], model, ct, sampleLanguage: "zh", preprocess: preprocess);
                 id = r.VoiceId;
             }
             StatusText = T("平台审核中，通常不到一分钟…");
@@ -161,21 +179,28 @@ public sealed partial class CloneViewModel : PageViewModel
                 ProblemsText = StatusText;
                 return;
             }
-            if (mine == null)
+            if (!update)
             {
+                var fallback = mine?.FallbackVoice ?? (VoiceCatalog.Find(S.Config.Send.Voice)?.IsClone == true ? "" : S.Config.Send.Voice);
+                if (mine != null)
+                {
+                    try { await custom.DeleteAsync(mine.Id, CancellationToken.None); }
+                    catch (Exception ex) when (ex is not OperationCanceledException) { GVT.Core.Pipeline.Log.Warn("删除旧的“我的声音”失败：" + ex.Message); }
+                    S.Config.CustomVoices.Remove(mine);
+                }
                 S.Config.CustomVoices.Insert(0, new CustomVoiceConfig
                 {
-                    Id = id, Model = VoiceCatalog.QwenAudio, Name = T("我的声音"), Description = T("用你的录音复刻"),
+                    Id = id, Model = model, Name = T("我的声音"), Description = T("用你的录音复刻"),
                     Language = "en", Kind = "clone", SampleLanguage = "zh", CreatedAt = DateTime.Now,
                     ConsentAt = DateTime.Now, ConsentAppVersion = UpdateChecker.CurrentVersion.ToString(3),
-                    FallbackVoice = VoiceCatalog.Find(S.Config.Send.Voice)?.IsClone == true ? "" : S.Config.Send.Voice,
+                    FallbackVoice = fallback,
                 });
             }
             else
             {
-                mine.CreatedAt = DateTime.Now;
-                mine.ConsentAt = DateTime.Now;
-                mine.ConsentAppVersion = UpdateChecker.CurrentVersion.ToString(3);
+                mine!.CreatedAt = DateTime.Now;
+                mine!.ConsentAt = DateTime.Now;
+                mine!.ConsentAppVersion = UpdateChecker.CurrentVersion.ToString(3);
             }
             _voice.UseCustomVoice(id);
             Step = CloneStep.Done;

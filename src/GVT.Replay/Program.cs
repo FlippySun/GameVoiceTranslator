@@ -139,7 +139,8 @@ try
         case "asr-ab" when args.Length > 1:
             return await AsrAb.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "100000")),
-                int.Parse(Opt("--realtime", "0")), Opt("--out", "asr-ab.tsv"), int.Parse(Opt("--par", "8")));
+                int.Parse(Opt("--realtime", "0")), Opt("--out", "asr-ab.tsv"), int.Parse(Opt("--par", "8")),
+                Opt("--hot", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--hot-weight", "4")));
         case "partial-probe" when args.Length > 1:
             return await PartialProbe.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "60")),
@@ -263,6 +264,18 @@ try
                 Opt("--models", "qwen-audio-3.1-tts-flash,cosyvoice-v3.5-flash").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
                 Opt("--lang", "zh"), Opt("--out", Path.Combine(Log.LogDirectory, $"clone-{DateTime.Now:yyyyMMdd-HHmmss}")), Flag("--keep"),
                 Opt("--voice", cfg.Send.Voice));
+        case "clone-sim" when args.Length > 1:
+            // 声音复刻“像不像本人”：GVT.Replay clone-sim <utterances 目录> --ref 20261128,20261206 --sample 20261219 --holdout 20261221
+            return await CloneSim.RunAsync(cfg, SecretStore.GetApiKey() ?? throw new InvalidOperationException("没有 API Key"), args[1],
+                Opt("--ref", "").Split(',', StringSplitOptions.RemoveEmptyEntries), Opt("--sample", ""), Opt("--holdout", ""),
+                Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), double.Parse(Opt("--sample-seconds", "20"), CultureInfo.InvariantCulture),
+                Opt("--out", Path.Combine(Log.LogDirectory, $"clone-sim-{DateTime.Now:yyyyMMdd-HHmmss}")), Flag("--keep"),
+                Opt("--synths", "").Split(',', StringSplitOptions.RemoveEmptyEntries),
+                Opt("--base-en", "Andy_v3.1,Kai").Split(',', StringSplitOptions.RemoveEmptyEntries),
+                Opt("--base-zh", "longhan_v3.1").Split(',', StringSplitOptions.RemoveEmptyEntries),
+                Opt("--existing", "").Split(',', StringSplitOptions.RemoveEmptyEntries));
+        case "clone-score" when args.Length > 2:
+            return CloneSim.Score(args[1], Opt("--ref", "").Split(',', StringSplitOptions.RemoveEmptyEntries), args[2]);
         case "soundboard-manifest":
         {
             // 维护自带语音包：按 assets/soundboard/official.json 列的文件补上时长、SHA 和统一响度用的音量

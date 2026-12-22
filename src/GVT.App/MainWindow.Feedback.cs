@@ -259,7 +259,7 @@ public partial class MainWindow
     private string ApplyTermFix(bool me, string word, string target, string misheard, bool keep, bool thisPack)
     {
         var existing = FindTerm(word, me);
-        var e = existing?.Clone() ?? new GlossaryEntry { Category = "其他", Note = "对话记录里改正" };
+        var e = existing?.Clone() ?? new GlossaryEntry { Category = "其他", Note = "对话记录里改正", Hotword = true };
         if (me)
         {
             if (existing == null) e.Zh = word;

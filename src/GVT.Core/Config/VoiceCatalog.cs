@@ -27,6 +27,8 @@ public sealed record VoiceInfo(string Id, string Model, string Name, string Desc
 public static class VoiceCatalog
 {
     public const string QwenAudio = "qwen-audio-3.1-tts-flash";
+    /// <summary>音质更好、慢一点：“我的声音”默认用它（说英文时和本人的声纹相似度 0.40，flash 0.31）。</summary>
+    public const string QwenAudioPlus = "qwen-audio-3.1-tts-plus";
     public const string CosyV3 = "cosyvoice-v3-flash";
     public const string Qwen3 = "qwen3-tts-flash";
 
@@ -68,7 +70,9 @@ public static class VoiceCatalog
     {
         Custom.Clear();
         foreach (var c in cfg.CustomVoices.Where(c => !string.IsNullOrWhiteSpace(c.Id)))
-            Custom.Add(new VoiceInfo(c.Id, c.Model, c.Name, c.Description, c.Language, c.Model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase) || c.IsClone, c.IsClone));
+            // 复刻音色（“我的声音”）不带风格指令：实测“开黑口语”指令会把它拉向一个通用的玩家声音，
+            // 英文和本人声纹的相似度 flash 0.31→0.23、plus 0.40→0.21（docs/research/voice-clone.md 第 10 节）
+            Custom.Add(new VoiceInfo(c.Id, c.Model, c.Name, c.Description, c.Language, !c.IsClone && c.Model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase), c.IsClone));
     }
 
     public static IEnumerable<VoiceInfo> EnglishAll => Custom.Where(v => v.Language == "en").Concat(English);
@@ -95,9 +99,9 @@ public static class VoiceCatalog
         string? instruction = !styleOk ? null
             : !string.IsNullOrWhiteSpace(customInstruction) ? customInstruction.Trim()
             : InstructionFor(style, language);
-        // qwen-audio 合成普通话或英语时不需要 language_hints；CosyVoice 需要；Qwen3-TTS 用它决定 language_type
-        // 复刻的音色（“我的声音”）样本多半是中文，合成英文时要明确告诉它说英文
-        string? hint = info?.IsClone == true || model.StartsWith("cosyvoice", StringComparison.OrdinalIgnoreCase) || model.StartsWith("qwen3-tts", StringComparison.OrdinalIgnoreCase) ? language : null;
+        // qwen-audio 合成普通话或英语时不需要 language_hints（包括中文样本复刻的“我的声音”：不传时英文照样读得准，
+        // 回识别错误率 3% 左右，和本人还略像一点）；CosyVoice 需要；Qwen3-TTS 用它决定 language_type
+        string? hint = model.StartsWith("cosyvoice", StringComparison.OrdinalIgnoreCase) || model.StartsWith("qwen3-tts", StringComparison.OrdinalIgnoreCase) ? language : null;
         return new TtsVoice(model, voiceId, rate, hint, instruction);
     }
 }

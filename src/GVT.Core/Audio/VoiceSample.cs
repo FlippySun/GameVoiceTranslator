@@ -85,6 +85,34 @@ public static class VoiceSample
         return new VoiceSampleReport(mono.Length / (double)rate, speechSec, longest * FrameSeconds, clippedRatio, speechDb, noiseDb, problems);
     }
 
+    /// <summary>
+    /// 带抗混叠的重采样（NAudio 的 WDL 重采样器）。线性插值从 48 kHz 降到 24 kHz 时，12 kHz 以上的成分（齿音、底噪）会折回到可听频段，
+    /// 复刻时会被当成音色的一部分学进去。录音只处理一次，慢一点没关系。
+    /// </summary>
+    internal static float[] HighQualityResample(float[] mono, int from, int to)
+    {
+        var src = new ArraySampleProvider(mono, from);
+        var rs = new NAudio.Wave.SampleProviders.WdlResamplingSampleProvider(src, to);
+        var output = new List<float>((int)((long)mono.Length * to / from) + 1024);
+        var buf = new float[8192];
+        int n;
+        while ((n = rs.Read(buf, 0, buf.Length)) > 0) output.AddRange(buf.AsSpan(0, n).ToArray());
+        return output.ToArray();
+    }
+
+    private sealed class ArraySampleProvider(float[] data, int rate) : NAudio.Wave.ISampleProvider
+    {
+        private int _pos;
+        public NAudio.Wave.WaveFormat WaveFormat { get; } = NAudio.Wave.WaveFormat.CreateIeeeFloatWaveFormat(rate, 1);
+        public int Read(float[] buffer, int offset, int count)
+        {
+            int n = Math.Min(count, data.Length - _pos);
+            Array.Copy(data, _pos, buffer, offset, n);
+            _pos += n;
+            return n;
+        }
+    }
+
     /// <summary>上传用的 WAV：裁掉首尾静音（前后各留 0.2 秒）、转成 24 kHz 单声道 16 位，最长 60 秒。</summary>
     public static byte[] ToUploadWav(float[] mono, int rate)
     {
@@ -101,7 +129,7 @@ public static class VoiceSample
         }
         end = Math.Min(end, start + (int)(rate * MaxSeconds));
         var cut = mono.AsSpan(start, end - start);
-        float[] resampled = rate == UploadRate ? cut.ToArray() : new LinearResampler(rate, UploadRate, 1).Process(cut);
+        float[] resampled = rate == UploadRate ? cut.ToArray() : HighQualityResample(cut.ToArray(), rate, UploadRate);
 
         using var ms = new MemoryStream();
         using (var w = new NAudio.Wave.WaveFileWriter(ms, new NAudio.Wave.WaveFormat(UploadRate, 16, 1)))

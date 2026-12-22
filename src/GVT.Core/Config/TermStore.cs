@@ -38,6 +38,8 @@ public sealed class TermPack
 public sealed class MyTerms
 {
     public List<GlossaryEntry> Entries { get; set; } = new();
+    /// <summary>1 = 已把以前自己加的中文术语一次性打开“用来帮助识别”（1.0.7 起新加的术语默认打开）。</summary>
+    public int HotwordDefaultsVersion { get; set; }
 }
 
 /// <summary>
@@ -93,6 +95,7 @@ public sealed class TermStore
         My = File.Exists(MyTermsPath)
             ? JsonSerializer.Deserialize<MyTerms>(File.ReadAllText(MyTermsPath), AppConfig.JsonOptions) ?? new MyTerms()
             : new MyTerms();
+        MigrateHotwordDefaults();
     }
 
     public static List<TermPack> LoadBuiltInPacks()
@@ -165,6 +168,35 @@ public sealed class TermStore
             int i = list.FindIndex(m => m.SameTerm(e));
             if (i >= 0) list[i] = e; else list.Add(e);
         }
+    }
+
+    /// <summary>
+    /// 1.0.7 之前新加术语时“用来帮助识别”默认关，用户基本不会想到去开，自己加的词就一直识别不出来
+    /// （实测：“铁卫”没进热词表时 5 次说在句子里全被识别成“铁位”，打开后 8/8 正确，其余 136 句不受影响）。
+    /// 一次性把自己写的中文叫法打开（包括给内置词换了个中文名，例如内置“巨像 → Colossus”改成“铁卫”：
+    /// 按英文名覆盖了内置词条，连内置的热词设置也被覆盖成了关）。中文写法本身就是内置词的（例如“物资”），沿用内置包的设置，不动。
+    /// </summary>
+    private void MigrateHotwordDefaults()
+    {
+        if (My.HotwordDefaultsVersion >= 1) return;
+        var builtInZh = _packs.Values.Where(p => p.BuiltIn).SelectMany(p => p.Entries)
+            .Where(b => !b.KeepOriginal).SelectMany(b => new[] { b.Zh }.Concat(b.ZhAliases)).Select(z => z.Trim()).ToHashSet();
+        int n = 0;
+        foreach (var e in My.Entries)
+        {
+            if (e.Hotword || e.Disabled || !e.Zh.Any(GVT.Core.Pipeline.TextUtil.IsCjk)) continue;
+            if (builtInZh.Contains(e.Zh.Trim())) continue;
+            e.Hotword = true;
+            n++;
+        }
+        My.HotwordDefaultsVersion = 1;
+        if (!File.Exists(MyTermsPath)) return;
+        try
+        {
+            File.WriteAllText(MyTermsPath, JsonSerializer.Serialize(My, AppConfig.JsonOptions));
+            if (n > 0) Log.Info($"已为 {n} 个自己加的术语打开“用来帮助识别”");
+        }
+        catch (Exception ex) { Log.Warn("保存我的术语失败：" + ex.Message); }
     }
 
     // ---------- 我的术语 ----------

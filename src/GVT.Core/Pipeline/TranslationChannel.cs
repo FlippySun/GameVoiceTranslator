@@ -23,7 +23,7 @@ public sealed class ChannelOptions
     /// <summary>说话过程中显示用的识别模型（另开一路，只用来显示）；空 = 显示主识别的中间结果。</summary>
     public string? PreviewAsrModel { get; init; }
     /// <summary>显示用识别的即时热词。</summary>
-    public IReadOnlyDictionary<string, int>? PreviewHotwords { get; init; }
+    public IReadOnlyDictionary<string, int>? PreviewHotwords { get; set; }
     /// <summary>主识别出结果后，显示用识别这么久（毫秒）还没跟上就当它坏了，这句改回显示主识别的中间结果。</summary>
     public int PreviewStallMs { get; init; } = 3000;
     /// <summary>发出前等一下：译音准备好后再等这么久（毫秒）才播，留时间取消（0 = 不等）。</summary>

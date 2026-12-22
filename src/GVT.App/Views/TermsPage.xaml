@@ -32,7 +32,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="{l:T '术语'}" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
-                <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="{l:T '按游戏切换术语包：游戏里的武器、物品、地点和黑话会按这里的说法翻译，常用的游戏词还会帮助识别。&#x0a;内置术语随软件更新；你改过的词保存在“我的术语”里，升级不会丢，同一个词以你的为准。&#x0a;翻译立即生效；识别热词和场景说明在下次点“开始”时生效。'}"/>
+                <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="{l:T '按游戏切换术语包：游戏里的武器、物品、地点和黑话会按这里的说法翻译，常用的游戏词还会帮助识别。&#x0a;内置术语随软件更新；你改过的词保存在“我的术语”里，升级不会丢，同一个词以你的为准。&#x0a;翻译和识别热词立即生效；场景说明在下次点“开始”时生效。'}"/>
             </StackPanel>
         </DockPanel>
 
@@ -76,7 +76,7 @@
                     <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding TeammateNote, UpdateSourceTrigger=LostFocus}"/>
                 </Grid>
                 <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,10,0,0" Foreground="{StaticResource B.Warn}"
-                           Text="{l:T '正在翻译：术语的修改对翻译立即生效，识别热词和场景说明在下次点“开始”时生效。'}" Visibility="{Binding Running, Converter={StaticResource Vis}}"/>
+                           Text="{l:T '正在翻译：术语的修改对翻译和识别热词立即生效，场景说明在下次点“开始”时生效。'}" Visibility="{Binding Running, Converter={StaticResource Vis}}"/>
             </StackPanel>
         </Border>
 
@@ -161,7 +161,7 @@
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdHotword}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{l:T '用来帮助识别'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '作为识别热词：发音相近时偏向这个写法。只给游戏专有词打开，普通词打开反而会把别的词改错。下次点“开始”时生效。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '作为识别热词：发音相近时偏向这个写法，例如说“铁卫”不会再被识别成“铁位”。新加的术语默认打开；很常用的普通词建议关掉，否则可能把别的词改成它。'}"/>
                                 </StackPanel>
                             </CheckBox>
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdThisPack}">

@@ -133,7 +133,7 @@ public sealed partial class TermsViewModel : PageViewModel
         S.Terms.Activate(value.Id, S.Config.Terms.TeammateNote);
         RefreshList();
         ActivePackChanged?.Invoke();
-        S.Shell.Toast(S.Shell.EngineRunning ? T("已切换到“{0}”，识别热词下次点开始时生效", value.Name) : T("已切换到“{0}”", value.Name));
+        S.Shell.Toast(T("已切换到“{0}”", value.Name));
     }
 
     /// <summary>队友情况：输入框失去焦点时提交（绑定 UpdateSourceTrigger=LostFocus）。</summary>
@@ -239,7 +239,7 @@ public sealed partial class TermsViewModel : PageViewModel
     public event Action<bool>? FocusEditor;
 
     [RelayCommand]
-    private void AddTerm() => OpenEditor(null, new GlossaryEntry { Category = "其他" }, T("新增术语"));
+    private void AddTerm() => OpenEditor(null, new GlossaryEntry { Category = "其他", Hotword = true }, T("新增术语"));
 
     [RelayCommand]
     private void EditTerm(TermRow? row)
@@ -315,7 +315,7 @@ public sealed partial class TermsViewModel : PageViewModel
         };
         S.Terms.UpsertMy(entry, _editingRow?.Kind == TermRow.RowKind.Mine ? _editingRow.My : null);
         EditorOpen = false;
-        S.Shell.Toast(S.Shell.EngineRunning && entry.Hotword ? T("已保存。翻译立即生效，识别热词下次点开始时生效") : T("已保存到我的术语"));
+        S.Shell.Toast(S.Shell.EngineRunning && entry.Hotword ? T("已保存。翻译立即生效，识别几秒后生效") : T("已保存到我的术语"));
     }
 
     internal static List<string> SplitList(string s)

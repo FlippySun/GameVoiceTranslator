@@ -182,6 +182,38 @@ public class TermTests : IDisposable
         Assert.Contains(p.Entries, e => e.En == "juggernaut");
         Assert.Contains(p.Entries, e => e.En == "cover me");
     }
+
+    /// <summary>
+    /// 1.0.6 之前自己加的术语“用来帮助识别”默认关，“铁卫”一直被识别成“铁位”。
+    /// 升级时自己新加的中文术语一次性打开；改写内置术语、屏蔽的、中文就是英文名的不动；只做一次，之后用户关掉不会被再打开。
+    /// </summary>
+    [Fact]
+    public void MyTerms_OldEntriesGetHotwordOnce()
+    {
+        var my = new MyTerms
+        {
+            Entries =
+            {
+                new GlossaryEntry { Zh = "铁卫", En = "Colossus", Pack = "cod" },       // 内置“巨像 → Colossus”换了个中文名
+                new GlossaryEntry { Zh = "物资", En = "supplies" },                 // 改写内置词（fps 包的“物资”默认不当热词）
+                new GlossaryEntry { Zh = "Rain", En = "Rain", KeepOriginal = true }, // 中文就是英文名
+                new GlossaryEntry { Zh = "典狱长", En = "incarcerator", Disabled = true },
+            },
+        };
+        File.WriteAllText(Path.Combine(_dir, "my-terms.json"), JsonSerializer.Serialize(my, AppConfig.JsonOptions));
+
+        var s = new TermStore(_dir);
+        Assert.True(s.My.Entries.Single(e => e.Zh == "铁卫").Hotword);
+        Assert.False(s.My.Entries.Single(e => e.Zh == "物资").Hotword);
+        Assert.False(s.My.Entries.Single(e => e.Zh == "Rain").Hotword);
+        Assert.False(s.My.Entries.Single(e => e.Zh == "典狱长").Hotword);
+        Assert.Contains("铁卫", s.Build("cod", "").HotwordsFor(Direction.ZhToEn).Keys);
+
+        // 已经写回文件；之后用户手动关掉，重新打开软件也不会再被打开
+        s.My.Entries.Single(e => e.Zh == "铁卫").Hotword = false;
+        s.SaveMy();
+        Assert.False(new TermStore(_dir).My.Entries.Single(e => e.Zh == "铁卫").Hotword);
+    }
 }
 
 /// <summary>真实日志里译错的句子：内置 COD 包要能给出正确的术语（2026-11-27/28 的对局录音）。</summary>

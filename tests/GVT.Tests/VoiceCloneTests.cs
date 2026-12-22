@@ -58,6 +58,23 @@ public class VoiceCloneTests
         Assert.True(wav.Length < 10 * 1024 * 1024);
     }
 
+    /// <summary>48 kHz 降到 24 kHz：15 kHz 的成分要滤掉（线性插值会把它折成 9 kHz 的杂音），1 kHz 的人声频段要原样保留。</summary>
+    [Fact]
+    public void UploadResample_RemovesAliasing()
+    {
+        static float[] Tone(double hz, int n) => Enumerable.Range(0, n).Select(i => (float)(0.5 * Math.Sin(2 * Math.PI * hz * i / 48000))).ToArray();
+        static double Rms(float[] x) => Math.Sqrt(x.Skip(2400).Take(x.Length - 4800).Average(v => (double)v * v));
+
+        var high = VoiceSample.HighQualityResample(Tone(15000, 48000), 48000, 24000);
+        var low = VoiceSample.HighQualityResample(Tone(1000, 48000), 48000, 24000);
+        Assert.InRange(high.Length, 23900, 24100);
+        Assert.True(Rms(high) < 0.01, $"15 kHz 残留 {Rms(high):F4}");
+        Assert.InRange(Rms(low), 0.33, 0.38); // 0.5 的正弦 RMS ≈ 0.354
+
+        var linear = new LinearResampler(48000, 24000, 1).Process(Tone(15000, 48000));
+        Assert.True(Rms(linear) > 0.1); // 对照：旧做法确实会折回来
+    }
+
     [Fact]
     public void Parse_ReadsVoiceIdStatusAndList()
     {
@@ -69,20 +86,28 @@ public class VoiceCloneTests
         Assert.False(VoiceCustomization.LooksNotFound("音色定制失败 HTTP 401: Unauthorized"));
     }
 
+    /// <summary>
+    /// “我的声音”不带风格指令、也不传 language_hints：实测开黑口语指令让英文和本人的声纹相似度明显下降，
+    /// 不传语种提示英文照样读得准（docs/research/voice-clone.md 第 10 节）。设计音色照旧带风格。
+    /// </summary>
     [Fact]
-    public void CloneVoice_SpeaksEnglishWithLanguageHint_DesignedVoiceDoesNot()
+    public void CloneVoice_NoStyleInstructionOrLanguageHint_DesignedVoiceKeepsStyle()
     {
         var cfg = new AppConfig();
-        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "qwen-audio-vc-me", Name = "我的声音", Kind = "clone", Language = "en", SampleLanguage = "zh" });
+        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "qwen-audio-vc-me", Model = "qwen-audio-3.1-tts-plus", Name = "我的声音", Kind = "clone", Language = "en", SampleLanguage = "zh" });
         cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "qwen-audio-vd-x", Name = "自定义 1", Language = "en" });
         VoiceCatalog.LoadCustom(cfg);
         try
         {
-            var clone = VoiceCatalog.Resolve("qwen-audio-vc-me", 1.0, VoiceStyle.Casual, "", VoiceCatalog.QwenAudio, "en");
-            Assert.Equal("en", clone.LanguageHint);
-            Assert.NotNull(clone.Instruction); // 复刻音色也支持开黑口语之类的风格
+            var clone = VoiceCatalog.Resolve("qwen-audio-vc-me", 1.2, VoiceStyle.Casual, "自定义指令", VoiceCatalog.QwenAudio, "en");
+            Assert.Null(clone.LanguageHint);
+            Assert.Null(clone.Instruction);
+            Assert.Equal("qwen-audio-3.1-tts-plus", clone.Model); // 用音色绑定的模型，不是默认合成模型
+            Assert.Equal(1.2, clone.Rate);
             Assert.True(VoiceCatalog.Find("qwen-audio-vc-me")!.IsClone);
-            Assert.Null(VoiceCatalog.Resolve("qwen-audio-vd-x", 1.0, VoiceStyle.Casual, "", VoiceCatalog.QwenAudio, "en").LanguageHint);
+            var designed = VoiceCatalog.Resolve("qwen-audio-vd-x", 1.0, VoiceStyle.Casual, "", VoiceCatalog.QwenAudio, "en");
+            Assert.Null(designed.LanguageHint);
+            Assert.NotNull(designed.Instruction);
         }
         finally { VoiceCatalog.LoadCustom(new AppConfig()); }
     }

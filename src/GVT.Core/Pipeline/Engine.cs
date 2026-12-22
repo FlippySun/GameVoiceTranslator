@@ -265,6 +265,21 @@ public sealed class Engine : IDisposable
         return string.IsNullOrWhiteSpace(id) ? fallback : VoiceCatalog.Resolve(id, r.TtsRate, r.Style, r.CustomInstruction, _cfg.DashScope.TtsModel, "zh");
     }
 
+    /// <summary>
+    /// 翻译进行中改了术语：重新准备识别热词（显示用的识别下一句就用上，翻译用的热词表几秒后建好再用上）。
+    /// 翻译本身读的是同一份术语，本来就立即生效。
+    /// </summary>
+    public void RefreshHotwords()
+    {
+        if (!Running || !_cfg.DashScope.UseAsrHotwords) return;
+        if (Send is { } s)
+        {
+            s.Options.PreviewHotwords = _glossary.HotwordsFor(Direction.ZhToEn);
+            AttachVocabulary(s, Direction.ZhToEn, "zh", _cfg.Send.AsrModel);
+        }
+        if (Receive is { } r) AttachVocabulary(r, Direction.EnToZh, "en", _cfg.Receive.AsrModel);
+    }
+
     /// <summary>后台准备识别热词表，建好后从下一句开始生效；失败就不用热词。</summary>
     /// <summary>预编译热词表只给 fun-asr 用（qwen3-asr 不支持热词表）。</summary>
     private void AttachVocabulary(TranslationChannel ch, Direction dir, string lang, string? model)
@@ -272,6 +287,7 @@ public sealed class Engine : IDisposable
         if (!_cfg.DashScope.UseAsrHotwords) return;
         if (!string.IsNullOrWhiteSpace(model) && !model.StartsWith("fun-asr", StringComparison.OrdinalIgnoreCase)) return;
         var words = _glossary.HotwordsFor(dir);
+        if (words.Count == 0) { ch.Options.AsrVocabularyId = null; return; }
         _ = Task.Run(async () =>
         {
             var id = await _services.EnsureVocabularyAsync(words, lang).ConfigureAwait(false);

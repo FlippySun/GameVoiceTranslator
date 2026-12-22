@@ -14,6 +14,9 @@ public partial class MainWindow
     {
         _termsVm = new TermsViewModel(_services, () => _feedback.LoadAll());
         _termsVm.ActivePackChanged += UpdatePackLabel;
+        // 翻译进行中改了术语：识别热词也跟着更新，不用停下来重新开始
+        _terms.Changed += () => _engine?.RefreshHotwords();
+        _termsVm.ActivePackChanged += () => _engine?.RefreshHotwords();
         PageTerms.DataContext = _termsVm;
     }
 
