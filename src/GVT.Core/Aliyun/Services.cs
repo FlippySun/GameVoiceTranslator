@@ -77,6 +77,8 @@ public interface ISpeechServices
     int TtsSampleRate { get; }
     /// <summary>预先建立 HTTPS 连接，避免第一句多等 TLS 握手。</summary>
     Task WarmUpAsync() => Task.CompletedTask;
+    /// <summary>另开一条新连接试一下平台连不连得上：有任何回应都算通（返回 None），否则返回 Network 或 Timeout。</summary>
+    Task<FailureKind> ProbeAsync(CancellationToken ct) => Task.FromResult(FailureKind.None);
     /// <summary>准备识别热词表，返回 vocabulary_id（失败或不支持返回 null）。</summary>
     Task<string?> EnsureVocabularyAsync(IReadOnlyDictionary<string, int> words, string lang) => Task.FromResult<string?>(null);
 }
@@ -113,6 +115,20 @@ public sealed class DashScopeServices : ISpeechServices
         : CosyVoiceSession.Prepare(_cfg, _apiKey, voice);
 
     public Task WarmUpAsync() => ((QwenTranslator)Translator).WarmUpAsync();
+
+    public async Task<FailureKind> ProbeAsync(CancellationToken ct)
+    {
+        // 每次都用新连接：断网后旧连接会一直挂着没反应，拿它试会误判
+        using var http = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(4000);
+        try
+        {
+            using var resp = await http.GetAsync(_cfg.CompatibleBaseUrl.TrimEnd('/') + "/models", HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
+            return FailureKind.None;
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested) { return ServiceFailure.Classify(ex); }
+    }
 
     public Task<string?> EnsureVocabularyAsync(IReadOnlyDictionary<string, int> words, string lang)
         => AsrVocabulary.EnsureAsync(_cfg, _apiKey, words, lang);

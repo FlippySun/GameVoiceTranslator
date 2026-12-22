@@ -323,7 +323,6 @@ public partial class MainWindow
         PopupBudget.Value = DiagBudget.Value = yuan;
         UpdateBudgetTexts();
         _engine?.ResumeIfBudgetAllows();
-        if (_engine?.BudgetPaused == false) WarnText.Text = "";
         Toast(yuan <= 0 ? T("单次花费上限：不限") : T("单次花费上限：¥{0}", yuan.ToString("0.##")));
     }
 

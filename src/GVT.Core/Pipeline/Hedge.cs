@@ -44,7 +44,8 @@ public static class Hedge
                 return done.Result;
             }
             // 备用请求先失败时还能等主请求；两个都失败才算失败
-            if (done.IsFaulted) last = done.Exception!.InnerException;
+            // 有明确原因（如欠费）的错误不让后来的“超时”盖掉
+            if (done.IsFaulted) last = last is null or TimeoutException or OperationCanceledException || done.Exception!.InnerException is not TimeoutException ? done.Exception!.InnerException : last;
             else last ??= new OperationCanceledException(ct);
         }
         ct.ThrowIfCancellationRequested();

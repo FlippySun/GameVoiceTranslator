@@ -359,7 +359,6 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     {
         if (_engine == null) return;
         _engine.ExtendBudget(5);
-        WarnText.Text = "";
         Toast(T("预算已加到 ¥{0}，继续翻译", _engine.Usage.BudgetYuan.ToString("F0")));
     }
 
@@ -582,13 +581,13 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
 
     private void SendToggle_Click(object sender, RoutedEventArgs e)
     {
-        if (_engine?.Send != null) { if (_engine.Send.Enabled != SendToggle.IsChecked) _engine.ToggleSend(); }
+        if (_engine?.Send != null) { if (_engine.SendOn != SendToggle.IsChecked) _engine.ToggleSend(); }
         else _cfg.Send.Enabled = SendToggle.IsChecked == true;
     }
 
     private void ReceiveToggle_Click(object sender, RoutedEventArgs e)
     {
-        if (_engine?.Receive != null) { if (_engine.Receive.Enabled != ReceiveToggle.IsChecked) _engine.ToggleReceive(); }
+        if (_engine?.Receive != null) { if (_engine.ReceiveOn != ReceiveToggle.IsChecked) _engine.ToggleReceive(); }
         else _cfg.Receive.Enabled = ReceiveToggle.IsChecked == true;
     }
 
@@ -902,12 +901,12 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         if (s.RawVoice) { SendStage.Text = T("原声直通"); SendDot.Tag = true; SendDot.Fill = (Brush)FindResource("B.Warn"); }
         MicMeter.Push(s.MicDb);
         SrcMeter.Push(s.SourceDb);
-        SendToggle.IsChecked = s.SendEnabled;
-        ReceiveToggle.IsChecked = s.ReceiveEnabled;
-        var usage = _engine!.Usage;
+        SendToggle.IsChecked = _engine!.SendOn;
+        ReceiveToggle.IsChecked = _engine.ReceiveOn;
+        var usage = _engine.Usage;
         SideCost.Text = T("本次 ¥{0}", usage.CostYuan.ToString("F3"));
         if (BudgetPopup.IsOpen) UpdateBudgetTexts();
-        if (!string.IsNullOrEmpty(s.Warning)) WarnText.Text = s.Warning;
+        WarnText.Text = s.Warning ?? "";
         WarnBox.Visibility = string.IsNullOrEmpty(WarnText.Text) ? Visibility.Collapsed : Visibility.Visible;
         ExtendBudgetBtn.Visibility = _engine.BudgetPaused ? Visibility.Visible : Visibility.Collapsed;
         _overlay.SetStatus(true, s.SendEnabled, s.PttDown, s.ReceiveEnabled, s.HoldOriginal);

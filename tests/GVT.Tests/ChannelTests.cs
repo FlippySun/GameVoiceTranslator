@@ -368,4 +368,28 @@ public class ChannelTests
         while (!cond() && sw.ElapsedMilliseconds < ms) { player.Read(buf, 0, buf.Length); await Task.Delay(5); }
         Assert.True(cond(), "等待超时");
     }
+
+    [Fact]
+    public async Task Offline_SkipsSentences_AndKeyErrorsAreReadable()
+    {
+        var (ch, _, svc, done) = Make();
+        bool offline = true;
+        var failed = new List<FailureKind>();
+        ch.IsOffline = () => offline;
+        ch.Failed = ex => { var k = ServiceFailure.Classify(ex); failed.Add(k); return k; };
+        var events = new System.Collections.Concurrent.ConcurrentQueue<SubtitleEvent>();
+        ch.Subtitle += events.Enqueue;
+        ch.BeginUtterance(new float[1600]);
+        ch.EndUtterance();
+        Assert.Empty(svc.Asrs);
+        Assert.Equal(SubtitleKind.Info, Assert.Single(events).Kind);
+
+        offline = false;
+        for (int i = 0; i < 2; i++) svc.AsrResults.Enqueue(() => Task.FromException<string>(new DashScopeException("识别失败 Arrearage: x")));
+        ch.BeginUtterance(new float[1600]);
+        ch.EndUtterance();
+        for (int i = 0; i < 400 && !events.Any(e => e.Kind == SubtitleKind.Error); i++) await Task.Delay(5);
+        Assert.Equal([FailureKind.Arrears], failed);
+        Assert.EndsWith("阿里云账号欠费", events.Last(e => e.Kind == SubtitleKind.Error).Text);
+    }
 }

@@ -32,6 +32,26 @@ public static class DeviceCatalog
             $"找不到包含“{nameContains}”的{kind}设备。当前可用：{string.Join(" | ", all.Select(d => d.FriendlyName))}");
     }
 
+    /// <summary>
+    /// 找回刚才用的那个设备：先按系统里的设备编号认，编号变了（换了 USB 口）再按完全相同的名字认，
+    /// 同名的有好几个就不猜。没找到返回 null，绝不换成别的设备。
+    /// </summary>
+    public static MMDevice? FindAgain(bool render, string id, string friendlyName)
+    {
+        using var en = new MMDeviceEnumerator();
+        var all = en.EnumerateAudioEndPoints(render ? DataFlow.Render : DataFlow.Capture, DeviceState.Active).ToList();
+        int i = MatchAgain(all.Select(d => (d.ID, d.FriendlyName)).ToList(), id, friendlyName);
+        return i < 0 ? null : all[i];
+    }
+
+    internal static int MatchAgain(IReadOnlyList<(string Id, string Name)> devices, string id, string friendlyName)
+    {
+        for (int i = 0; i < devices.Count; i++)
+            if (string.Equals(devices[i].Id, id, StringComparison.OrdinalIgnoreCase)) return i;
+        var same = Enumerable.Range(0, devices.Count).Where(i => string.Equals(devices[i].Name, friendlyName, StringComparison.OrdinalIgnoreCase)).ToList();
+        return same.Count == 1 ? same[0] : -1;
+    }
+
     public static bool LooksVirtualCable(string friendlyName)
         => friendlyName.Contains("CABLE", StringComparison.OrdinalIgnoreCase)
         || friendlyName.Contains("VB-Audio", StringComparison.OrdinalIgnoreCase)
@@ -48,6 +68,7 @@ public sealed class CaptureSource : IDisposable
     private readonly int _bytesPerSample;
 
     public string DeviceName { get; }
+    public string DeviceId { get; }
     public int SampleRate { get; }
     public int Channels { get; }
     public volatile float LastPeakDb = -120f;
@@ -63,6 +84,7 @@ public sealed class CaptureSource : IDisposable
     public CaptureSource(MMDevice device, int bufferMs = 20)
     {
         DeviceName = device.FriendlyName;
+        DeviceId = device.ID;
         _capture = new WasapiCapture(device, true, bufferMs);
         var wf = _capture.WaveFormat;
         SampleRate = wf.SampleRate;
@@ -131,6 +153,7 @@ public sealed class OutputMixer : IDisposable
     private readonly NAudio.Wave.SampleProviders.MixingSampleProvider _mixer;
 
     public string DeviceName { get; }
+    public string DeviceId { get; }
     public int SampleRate { get; }
     public int Channels { get; }
     public event Action<Exception?>? Stopped;
@@ -138,6 +161,7 @@ public sealed class OutputMixer : IDisposable
     public OutputMixer(MMDevice device, int latencyMs = 40)
     {
         DeviceName = device.FriendlyName;
+        DeviceId = device.ID;
         var mix = device.AudioClient.MixFormat;
         SampleRate = mix.SampleRate;
         Channels = mix.Channels;
@@ -150,7 +174,38 @@ public sealed class OutputMixer : IDisposable
         _out.PlaybackStopped += (_, e) => Stopped?.Invoke(e.Exception);
     }
 
-    public void AddInput(ISampleProvider input) => _mixer.AddMixerInput(input);
+    /// <summary>加一路声音。格式和设备不一样时（设备接回来后换了采样率或声道数）自动转换。</summary>
+    public void AddInput(ISampleProvider input) => _mixer.AddMixerInput(Adapt(input, SampleRate, Channels));
+
+    internal static ISampleProvider Adapt(ISampleProvider input, int rate, int channels)
+    {
+        if (input.WaveFormat.Channels != channels) input = new ChannelMap(input, channels);
+        if (input.WaveFormat.SampleRate != rate) input = new NAudio.Wave.SampleProviders.WdlResamplingSampleProvider(input, rate);
+        return input;
+    }
+
+    /// <summary>声道数转换：变单声道取平均；变多声道只放前左、前右。</summary>
+    private sealed class ChannelMap(ISampleProvider source, int channels) : ISampleProvider
+    {
+        private float[] _buf = [];
+        public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(source.WaveFormat.SampleRate, channels);
+
+        public int Read(float[] buffer, int offset, int count)
+        {
+            int inCh = source.WaveFormat.Channels, frames = count / channels;
+            if (_buf.Length < frames * inCh) _buf = new float[frames * inCh];
+            int got = source.Read(_buf, 0, frames * inCh) / inCh;
+            for (int f = 0; f < got; f++)
+                for (int c = 0; c < channels; c++)
+                {
+                    float v = 0;
+                    if (channels == 1) { for (int k = 0; k < inCh; k++) v += _buf[f * inCh + k]; v /= inCh; }
+                    else if (c < 2) v = _buf[f * inCh + Math.Min(c, inCh - 1)];
+                    buffer[offset + f * channels + c] = v;
+                }
+            return got * channels;
+        }
+    }
     public void Start() => _out.Play();
 
     public void Dispose()

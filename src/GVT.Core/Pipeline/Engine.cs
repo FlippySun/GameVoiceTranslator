@@ -47,7 +47,19 @@ public sealed class Engine : IDisposable
     private readonly PushToTalkTaps _taps = new();
     private volatile bool _holdOriginal;
     private float _lastPan;
-    private string? _warning;
+
+    // 设备断开后重新打开：和停止翻译互斥，避免停止后又打开设备
+    private readonly object _deviceLock = new();
+    private DeviceRecovery? _recovery;
+    private ConnectionMonitor? _net;
+    private bool _wasOffline;
+    private FailureKind _wasBlocked;
+    private readonly object _netLock = new();
+
+    // 通道开没开 = 用户想要开 且 没到花费上限 且 设备在；各记各的，恢复时不会互相覆盖
+    private readonly object _stateLock = new();
+    private bool _sendWanted, _recvWanted;
+    private readonly SortedDictionary<string, string> _warnings = new(StringComparer.Ordinal);
 
     public TranslationChannel? Send { get; private set; }
     /// <summary>区分队友（没开或模型加载失败时为 null）。</summary>
@@ -80,6 +92,12 @@ public sealed class Engine : IDisposable
         if (Running) return;
         try
         {
+            _recovery = new DeviceRecovery();
+            _recovery.StateChanged += ApplyEnabled;
+            _recovery.Lost += OnDeviceLost;
+            _recovery.Recovered += OnDeviceRecovered;
+            _net = new ConnectionMonitor(ct => _services.ProbeAsync(ct));
+            _net.Changed += OnConnectionChanged;
             StartSend();
             StartReceive();
             _duckTimer = new Timer(_ => UpdateDucking(), null, 0, 20);
@@ -102,21 +120,21 @@ public sealed class Engine : IDisposable
         var micDev = DeviceCatalog.FindCapture(c.MicDevice);
         var outDev = DeviceCatalog.FindRender(c.OutputDevice);
         if (DeviceCatalog.LooksVirtualCable(micDev.FriendlyName))
-            Warn(T("“我的麦克风”是虚拟设备（{0}），请确认这不是游戏用的那条虚拟线，否则会回环。", micDev.FriendlyName));
+            Warn("setup-mic", T("“我的麦克风”是虚拟设备（{0}），请确认这不是游戏用的那条虚拟线，否则会回环。", micDev.FriendlyName));
         if (!DeviceCatalog.LooksVirtualCable(outDev.FriendlyName))
-            Warn(T("译音输出设备“{0}”不像虚拟线。英文译音会直接从这个设备放出来。", outDev.FriendlyName));
+            Warn("setup-out", T("译音输出设备“{0}”不像虚拟线。英文译音会直接从这个设备放出来。", outDev.FriendlyName));
 
-        _sendOut = Track(new OutputMixer(outDev));
+        _sendOut = new OutputMixer(outDev);
         var player = new SpeechQueuePlayer(_sendOut.SampleRate, _sendOut.Channels, _services.TtsSampleRate)
         {
             Volume = c.OutputVolume,
             MaxSlotAgeSeconds = _cfg.Budget.MaxSlotAgeSeconds,
         };
-        _sendOut.AddInput(player);
         // 原声通路：平时音量为 0，只有按住“说原声”键时才有声音
         _rawVoice = new PassthroughProvider(_sendOut.SampleRate, _sendOut.Channels, initialGain: 0f);
-        _sendOut.AddInput(_rawVoice);
-        _sendOut.Stopped += ex => DeviceLost("译音输出设备", ex, isSend: true);
+        void WireOut(OutputMixer m) { m.AddInput(player); m.AddInput(_rawVoice); }
+        WireOut(_sendOut);
+        Watch(_sendOut, "译音输出设备", isSend: true, () => _sendOut, m => _sendOut = m, WireOut);
 
         Send = new TranslationChannel(new ChannelOptions
         {
@@ -138,12 +156,12 @@ public sealed class Engine : IDisposable
             // 边说边翻：只在按住说话、并且用 fun-asr（能在按着键时给出分句终稿）时生效
             StreamSentences = c.StreamWhileHolding && c.Gate == GateMode.PushToTalk && SupportsStreamWhileHolding(c.AsrModel),
         }, _services, player, _usage) { Enabled = c.Enabled };
+        _sendWanted = c.Enabled;
         Wire(Send);
         AttachVocabulary(Send, Direction.ZhToEn, "zh", c.AsrModel);
         Send.Translated += _echo.AddOutgoing;
 
-        _mic = Track(new CaptureSource(micDev));
-        _micDown = new MonoDownmixer(_mic.SampleRate, _mic.Channels);
+        _mic = new CaptureSource(micDev);
         _preRoll = new PreRollBuffer(16 * c.PreRollMs);
         if (c.Gate == GateMode.VoiceActivity)
         {
@@ -154,8 +172,9 @@ public sealed class Engine : IDisposable
             _sendVad.SpeechEnd += () => Send.EndUtterance();
             Log.Info($"发送侧使用语音激活（{vad.Name}）");
         }
-        _mic.Data += OnMicData;
-        _mic.Stopped += ex => DeviceLost("我的麦克风", ex, isSend: true);
+        void WireMic(CaptureSource s) { _micDown = new MonoDownmixer(s.SampleRate, s.Channels); s.Data += d => OnMicData(s, d); }
+        WireMic(_mic);
+        Watch(_mic, "我的麦克风", isSend: true, () => _mic, s => _mic = s, WireMic);
 
         _sendOut.Start();
         _mic.Start();
@@ -172,16 +191,16 @@ public sealed class Engine : IDisposable
         if (string.Equals(srcDev.FriendlyName, _mic?.DeviceName, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(T("“队友声音来源”和“我的麦克风”是同一个设备，会把自己的话当成队友的话翻译。"));
 
-        _hpOut = Track(new OutputMixer(hpDev));
+        _hpOut = new OutputMixer(hpDev);
         _passthrough = new PassthroughProvider(_hpOut.SampleRate, _hpOut.Channels) { TargetGain = OriginalGain(false) };
         var player = new SpeechQueuePlayer(_hpOut.SampleRate, _hpOut.Channels, _services.TtsSampleRate)
         {
             Volume = c.TranslationVolume,
             MaxSlotAgeSeconds = _cfg.Budget.MaxSlotAgeSeconds,
         };
-        _hpOut.AddInput(_passthrough);
-        _hpOut.AddInput(player);
-        _hpOut.Stopped += ex => DeviceLost("我的耳机", ex, isSend: false);
+        void WireHp(OutputMixer m) { m.AddInput(_passthrough); m.AddInput(player); }
+        WireHp(_hpOut);
+        Watch(_hpOut, "我的耳机", isSend: false, () => _hpOut, m => _hpOut = m, WireHp);
 
         Speakers = c.SpeakerId ? CreateSpeakerTracker(c) : null;
         Receive = new TranslationChannel(new ChannelOptions
@@ -210,6 +229,7 @@ public sealed class Engine : IDisposable
             Quick = Quick = c.QuickCallouts ? new QuickTranslations(_glossary, LoadTranslationCache()) : null,
             ClipCache = c.QuickCallouts ? new SpeechClipCache() : null,
         }, _services, player, _usage) { Enabled = c.Enabled };
+        _recvWanted = c.Enabled;
         Wire(Receive);
         AttachVocabulary(Receive, Direction.EnToZh, "en", c.AsrModel);
         Receive.ShouldDropSource = _echo.IsEcho;
@@ -227,14 +247,113 @@ public sealed class Engine : IDisposable
         _recvVad.SpeechEnd += () => Receive.EndUtterance();
         _recvVad.LooksUnfinished = () => Receive.CurrentLooksUnfinished;
 
-        _source = Track(new CaptureSource(srcDev));
-        _srcDown = new MonoDownmixer(_source.SampleRate, _source.Channels);
-        _source.Data += OnSourceData;
-        _source.Stopped += ex => DeviceLost("队友声音来源", ex, isSend: false);
+        _source = new CaptureSource(srcDev);
+        void WireSource(CaptureSource s) { _srcDown = new MonoDownmixer(s.SampleRate, s.Channels); s.Data += d => OnSourceData(s, d); }
+        WireSource(_source);
+        Watch(_source, "队友声音来源", isSend: false, () => _source, s => _source = s, WireSource);
 
         _hpOut.Start();
         _source.Start();
         Log.Info($"接收：{srcDev.FriendlyName} → {hpDev.FriendlyName}（VAD：{vad.Name}）");
+    }
+
+    // ---------- 设备断开与重新打开 ----------
+
+    /// <summary>设备自己停了就登记，等它回来再重新打开（wire 把声音接到新打开的设备上）。</summary>
+    private void Watch(OutputMixer first, string name, bool isSend, Func<OutputMixer?> get, Action<OutputMixer?> set, Action<OutputMixer> wire)
+        => Watch(first, name, isSend, render: true, first.DeviceId, first.DeviceName, get, set, wire,
+            d => new OutputMixer(d), m => m.Start(), (m, h) => m.Stopped += h);
+
+    private void Watch(CaptureSource first, string name, bool isSend, Func<CaptureSource?> get, Action<CaptureSource?> set, Action<CaptureSource> wire)
+        => Watch(first, name, isSend, render: false, first.DeviceId, first.DeviceName, get, set, wire,
+            d => new CaptureSource(d), s => s.Start(), (s, h) => s.Stopped += h);
+
+    private void Watch<TDev>(TDev first, string name, bool isSend, bool render, string id, string friendlyName,
+        Func<TDev?> get, Action<TDev?> set, Action<TDev> wire, Func<NAudio.CoreAudioApi.MMDevice, TDev> open, Action<TDev> start,
+        Action<TDev, Action<Exception?>> onStopped) where TDev : class, IDisposable
+    {
+        DeviceRecovery.Slot slot = null!;
+        void Hook(TDev dev) => onStopped(dev, ex =>
+        {
+            // 主动停止翻译、或者是已经换掉的旧设备补发的通知：不管
+            if (!Running || !ReferenceEquals(get(), dev)) return;
+            Log.Warn($"{name}（{friendlyName}）已停止工作：{ex?.Message ?? "没有给出原因"}");
+            _recovery?.MarkLost(slot);
+        });
+        slot = _recovery!.Add(name, isSend, () =>
+        {
+            lock (_deviceLock)
+            {
+                if (!Running) return false;
+                if (get() is { } old)
+                {
+                    set(null);
+                    try { old.Dispose(); } catch (Exception ex) { Log.Warn($"释放{name}失败：{ex.Message}"); }
+                }
+                if (DeviceCatalog.FindAgain(render, id, friendlyName) is not { } found) return false;
+                var dev = open(found);
+                try
+                {
+                    wire(dev);
+                    Hook(dev);
+                    set(dev);
+                    start(dev);
+                }
+                catch
+                {
+                    set(null);
+                    dev.Dispose();
+                    throw;
+                }
+                return true;
+            }
+        });
+        Hook(first);
+    }
+
+    private void OnDeviceLost(DeviceRecovery.Slot s)
+        => Warn("device-" + s.Name, T("{0}断开了，", T(s.Name)) + (s.IsSend
+            ? T("发送已暂停。接回来会自动继续，不会改用别的设备。")
+            : T("中文播报已暂停。接回来会自动继续，不会改用别的设备。")));
+
+    private void OnDeviceRecovered(DeviceRecovery.Slot s, bool announced)
+    {
+        Log.Info($"{s.Name}已重新打开");
+        ClearWarning("device-" + s.Name);
+        if (announced) Info(T("{0}已接回，自动继续", T(s.Name)));
+    }
+
+    // ---------- 断网、Key 失效 ----------
+
+    private void OnConnectionChanged()
+    {
+        if (_net is not { } net) return;
+        bool back = false, solved = false;
+        // 状态可能连着变几次：拿锁后按最新的状态处理，和上次一样就不重复提示
+        lock (_netLock)
+        {
+            if (!Running) return;
+            bool offline = net.Offline;
+            if (offline != _wasOffline)
+            {
+                _wasOffline = offline;
+                if (offline) Warn("net", T("网络断开了，翻译暂停（原声照常）。网络恢复后会自动继续。"));
+                else { ClearWarning("net"); back = true; }
+            }
+            var blocked = net.Blocked;
+            if (blocked != _wasBlocked)
+            {
+                _wasBlocked = blocked;
+                if (blocked != FailureKind.None) Warn("service", ServiceFailure.Title(blocked) + T("。") + ServiceFailure.Advice(blocked));
+                else { ClearWarning("service"); solved = true; }
+            }
+        }
+        if (back)
+        {
+            Info(T("网络恢复了，继续翻译"));
+            _ = _services.WarmUpAsync();
+        }
+        if (solved) Info(T("服务恢复正常，继续翻译"));
     }
 
     /// <summary>区分队友：加载声纹模型（失败只记日志，不影响翻译）。</summary>
@@ -301,16 +420,20 @@ public sealed class Engine : IDisposable
         ch.Completed += r => { _csv.Append(r); Latency?.Invoke(r); };
         ch.StageChanged += _ => StatusChanged?.Invoke();
         ch.AudioReady += (id, audio) => UtteranceAudio?.Invoke(ch.Name, id, audio);
+        var net = _net!;
+        ch.IsOffline = () => net.Offline;
+        ch.Failed = ex => net.Report(ch.Name, ex);
+        ch.Succeeded = () => net.ReportOk(ch.Name);
     }
 
     // ---------- 音频回调（采集线程） ----------
 
-    private void OnMicData(float[] samples)
+    private void OnMicData(CaptureSource mic, float[] samples)
     {
         // 按住说原声：原声直接进虚拟麦克风，这段不送去识别翻译
         if (_rawDown)
         {
-            _rawVoice?.Write(samples, _mic!.Channels, _mic.SampleRate);
+            _rawVoice?.Write(samples, mic.Channels, mic.SampleRate);
             return;
         }
         var m = _micDown!.Process(samples, out _);
@@ -323,9 +446,9 @@ public sealed class Engine : IDisposable
         }
     }
 
-    private void OnSourceData(float[] samples)
+    private void OnSourceData(CaptureSource source, float[] samples)
     {
-        _passthrough?.Write(samples, _source!.Channels, _source.SampleRate);
+        _passthrough?.Write(samples, source.Channels, source.SampleRate);
         var m = _srcDown!.Process(samples, out var pan);
         _lastPan = pan;
         if (m.Length > 0 && Receive?.Enabled == true) _recvVad!.Push(m);
@@ -388,19 +511,48 @@ public sealed class Engine : IDisposable
     /// <summary>停止发送 / 恢复发送。停止时立即静音虚拟麦克风并丢弃所有待发内容。</summary>
     public void ToggleSend()
     {
-        if (Send == null) return;
+        if (Send == null || BlockedByBudget()) return;
         lock (_pttLock) _pttDown = false;
-        Send.Enabled = !Send.Enabled;
-        Log.Info(Send.Enabled ? "发送已恢复" : "发送已停止（虚拟麦克风静音）");
-        StatusChanged?.Invoke();
+        bool on;
+        lock (_stateLock) on = _sendWanted = !_sendWanted;
+        ApplyEnabled();
+        Log.Info(on ? "发送已恢复" : "发送已停止（虚拟麦克风静音）");
+        if (_recovery?.IsDown(isSend: true) == true)
+            Info(on ? T("设备还没接回来，接回后会自动继续发送") : T("已停止发送，设备接回后也不会自动继续"));
     }
 
     public void ToggleReceive()
     {
-        if (Receive == null) return;
-        Receive.Enabled = !Receive.Enabled;
+        if (Receive == null || BlockedByBudget()) return;
+        bool on;
+        lock (_stateLock) on = _recvWanted = !_recvWanted;
+        ApplyEnabled();
         _recvVad?.ForceEnd();
-        Log.Info(Receive.Enabled ? "中文播报已恢复" : "中文播报已停止（原声照常）");
+        Log.Info(on ? "中文播报已恢复" : "中文播报已停止（原声照常）");
+        if (_recovery?.IsDown(isSend: false) == true)
+            Info(on ? T("设备还没接回来，接回后会自动继续播报") : T("已停止中文播报，设备接回后也不会自动继续"));
+    }
+
+    /// <summary>用户有没有开着发送 / 播报（设备断开时通道暂时停着，但开关仍然是开的）。</summary>
+    public bool SendOn { get { lock (_stateLock) return _sendWanted && !BudgetPaused; } }
+    public bool ReceiveOn { get { lock (_stateLock) return _recvWanted && !BudgetPaused; } }
+
+    /// <summary>到花费上限时按开关键没用，要先加额度：提示一声，不改用户原来的开关。</summary>
+    private bool BlockedByBudget()
+    {
+        if (!BudgetPaused) return false;
+        Info(T("已到花费上限，点主页上的“再加 ¥5 继续”就能恢复"));
+        StatusChanged?.Invoke(); // 界面上的开关拨回原位
+        return true;
+    }
+
+    private void ApplyEnabled()
+    {
+        lock (_stateLock)
+        {
+            if (Send != null) Send.Enabled = _sendWanted && !BudgetPaused && _recovery?.IsDown(isSend: true) != true;
+            if (Receive != null) Receive.Enabled = _recvWanted && !BudgetPaused && _recovery?.IsDown(isSend: false) != true;
+        }
         StatusChanged?.Invoke();
     }
 
@@ -439,7 +591,8 @@ public sealed class Engine : IDisposable
     private float OriginalGain(bool ttsActive)
     {
         var c = _cfg.Receive;
-        if (_holdOriginal || Receive is { Enabled: false }) return 1f;
+        // 断网、Key 失效时没有译音可听，原声恢复正常音量
+        if (_holdOriginal || Receive is { Enabled: false } || _net is { Offline: true } or { Blocked: not FailureKind.None }) return 1f;
         return c.ListenMode switch
         {
             ReceiveListenMode.Both => ttsActive ? c.OriginalGainBothDucked : c.OriginalGainBoth,
@@ -459,23 +612,21 @@ public sealed class Engine : IDisposable
         Running,
         Send?.Enabled ?? false, Send?.Stage ?? ChannelStage.Off, _pttDown, _mic?.LastPeakDb ?? -120, Send?.Player.BacklogSeconds ?? 0,
         Receive?.Enabled ?? false, Receive?.Stage ?? ChannelStage.Off, _source?.LastPeakDb ?? -120, Receive?.Player.BacklogSeconds ?? 0,
-        _holdOriginal, _usage.ToString(), _warning, _rawDown);
+        _holdOriginal, _usage.ToString(), WarningText(), _rawDown);
+
+    private string WarningText() { lock (_warnings) return string.Join("\n", _warnings.Values); }
 
     /// <summary>到达预算后两个方向都暂停；界面上可以一键追加额度继续。</summary>
     public bool BudgetPaused { get; private set; }
-    private bool _sendBeforePause, _recvBeforePause;
 
     private void OnUsageChanged()
     {
         if (!_usage.OverBudget || BudgetPaused) return;
         if (Send?.Enabled == true || Receive?.Enabled == true)
         {
-            _sendBeforePause = Send?.Enabled == true;
-            _recvBeforePause = Receive?.Enabled == true;
             BudgetPaused = true;
-            if (Send != null) Send.Enabled = false;
-            if (Receive != null) Receive.Enabled = false;
-            Warn(T("已达到本次预算 ¥{0}，两个方向都已暂停（原声照常）。可以点“再加 ¥5 继续”。", _usage.BudgetYuan.ToString("F2")));
+            ApplyEnabled();
+            Warn("budget", T("已达到本次预算 ¥{0}，两个方向都已暂停（原声照常）。可以点“再加 ¥5 继续”。", _usage.BudgetYuan.ToString("F2")));
         }
     }
 
@@ -490,24 +641,28 @@ public sealed class Engine : IDisposable
     {
         if (!BudgetPaused || _usage.OverBudget) return;
         BudgetPaused = false;
-        _warning = "";
-        if (Send != null) Send.Enabled = _sendBeforePause;
-        if (Receive != null) Receive.Enabled = _recvBeforePause;
+        ClearWarning("budget");
+        ApplyEnabled();
         Log.Info(_usage.Unlimited ? "花费上限已改为不限，继续翻译" : $"花费上限现在是 ¥{_usage.BudgetYuan:F0}，继续翻译");
+    }
+
+    /// <summary>给用户一条普通提示（不是故障）。</summary>
+    private void Info(string msg)
+    {
+        Log.Info(msg);
+        Subtitle?.Invoke(new SubtitleEvent("系统", 0, SubtitleKind.Info, msg, DateTime.Now));
+    }
+
+    private void ClearWarning(string key)
+    {
+        lock (_warnings) if (!_warnings.Remove(key)) return;
         StatusChanged?.Invoke();
     }
 
-    private void DeviceLost(string what, Exception? ex, bool isSend)
+    /// <summary>主页上持续显示的警告：每个 key 一条，问题解决时用 ClearWarning 去掉。</summary>
+    private void Warn(string key, string msg)
     {
-        if (!Running) return;
-        if (isSend && Send != null) Send.Enabled = false;
-        Warn(T("{0}已停止工作", T(what)) + (ex != null ? T("：") + ex.Message : "") + T("。") +
-             (isSend ? T("发送已暂停，不会改用其他设备。") : T("中文播报已中断；如果原声也听不到，请把游戏语音输出改回耳机。")));
-    }
-
-    private void Warn(string msg)
-    {
-        _warning = msg;
+        lock (_warnings) _warnings[key] = msg;
         Log.Warn(msg);
         Subtitle?.Invoke(new SubtitleEvent("系统", 0, SubtitleKind.Error, msg, DateTime.Now));
         StatusChanged?.Invoke();
@@ -542,17 +697,25 @@ public sealed class Engine : IDisposable
         _duckTimer = null;
         _warmTimer?.Dispose();
         _warmTimer = null;
+        _recovery?.Dispose();
+        _net?.Dispose();
         try { Send?.Cancel("停止"); } catch { }
         try { Receive?.Cancel("停止"); } catch { }
-        foreach (var d in Enumerable.Reverse(_disposables))
+        // 正在重新打开设备的话等它做完，再一起关掉
+        lock (_deviceLock)
         {
-            try { d.Dispose(); } catch (Exception ex) { Log.Warn("释放失败：" + ex.Message); }
+            foreach (var d in new IDisposable?[] { _source, _hpOut, _mic, _sendOut }.Concat(Enumerable.Reverse(_disposables)))
+            {
+                try { d?.Dispose(); } catch (Exception ex) { Log.Warn("释放失败：" + ex.Message); }
+            }
+            _disposables.Clear();
+            _mic = _source = null;
+            _sendOut = _hpOut = null;
         }
-        _disposables.Clear();
+        lock (_warnings) _warnings.Clear();
         Send = null;
         Receive = null;
         Speakers = null;
-        _mic = _source = null;
         StatusChanged?.Invoke();
     }
 

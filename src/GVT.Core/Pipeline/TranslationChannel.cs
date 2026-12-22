@@ -107,6 +107,12 @@ public sealed class TranslationChannel
     public (string Text, List<float[]> Audio)? LastPlayed { get; private set; }
 
     public Func<string, bool>? ShouldDropSource { get; set; }
+    /// <summary>网络断着：队友的声音不送去识别（省得每句都报错），自己说话时提示一声。</summary>
+    public Func<bool>? IsOffline { get; set; }
+    /// <summary>一句话失败时上报，返回归类后的原因。</summary>
+    public Func<Exception, FailureKind>? Failed { get; set; }
+    /// <summary>一句话的识别、翻译、合成都成功了。</summary>
+    public Action? Succeeded { get; set; }
     public event Action<string>? Translated;
     public event Action<SubtitleEvent>? Subtitle;
     public event Action<LatencyRecord>? Completed;
@@ -136,7 +142,7 @@ public sealed class TranslationChannel
         {
             if (_enabled == value) return;
             _enabled = value;
-            if (!value) Cancel("通道已关闭");
+            if (!value) Cancel("通道已关闭", quietIfIdle: true);
             SetStage(value ? ChannelStage.Idle : ChannelStage.Off);
         }
     }
@@ -146,6 +152,11 @@ public sealed class TranslationChannel
     public void BeginUtterance(ReadOnlySpan<float> preRoll16k)
     {
         if (!_enabled) return;
+        if (IsOffline?.Invoke() == true)
+        {
+            if (_opt.Direction == Direction.ZhToEn) Notice(T("网络还没恢复，这句没有翻译"));
+            return;
+        }
         Utterance u;
         lock (_lock)
         {
@@ -158,6 +169,7 @@ public sealed class TranslationChannel
             }
             catch (Exception ex)
             {
+                Failed?.Invoke(ex);
                 Emit(u.Id, SubtitleKind.Error, T("无法开始识别：") + ex.Message);
                 return;
             }
@@ -410,8 +422,10 @@ public sealed class TranslationChannel
         else if (_enabled) SetStage(ChannelStage.Processing);
     }
 
-    public void Cancel(string reason)
+    /// <param name="quietIfIdle">本来就没有内容可取消时不提示。</param>
+    public void Cancel(string reason, bool quietIfIdle = false)
     {
+        bool idle = !IsCapturing && !HasPending;
         CancellationTokenSource old;
         Utterance? cur;
         lock (_lock)
@@ -429,7 +443,7 @@ public sealed class TranslationChannel
         _player.CancelBelowEpoch(Epoch, reason);
         // 不 Dispose：在途任务可能还会对它的 Token 注册回调
         try { old.Cancel(); } catch { }
-        Emit(0, SubtitleKind.Info, T("已取消（{0}）", T(reason)));
+        if (!idle || !quietIfIdle) Emit(0, SubtitleKind.Info, T("已取消（{0}）", T(reason)));
         SetStage(_enabled ? ChannelStage.Idle : ChannelStage.Off);
     }
 
@@ -607,7 +621,14 @@ public sealed class TranslationChannel
             if (IsStale(u)) { Drop(slot, rec, "cancelled"); }
             else
             {
-                Emit(u.Id, SubtitleKind.Error, ex is TimeoutException ? T("处理超时，本句已放弃") : T("本句失败：") + ex.Message);
+                var kind = Failed?.Invoke(ex) ?? ServiceFailure.Classify(ex);
+                if (kind == FailureKind.Network) Emit(u.Id, SubtitleKind.Dropped, T("连不上服务器，这句没有翻译"));
+                else Emit(u.Id, SubtitleKind.Error, kind switch
+                {
+                    FailureKind.Timeout => T("处理超时，本句已放弃"),
+                    FailureKind.Other or FailureKind.None => T("本句失败：") + ex.Message,
+                    _ => T("本句失败：") + ServiceFailure.Title(kind),
+                });
                 Log.Warn($"{_opt.Name}#{u.Id} 失败：{ex}");
                 Drop(slot, rec, "error");
             }
@@ -737,6 +758,7 @@ public sealed class TranslationChannel
             int before = slot.History.Count;
             int chars = await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
             _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken));
+            Succeeded?.Invoke();
             if (clipKey != null && !IsStale(u) && !slot.Cancelled) _opt.ClipCache!.Put(clipKey, slot.History.Skip(before).ToList());
         }
 
