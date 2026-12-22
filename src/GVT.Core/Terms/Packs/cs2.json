@@ -6,6 +6,7 @@
   "Description": "《反恐精英 2》竞技/优先模式：现役地图名和常用点位（A大、A小、警家、匪家、香蕉道、连接、宫殿……）、经济（经济局、强起、全起、保枪）、下包拆包、道具和枪名（AK-47、AWP 等保留英文），约 150 个词。",
   "GameZh": "《反恐精英 2》（CS2）爆破模式",
   "GameEn": "Counter-Strike 2 (CS2, bomb defusal)",
+  "Processes": [ "cs2" ],
   "Entries": [
     { "Zh": "炙热沙城2", "En": "Dust II", "ZhAliases": [ "炙热沙城", "沙二", "沙2" ], "EnAliases": [ "Dust 2", "Dust2", "D2" ], "Hotword": true, "Category": "地点", "Note": "现役地图（Active Duty） [Valve 更新日志/5EPlay]" },
     { "Zh": "荒漠迷城", "En": "Mirage", "Hotword": true, "Category": "地点", "Note": "现役地图 [5EPlay/17173]" },

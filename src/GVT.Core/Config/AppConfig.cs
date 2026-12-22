@@ -453,6 +453,8 @@ public sealed class TermsConfig
 {
     /// <summary>当前游戏术语包 id。</summary>
     public string ActivePack { get; set; } = TermStore.DefaultPackId;
+    /// <summary>看到正在玩哪个游戏，就自动换成那个游戏的术语包。</summary>
+    public bool AutoSwitchPack { get; set; } = true;
     /// <summary>队友情况（英文，可空），写进识别和翻译的场景说明，如“Teammates are often Australian.”。</summary>
     public string TeammateNote { get; set; } = "";
 }

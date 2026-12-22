@@ -6,6 +6,7 @@
   "Description": "《使命召唤：现代战争4》DMZ 和多人模式：撤离、护甲与背包、钥匙和钥匙卡、X01 与地点、Boss 与敌人、武器名（枪名保留英文）等，约 220 个词。",
   "GameZh": "《使命召唤：现代战争4》DMZ 模式",
   "GameEn": "Call of Duty: Modern Warfare 4 (DMZ)",
+  "Processes": [ "cod", "cod26-cod", "sp26-cod", "cod25-cod", "cod24-cod" ],
   "Entries": [
     { "Zh": "撤离", "En": "exfil", "EnAliases": [ "extract", "extraction" ], "Category": "动作", "Note": "DMZ 核心动作。不设为热词：曾被识别服务原样吐出" },
     { "Zh": "撤离点", "En": "exfil point", "ZhAliases": [ "撤离区" ], "EnAliases": [ "exfil zone", "extraction point" ], "Category": "地点" },

@@ -827,5 +827,11 @@
   "API Key 可以用": "The API key works",
   "英文译音": "English voice",
   "（{0}）": " ({0})",
-  "、": ", "
+  "、": ", ",
+  "玩哪个游戏就自动换成哪个包": "Switch to the pack for the game I'm playing",
+  "游戏窗口在最前面时自动换，翻译中也会换，从下一句开始用。\n换完之后你自己选了别的包，就用你选的，直到玩另一个游戏。": "Switches when the game window is in front, even while translating; the next sentence uses the new pack.\nIf you then pick another pack yourself, yours is kept until you play a different game.",
+  "看到你在玩这个游戏，术语包已换成“{0}”": "Detected your game: term pack switched to \"{0}\"",
+  "队友情况已保存，从下一句开始生效": "Teammate note saved; it applies from the next sentence",
+  "正在翻译：术语的修改从下一句开始生效。": "Translating now: term changes apply from the next sentence.",
+  "用英文简单描述队友，帮助识别口音，例如 Teammates are often Australian.\n从下一句开始生效。": "A short English note about your teammates that helps with accents, e.g. Teammates are often Australian.\nApplies from the next sentence."
 }

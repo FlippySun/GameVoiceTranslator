@@ -16,7 +16,7 @@ public sealed class ChannelOptions
     /// <summary>识别模型，空 = 用 DashScope.AsrModel。</summary>
     public string? AsrModel { get; init; }
     public string? AsrLanguageHint { get; init; }
-    public string? AsrContext { get; init; }
+    public string? AsrContext { get; set; }
     /// <summary>识别热词（词 → 权重）。</summary>
     public IReadOnlyDictionary<string, int>? AsrHotwords { get; init; }
     public bool AsrDisfluencyRemoval { get; init; }
@@ -48,7 +48,7 @@ public sealed class ChannelOptions
     public int MtBackupAfterMs { get; init; } = 1800;
     public int TtsBackupAfterMs { get; init; } = 1200;
     /// <summary>单独说出来也要播报的词（术语表里的游戏词，如 contract、chopper），小写。</summary>
-    public IReadOnlySet<string>? KeepSingleWords { get; init; }
+    public IReadOnlySet<string>? KeepSingleWords { get; set; }
     /// <summary>识别不指定语种时，另开一路指定英文的识别，纠正把英文认成中文 / 别的语言的情况（接收方向，见 ResolveReceiveLanguageAsync）。</summary>
     public bool AsrEnglishCheck { get; init; }
     /// <summary>边说边翻：按住说话期间每识别出一个完整分句就先翻译播出（只对能给出分句终稿的识别有效，即 fun-asr）。</summary>

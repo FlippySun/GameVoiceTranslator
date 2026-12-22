@@ -6,6 +6,7 @@
   "Description": "《三角洲行动》烽火地带（撤离、哈夫币、大红、房卡、地图与 Boss）和全面战场（地图、载具、占点）：18 名干员、常用技能、枪名（保留英文）等，约 175 个词。",
   "GameZh": "《三角洲行动》烽火地带 / 全面战场",
   "GameEn": "Delta Force (Operations extraction mode and Havoc Warfare)",
+  "Processes": [ "DeltaForceClient-Win64-Shipping", "DeltaForceClient" ],
   "Entries": [
     { "Zh": "烽火地带", "En": "Operations", "EnAliases": [ "Hazard Operations", "extraction mode" ], "Hotword": true, "Category": "其他", "Note": "撤离玩法 [Garena 官方 Operations Mode 101；国服官网]。萌娘百科英文页写作 Hazard Operations" },
     { "Zh": "全面战场", "En": "Havoc Warfare", "ZhAliases": [ "大战场" ], "EnAliases": [ "Warfare", "Havoc" ], "Hotword": true, "Category": "其他", "Note": "32v32 大战场 [国服官网/liquipedia]。玩家常简称 Warfare；注意与敌方阵营 Haavk（哈夫克）发音相近" },

@@ -21,6 +21,9 @@ public sealed class TermPack
     /// <summary>识别 / 翻译场景说明里的游戏名。</summary>
     public string GameZh { get; set; } = "";
     public string GameEn { get; set; } = "";
+    /// <summary>这个游戏的进程名（任务管理器里看到的，不带 .exe，可空）：玩这个游戏时自动换成这个包。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? Processes { get; set; }
     public List<GlossaryEntry> Entries { get; set; } = new();
     /// <summary>
     /// 报点表（可选）：队友整句只说了这个（英文，不分大小写，标点和开头的 uh / yo 之类不算）时直接用这个中文，不调用翻译模型。
@@ -254,6 +257,7 @@ public sealed class TermStore
             Version = DateTime.Now.ToString("yyyy.MM.dd"),
             GameZh = g.GameZh,
             GameEn = g.GameEn,
+            Processes = Find(g.PackId)?.Processes?.ToList(),
             Entries = g.Entries.Select(e => { var c = e.Clone(); c.Pack = null; c.Disabled = false; return c; }).ToList(),
             Callouts = new Dictionary<string, string>(g.Callouts),
         };

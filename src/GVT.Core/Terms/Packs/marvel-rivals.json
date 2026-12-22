@@ -6,6 +6,7 @@
   "Description": "《漫威争锋》（Marvel Rivals）：全部 56 名英雄（国服官网中文名）、开服英雄的大招、捍卫者 / 决斗家 / 策略家定位、连携技能，19 张地图和护送 / 占点 / 加时等目标说法，以及奶、后排、突进、别添油等团队报点，约 150 个词。",
   "GameZh": "《漫威争锋》（Marvel Rivals）",
   "GameEn": "Marvel Rivals",
+  "Processes": [ "Marvel-Win64-Shipping" ],
   "Entries": [
     { "Zh": "美国队长", "En": "Captain America", "ZhAliases": [ "美队" ], "EnAliases": [ "Cap", "Cap America" ], "Hotword": true, "Category": "角色", "Note": "捍卫者 [漫威争锋官网 连携技能页]" },
     { "Zh": "自由感召", "En": "Freedom Charge", "ZhAliases": [ "美队大招" ], "EnAliases": [ "Cap ult" ], "Hotword": true, "Category": "技能", "Note": "美国队长大招 [3DM 全英雄技能介绍，测试服资料，下同]" },

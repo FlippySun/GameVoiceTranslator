@@ -76,6 +76,7 @@ public sealed partial class TermsViewModel : PageViewModel
         ReloadPacks();
         SelectedPack = S.Terms.Find(S.Terms.Current.PackId);
         TeammateNote = S.Config.Terms.TeammateNote;
+        AutoSwitch = S.Config.Terms.AutoSwitchPack;
         BuildCategoryChoices();
         SelectedCategory = CategoryChoices[0];
         Loading = false;
@@ -106,12 +107,15 @@ public sealed partial class TermsViewModel : PageViewModel
 
     [ObservableProperty] private TermPack? _selectedPack;
     [ObservableProperty] private string _teammateNote = "";
+    /// <summary>看到正在玩哪个游戏就换成对应的术语包。</summary>
+    [ObservableProperty] private bool _autoSwitch;
+    private bool _switchingForGame;
     [ObservableProperty] private CategoryChoice? _selectedCategory;
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private bool _mineOnly;
     [ObservableProperty] private IReadOnlyList<TermRow> _rows = Array.Empty<TermRow>();
     [ObservableProperty] private string _countText = "";
-    /// <summary>正在翻译（显示“下次点开始时生效”的提示）。</summary>
+    /// <summary>正在翻译（显示“从下一句开始生效”的提示）。</summary>
     [ObservableProperty] private bool _running;
 
     public string PackDescription => SelectedPack?.Description ?? "";
@@ -133,7 +137,22 @@ public sealed partial class TermsViewModel : PageViewModel
         S.Terms.Activate(value.Id, S.Config.Terms.TeammateNote);
         RefreshList();
         ActivePackChanged?.Invoke();
-        S.Shell.Toast(T("已切换到“{0}”", value.Name));
+        S.Shell.Toast(T(_switchingForGame ? "看到你在玩这个游戏，术语包已换成“{0}”" : "已切换到“{0}”", T(value.Name)));
+    }
+
+    /// <summary>看到前台是这个包的游戏：换过去，效果和手动选一样，只是提示不同。</summary>
+    internal void SwitchForGame(TermPack pack)
+    {
+        _switchingForGame = true;
+        try { SelectedPack = Packs.FirstOrDefault(p => p.Id == pack.Id) ?? SelectedPack; }
+        finally { _switchingForGame = false; }
+    }
+
+    partial void OnAutoSwitchChanged(bool value)
+    {
+        if (Loading) return;
+        S.Config.Terms.AutoSwitchPack = value;
+        S.SaveConfig();
     }
 
     /// <summary>队友情况：输入框失去焦点时提交（绑定 UpdateSourceTrigger=LostFocus）。</summary>
@@ -145,7 +164,7 @@ public sealed partial class TermsViewModel : PageViewModel
         S.Config.Terms.TeammateNote = note;
         S.SaveConfig();
         S.Terms.Activate(S.Terms.Current.PackId, note);
-        S.Shell.Toast(T("队友情况已保存，下次点开始时生效"));
+        S.Shell.Toast(T("队友情况已保存，从下一句开始生效"));
     }
 
     partial void OnSelectedCategoryChanged(CategoryChoice? value) => RefreshList();

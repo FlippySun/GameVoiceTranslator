@@ -6,6 +6,7 @@
   "Description": "《无畏契约》（VALORANT）：全部 30 名特工和他们的技能（无畏契约官方简中名）、13 张地图、武器和护甲、爆能器下包拆包、大招与经济局等报点说法，约 230 个词。",
   "GameZh": "《无畏契约》（VALORANT）",
   "GameEn": "VALORANT",
+  "Processes": [ "VALORANT-Win64-Shipping" ],
   "Entries": [
     { "Zh": "捷风", "En": "Jett", "Misheard": [ "Jet" ], "Hotword": true, "Category": "角色", "Note": "决斗 [valorant-api zh-CN/无畏契约资料站]" },
     { "Zh": "凌空", "En": "Updraft", "Category": "技能", "Note": "捷风技能：向上跳" },

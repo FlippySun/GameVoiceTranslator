@@ -6,6 +6,7 @@
   "Description": "《绝地求生》（PUBG: BATTLEGROUNDS）：九张地图与艾伦格/米拉玛常用地名、蓝圈红区、药品与护甲等级、投掷物、载具、蓝色晶片召回、枪名和配件（枪名保留英文）等，约 160 个词。",
   "GameZh": "《绝地求生》",
   "GameEn": "PUBG: BATTLEGROUNDS",
+  "Processes": [ "TslGame" ],
   "Entries": [
     { "Zh": "艾伦格", "En": "Erangel", "Misheard": [ "Aaron gel", "Errangel" ], "Hotword": true, "Category": "地点", "Note": "8×8 海岛图，现为冬季外观并有地形破坏 [pubg.com 简中官网/senseos]" },
     { "Zh": "米拉玛", "En": "Miramar", "ZhAliases": [ "沙漠图", "沙漠地图" ], "Hotword": true, "Category": "地点", "Note": "[pubg.com 简中官网]。2026 年加入密室" },

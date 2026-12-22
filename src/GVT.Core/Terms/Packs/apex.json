@@ -6,6 +6,7 @@
   "Description": "《Apex 英雄》（Apex Legends）：全部 28 名传奇和常被报出来的战术技能、大招，6 张大逃杀地图和常见地点，29 把武器、护甲等级（白蓝紫金红、进化护甲）、击倒护盾、旗帜卡与重生信标、毒圈、空投以及劝架、补人、打满等报点说法，约 180 个词。",
   "GameZh": "《Apex 英雄》（Apex Legends）",
   "GameEn": "Apex Legends",
+  "Processes": [ "r5apex", "r5apex_dx12" ],
   "Entries": [
     { "Zh": "寻血猎犬", "En": "Bloodhound", "ZhAliases": [ "猎犬" ], "EnAliases": [ "BH", "Bloodhound's" ], "Misheard": [ "Blood hound" ], "Hotword": true, "Category": "角色", "Note": "侦察 [维基百科 zh-cn/游民星空 APEX图鉴]" },
     { "Zh": "猎犬扫描", "En": "Eye of the Allfather", "ZhAliases": [ "上帝之眼" ], "EnAliases": [ "BH scan", "Bloodhound scan" ], "Category": "技能", "Note": "寻血猎犬战术技能：扫描前方。官方简中名各家写法不一（旧资料作“上帝之眼”），Zh 用玩家说法" },

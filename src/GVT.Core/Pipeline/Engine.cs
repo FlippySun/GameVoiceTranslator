@@ -385,12 +385,19 @@ public sealed class Engine : IDisposable
     }
 
     /// <summary>
-    /// 翻译进行中改了术语：重新准备识别热词（显示用的识别下一句就用上，翻译用的热词表几秒后建好再用上）。
-    /// 翻译本身读的是同一份术语，本来就立即生效。
+    /// 翻译进行中改了术语或换了术语包：重新准备识别热词（显示用的识别下一句就用上，翻译用的热词表几秒后建好再用上）、
+    /// 单独喊出来也要播报的词。翻译本身读的是同一份术语，本来就立即生效。
     /// </summary>
-    public void RefreshHotwords()
+    public void RefreshTerms()
     {
-        if (!Running || !_cfg.DashScope.UseAsrHotwords) return;
+        if (!Running) return;
+        if (Receive is { } rc) rc.Options.KeepSingleWords = KeepSingleWordsForReceive();
+        if (_cfg.DashScope.UseGlossaryAsAsrContext)
+        {
+            if (Send is { } sc) sc.Options.AsrContext = _glossary.AsrContextFor(Direction.ZhToEn);
+            if (Receive is { } rr) rr.Options.AsrContext = _glossary.AsrContextFor(Direction.EnToZh);
+        }
+        if (!_cfg.DashScope.UseAsrHotwords) return;
         if (Send is { } s)
         {
             s.Options.PreviewHotwords = _glossary.HotwordsFor(Direction.ZhToEn);
@@ -410,9 +417,13 @@ public sealed class Engine : IDisposable
         _ = Task.Run(async () =>
         {
             var id = await _services.EnsureVocabularyAsync(words, lang).ConfigureAwait(false);
-            if (id != null) ch.Options.AsrVocabularyId = id;
+            // 等的时候又换了包：这份是旧的，别盖掉新的
+            if (id != null && SameWords(words, _glossary.HotwordsFor(dir))) ch.Options.AsrVocabularyId = id;
         });
     }
+
+    private static bool SameWords(Dictionary<string, int> a, Dictionary<string, int> b)
+        => a.Count == b.Count && a.All(x => b.TryGetValue(x.Key, out var w) && w == x.Value);
 
     private void Wire(TranslationChannel ch)
     {
