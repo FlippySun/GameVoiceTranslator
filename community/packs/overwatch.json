@@ -2,7 +2,7 @@
   "Id": "overwatch",
   "Name": "守望先锋（Overwatch）",
   "Version": "2026.12.22",
-  "Author": "GameVoiceTranslator",
+  "Author": "游戏双译",
   "Extends": "fps",
   "Description": "《守望先锋》（Overwatch）：全部 55 名英雄（国服中文名）和常见外号、几乎每个英雄的大招、睡针 / 铃铛 / 泡泡等关键技能，31 张竞技地图，以及占点、推车、加时、突进、别添油等团队报点。",
   "GameZh": "《守望先锋》（Overwatch）",

@@ -186,8 +186,8 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         // 社区术语包、改进建议（演示数据，不联网）
         _termsVm.Community.ShowDemo(new[]
         {
-            new GVT.Core.Config.PackIndexEntry { Id = "overwatch2", Name = "守望先锋 2", Game = "守望先锋", Version = "2026.12.18", Author = "游戏双译", Entries = 132, Callouts = 28, Description = "英雄、技能和大招、地图点位、推车 / 占点术语。" },
-            new GVT.Core.Config.PackIndexEntry { Id = "rainbow6", Name = "彩虹六号：围攻", Game = "彩虹六号", Version = "2026.12.18", Author = "游戏双译", Entries = 118, Callouts = 30, Description = "干员和道具、地图房间报点、加固 / 无人机 / 拆包术语。" },
+            new GVT.Core.Config.PackIndexEntry { Id = "overwatch", Name = "守望先锋（Overwatch）", Game = "守望先锋", Version = "2026.12.22", Author = "游戏双译", Entries = 205, Callouts = 63, Description = "英雄国服名、大招和关键技能、地图、交大招和切后排等说法。" },
+            new GVT.Core.Config.PackIndexEntry { Id = "rainbow6", Name = "彩虹六号：围攻", Game = "彩虹六号", Version = "2026.12.22", Author = "游戏双译", Entries = 186, Callouts = 61, Description = "干员代号和中文外号、专属装置、攻防说法、地图。" },
         });
         await Task.Delay(600);
         SavePng(this, System.IO.Path.Combine(dir, "terms-community.png"));
@@ -239,6 +239,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         }
         // 运行中切换界面语言：已经打开的页面和对话卡片要跟着变
         NavHome.IsChecked = true;
+        HistoryDialog.Visibility = Visibility.Collapsed; // 没有历史时选局对话框还开着
         Language_Click(Loc.Instance.IsChinese ? SideLangEn : SideLangZh, new RoutedEventArgs());
         await Task.Delay(800);
         SavePng(this, System.IO.Path.Combine(dir, "switched-home.png"));

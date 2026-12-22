@@ -25,21 +25,24 @@
 - **双向同声翻译**：按住说话键说中文，队友在游戏语音里听到自然口语化的英文；队友说英文，你在耳机里听到中文，同时保留压低的原声，不影响听脚步、枪声。
 - **像真人说话，不像机翻**：翻译时把意思和语气用对方母语玩家真会说的话说出来，而不是逐字对应；“翻译风格”可选快 / 均衡 / 自然（默认，最像真人，每句约 0.75 秒）。
 - **说错了来得及撤回**：说话过程中浮窗显示识别到的中文（已确认的正常显示，还可能变的部分淡色显示）；松开后发现不对，快速双击按住说话键就能取消，英文默认等 0.5 秒才发出，浮窗有倒计时。
-- **按游戏切换术语包**：内置使命召唤（DMZ / 多人）、三角洲行动、CS2、无畏契约、Apex 英雄、绝地求生、漫威争锋 7 个游戏的术语包（每个 145–250 个专有名词和黑话，枪名保留英文），同时用于识别热词和翻译约束。“术语”页可以改写、屏蔽、添加自己的词，导入导出术语包，或在“社区术语包”里直接下载别人分享的；在对话记录里改正过的词，经你同意后可以一键提交给开发者改进内置术语包。
+- **玩哪个游戏就自动用哪个术语包**：认出你正在玩的游戏就自动换成对应的术语包，自己手动选过的听你的。内置使命召唤（DMZ / 多人）、三角洲行动、CS2、无畏契约、Apex 英雄、绝地求生、漫威争锋 7 个游戏的术语包（每个 145–250 个专有名词和黑话，枪名保留英文），“社区术语包”里可以下载守望先锋、彩虹六号：围攻。术语同时用于识别热词和翻译约束；“术语”页可以改写、屏蔽、添加自己的词，导入导出术语包；在对话记录里改正过的词，经你同意后可以一键提交给开发者改进内置术语包。
 - **更快听到队友**：队友一停顿就先翻译、先合成，说完和预想的一样就直接播；left、behind、one shot 这类短报点直接查表，不等大模型。
 - **语音包**：自带 38 段常用梗音频，点一下就放给队友听，也可以拖入自己的音频。
 - **区分不同队友（试验）**：在本机按声音特征把队友分成“队友 A / B / C”并用颜色标出，可以改名，也可以让不同队友用不同的中文音色。声纹只在内存里，不上传。
 - **对话记录里直接纠错**：鼠标移到某句话上点“反馈”，标记听错、翻错、不该跳过，或者直接改正这个词以后该怎么翻，下一句就生效。停止后弹出本局报告。
+- **断线自己接上**：耳机、麦克风拔掉再插回，或者断网又恢复，翻译自动继续，不用重新点开始。只等原来那个设备回来，绝不偷偷换成别的设备。
 - **防误播**：只是附和的语气词（yeah / okay）、半截话、听不清的碎片不播报；翻译没把握时提示“可能是……”；译文混入别的语言会自动重翻。
 - **边说边翻（可选）**：按住说话期间每说完一句就先发给队友，长话不用等到松键。
 - **按住说原声**：按住鼠标后侧键说话时，原声直接发给队友、不翻译（例如和会中文的队友说话、喊名字）。
 - **中文 / English 界面**：左下角一键切换，第一次打开跟随系统语言；安装包也有英文界面。
-- **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种英文、中文音色，支持用一句话描述“设计”自己的声音；也可以朗读 20 秒，用你自己的声音说英文（试验）。
+- **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种英文、中文音色，支持用一句话描述“设计”自己的声音；也可以朗读约 20 秒中文，让队友听到用你自己的声音说的英文（试验）。
 - **游戏内字幕浮窗**：鼠标穿透、不抢焦点；按 F6 拖动、改大小、调透明度和配色，内容自动铺满浮窗。
 - **新手友好**：
   - 缺虚拟声卡时一键“安装环境”，自动从 VB-Audio 官网下载、校验签名、安装并配置好设备
-  - 点开始前自动检查 API Key、声卡、设备选择，缺什么一次列出并给出跳转按钮
-  - 单次花费上限随时可调，到了自动暂停
+  - 点开始前自动检查：声卡和设备选好没有，Key 对不对、有没有欠费、模型开通没有、能不能连上网。识别、翻译、合成各真的试用一次（约一秒，不到一分钱，10 分钟内不重复查），有问题一次列出来并告诉你怎么处理
+  - “试音”向导：分三步确认麦克风有声音、英文译音送得进游戏、队友的声音听得到
+  - 花费按平台返回的实际用量计算，能看今天、本月和各环节的明细；单次上限随时可调，到了自动暂停
+  - 设置写到一半断电也不会丢：文件坏了自动用备份恢复，并告诉你恢复了什么
   - 关闭窗口可最小化到右下角托盘，翻译和快捷键照常工作
   - 有新版本时软件里提示，一键下载、校验并安装；日志和录音按总大小自动清理
 - **安全**：不注入游戏、不 Hook DirectX，快捷键用 Raw Input；发送方向出错时虚拟麦克风只会静音，绝不会改发你的中文原声；主程序崩溃时守护进程自动恢复队友原声。
@@ -50,7 +53,11 @@
 
 | 一键安装环境 | 开始前检查 | 字幕浮窗 |
 |---|---|---|
-| <img src="docs/images/setup-missing.png" width="300"/> | <img src="docs/images/notice.png" width="300"/> | <img src="docs/images/float.png" width="160"/> |
+| <img src="docs/images/setup-missing.png" width="300"/> | <img src="docs/images/notice.png" width="300"/> | <img src="docs/images/float.png" width="300"/> |
+
+| 试音向导 | 社区术语包 | 花费明细 |
+|---|---|---|
+| <img src="docs/images/soundcheck.png" width="300"/> | <img src="docs/images/terms-community.png" width="300"/> | <img src="docs/images/budget.png" width="300"/> |
 
 | 声音 | 设置 | English 界面 |
 |---|---|---|
@@ -65,7 +72,7 @@
 游戏音效：直接走游戏自己的输出设备到耳机，不经过本软件。
 ```
 
-云端服务全部使用 **阿里云百炼（北京）**：`qwen3-asr-flash-realtime`（队友英文，自动判断语种）和 `fun-asr-realtime`（我的中文，带游戏热词）实时识别、`qwen-flash` 翻译、`qwen3-tts-flash` / `qwen-audio-3.1-tts-flash` 合成。
+云端服务全部使用 **阿里云百炼（北京）**：`qwen3-asr-flash-realtime`（队友英文，自动判断语种）和 `fun-asr-realtime`（我的中文，带游戏热词）实时识别，`qwen-audio-3.1-asr-flash-message` 显示说话过程中的中文，`qwen3.8-flash` 翻译（“自然”档，默认；“均衡”用 `qwen3.7-flash`，“快”用 `qwen-flash`），`qwen3-tts-flash` / `qwen-audio-3.1-tts-flash` 等合成。
 实测延迟（2026-11-24 真实对局约 1.5 小时、两个方向共 275 句）：从软件判定一句说完（发送是松开按键，接收是队友停顿约 0.45 秒）到开始播放译音，**中位数约 1.1 秒，95% 在 1.6 秒以内**。不含停顿判定本身和游戏语音的网络传输。
 
 ## 📦 下载与安装
@@ -90,6 +97,8 @@
 
 > 建议在 Windows 控制面板 → 声音 →“通信”页选“不执行任何操作”，否则 Windows 检测到通话时会把游戏音量压低。
 
+都选好以后，在“设备与接入”点 **试音** 走一遍，进游戏前就能知道哪一步没通。
+
 ### 快捷键（可在“浮窗与快捷键”里改）
 
 | 按键 | 作用 |
@@ -106,7 +115,9 @@
 
 ## 💰 费用
 
-按阿里云百炼官方价格，实测一晚 2 小时开黑约 **¥1–5**（取决于队友说话多少）。左下角实时显示本次花费，点击可以设置单次上限（默认 ¥5，到了自动暂停，队友原声照常）。
+费用由阿里云百炼按用量收取，本软件不收费。花多少取决于你和队友说了多少话、选了什么音色：例如用默认设置说一句 7 秒的中文，识别、翻译、合成加起来约 **¥0.007**（2026-12-22 按官方价实测）。
+
+左下角显示今天的花费，点开能看本次、今天、本月和各环节明细，也可以设置单次上限（默认 ¥5，到了自动暂停，队友原声照常）。这些数字是用平台返回的用量乘以官方价目算的，不含免费额度和优惠；实际扣费以阿里云账单为准，点“打开阿里云费用中心”可以查看。
 
 ## ❓ 常见问题
 
@@ -114,6 +125,24 @@
 <summary>队友说的很多“yeah / okay”没有播报？</summary>
 
 这是有意的：单纯附和的语气词、听不清的单个词和半截话只显示字幕，不播报，避免耳机里一直响。真正的报点（behind、sniper、push……）照常播报。
+</details>
+
+<details>
+<summary>提示 Key 不对、欠费、没开通，或者免费额度用完了？</summary>
+
+这几种情况不会自己好，软件会直接说明是哪一种、去哪里处理。处理完重新点开始就行。
+</details>
+
+<details>
+<summary>打游戏时耳机掉线，或者网断了？</summary>
+
+不用管。设备插回来、网络恢复以后，翻译会自动接着工作。软件只认原来那个设备，不会自己改用别的；想换一个设备的话，先停止翻译，到“设备与接入”里重新选。断网期间没翻译出来的话不会补播，这时队友原声会恢复正常音量。
+</details>
+
+<details>
+<summary>玩的游戏没有自动换成对应的术语包？</summary>
+
+先看“术语”页的“玩哪个游戏就自动换成哪个包”有没有打开；守望先锋、彩虹六号的包要先在“社区术语包”里下载。如果你在这个游戏里手动选过别的包，软件会听你的，直到你换另一个游戏。还是不行的话，可能是游戏的进程名和术语包里写的不一样，欢迎提 Issue 告诉我们任务管理器“详细信息”里显示的名字。
 </details>
 
 <details>
@@ -137,7 +166,7 @@
 <details>
 <summary>会被反作弊检测吗？</summary>
 
-本软件不注入游戏进程、不读写游戏内存、不 Hook 图形接口；快捷键用系统 Raw Input 读取，浮窗是普通的置顶透明窗口。它在游戏看来只是一个麦克风设备。注意：COD 有 AI 语音审核，你的英文译音会以你的账号身份被审核。
+本软件不注入游戏进程、不读写游戏内存、不 Hook 图形接口；快捷键用系统 Raw Input 读取，浮窗是普通的置顶透明窗口；自动切换术语包只看当前窗口属于哪个程序（程序名）。它在游戏看来只是一个麦克风设备。注意：COD 有 AI 语音审核，你的英文译音会以你的账号身份被审核。
 </details>
 
 <details>
@@ -163,7 +192,8 @@ powershell -File installer\build-installer.ps1  # 生成安装包（需要 Inno 
 
 ```
 src/GVT.Core      核心：音频采集/混音/有序播放队列/VAD、阿里云客户端、双通道调度与取消、环境检查、术语包、反馈、声纹聚类、自动更新
-src/GVT.Core/Terms/Packs  内置游戏术语包（欢迎按同样格式贡献其他游戏）
+src/GVT.Core/Terms/Packs  内置游戏术语包
+community/packs   社区术语包（软件里直接浏览下载，欢迎贡献其他游戏）
 src/GVT.App       WPF 界面、游戏内字幕浮窗、托盘、Raw Input 快捷键、一键安装环境
 src/GVT.Watchdog  崩溃守护：主程序意外退出时恢复队友原声
 src/GVT.Replay    离线测试工具：翻译语料回归、识别方案对比、完整链路延迟、真实录音回放
@@ -172,11 +202,13 @@ corpus/           中英关键语义测试语料
 installer/        Inno Setup 安装包脚本
 ```
 
-`GVT.Replay` 常用命令：`regress`（翻译回归测试：跑 `corpus/` 全部固定语料，和 `corpus/baseline.json` 比较误译率和延迟，也可以用 `tools/regress.ps1`）、`mt corpus/zh2en.tsv`（单份语料翻译）、`run <录音目录> --dir en2zh`（真实录音整链回放）、`asr-ab <录音目录>`（识别方案对比）、`spk-eval <声纹模型> --utt <录音目录>`（区分队友评估）、`env-check`（开始前检查）。
+`GVT.Replay` 常用命令：`regress`（翻译回归测试：跑 `corpus/` 全部固定语料，和 `corpus/baseline.json` 比较误译率和延迟，也可以用 `tools/regress.ps1`）、`mt corpus/zh2en.tsv`（单份语料翻译）、`run <录音目录> --dir en2zh`（真实录音整链回放）、`asr-ab <录音目录>`（识别方案对比）、`spk-eval <声纹模型> --utt <录音目录>`（区分队友评估）、`env-check`（检查 Key 有没有存、声卡和设备）、`service-check`（识别、翻译、合成各真的试用一次）、`pack-index`（重新生成社区术语包索引）。
 
 ### 贡献术语包
 
-术语包是一个 JSON 文件，格式见 [`src/GVT.Core/Terms/Packs/cod.json`](src/GVT.Core/Terms/Packs/cod.json)：`GameZh` / `GameEn` 是识别和翻译用的游戏名，`Extends: "fps"` 表示在“通用射击游戏”的基础上叠加；每个词条有中英文说法、别名、常被听成的错写法（`Misheard`）、分类，枪名之类的专名设 `KeepOriginal: true`。可以先在软件的“术语”页里整理好再“导出…”，然后提 PR 放进 `src/GVT.Core/Terms/Packs/`。
+术语包是一个 JSON 文件，格式见 [`src/GVT.Core/Terms/Packs/cod.json`](src/GVT.Core/Terms/Packs/cod.json)：`GameZh` / `GameEn` 是识别和翻译用的游戏名，`Extends: "fps"` 表示在“通用射击游戏”的基础上叠加；每个词条有中英文说法、别名、常被听成的错写法（`Misheard`）、分类，枪名之类的专名设 `KeepOriginal: true`；`Processes` 写上游戏的进程名，玩家打开这个游戏时就会自动换成你的包。
+
+先在软件的“术语”页里整理好再“导出…”，把文件放进 [`community/packs/`](community/packs/README.md)，运行 `dotnet run --project src/GVT.Replay -- pack-index` 更新索引，然后提 PR。合并后所有玩家都能在“社区术语包”里下载，不用等新版本。
 
 软件内“反馈”的内容停止翻译时会自动整理成回归语料（`%APPDATA%\GameVoiceTranslator\feedback\corpus`），格式和 `corpus/*.tsv` 一样，可以直接用 `GVT.Replay mt` 跑。
 
@@ -190,10 +222,14 @@ installer/        Inno Setup 安装包脚本
 
 “语音包”自带的音频来自网络（多数来自爱给网），版权归原作者；如有侵权请提 Issue，会在下个版本删除。
 
-本项目与 Activision、Call of Duty、阿里云均无关联。
+本项目与 Activision、暴雪、育碧等游戏厂商及阿里云均无关联，游戏名称和商标归各自所有者。
 
 ---
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs can be browsed and downloaded in the app), answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard, can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases. Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs such as Overwatch and Rainbow Six Siege can be downloaded in the app) and switches to the right pack when you launch a game. It answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard, can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases.
+
+Before you start, it makes one tiny real request to each service, so a wrong key, an overdue account or a network problem shows up right away, and a three-step sound check confirms that your mic, the translated voice and your teammates' audio all get through. If a headset is unplugged or the network drops, translation picks up again once it is back, without ever switching to a different device. Spending is calculated from the usage the platform reports, with totals for today and this month and an adjustable per-session limit.
+
+Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.

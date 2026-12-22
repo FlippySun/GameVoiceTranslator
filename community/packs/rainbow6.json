@@ -2,7 +2,7 @@
   "Id": "rainbow6",
   "Name": "彩虹六号：围攻（Rainbow Six Siege）",
   "Version": "2026.12.22",
-  "Author": "GameVoiceTranslator",
+  "Author": "游戏双译",
   "Extends": "fps",
   "Description": "《彩虹六号：围攻》（Rainbow Six Siege）：干员代号和中文外号（热切、大锤、女鬼、水切……）、各干员的专属装置、加固墙 / 活板门 / 小车 / 打野 / 偷人等攻防说法，21 张地图，以及下包、拆包、开墙等报点。",
   "GameZh": "《彩虹六号：围攻》（Rainbow Six Siege）",
