@@ -36,8 +36,11 @@ public sealed class Qwen3AsrFlashSession : IAsrSession
     public static bool Handles(string? model) => model != null && model.StartsWith(ModelPrefix, StringComparison.OrdinalIgnoreCase)
                                                  && !model.Contains("realtime", StringComparison.OrdinalIgnoreCase);
 
-    public Qwen3AsrFlashSession(DashScopeConfig cfg, string apiKey, AsrRequest req)
+    private readonly Action<Charge>? _onCharge;
+
+    public Qwen3AsrFlashSession(DashScopeConfig cfg, string apiKey, AsrRequest req, Action<Charge>? onCharge = null)
     {
+        _onCharge = onCharge;
         _cfg = cfg;
         _apiKey = apiKey;
         _req = req;
@@ -79,6 +82,7 @@ public sealed class Qwen3AsrFlashSession : IAsrSession
         var json = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode) throw new DashScopeException($"识别失败 {(int)resp.StatusCode}: {json}");
 
+        Charge.Report(new Charge(ServiceKind.Asr, Model, Seconds: pcm.Length / 16000.0), _onCharge);
         using var doc = JsonDocument.Parse(json);
         var sb = new StringBuilder();
         if (doc.RootElement.TryGetProperty("output", out var o) && o.TryGetProperty("choices", out var ch))

@@ -26,6 +26,11 @@ public sealed class FunAsrSession : ISentenceAsr
     private string _partial = "";
     private long _samples;
     private int _inTokens, _outTokens;
+    private double _billedSeconds;
+    /// <summary>最近一次请求里热词占的输入 token。</summary>
+    private static volatile int _hotwordTokens;
+    private int _charged;
+    private Action<Charge>? _onCharge;
     private DashScopeSocket? _socket;
     private Task? _run;
 
@@ -34,7 +39,6 @@ public sealed class FunAsrSession : ISentenceAsr
     public event Action<string>? Partial;
     public event Action<long, string>? SentenceFinal;
     public double AudioSeconds => Interlocked.Read(ref _samples) / 16000.0;
-    public (int Input, int Output) Tokens => (_inTokens, _outTokens);
     public float[] CapturedAudio { get { lock (_pcm) return _pcm.ToArray(); } }
     public string Model { get; private set; } = "";
 
@@ -44,9 +48,9 @@ public sealed class FunAsrSession : ISentenceAsr
         _apiKey = apiKey;
     }
 
-    public static FunAsrSession Start(DashScopeConfig cfg, string apiKey, AsrRequest req)
+    public static FunAsrSession Start(DashScopeConfig cfg, string apiKey, AsrRequest req, Action<Charge>? onCharge = null)
     {
-        var s = new FunAsrSession(cfg, apiKey) { Model = string.IsNullOrWhiteSpace(req.Model) ? cfg.AsrModel : req.Model! };
+        var s = new FunAsrSession(cfg, apiKey) { Model = string.IsNullOrWhiteSpace(req.Model) ? cfg.AsrModel : req.Model!, _onCharge = onCharge };
         s._run = Task.Run(() => s.RunAsync(req));
         return s;
     }
@@ -166,7 +170,24 @@ public sealed class FunAsrSession : ISentenceAsr
         {
             if (u.TryGetProperty("input_tokens", out var i) && i.ValueKind == JsonValueKind.Number) _inTokens = i.GetInt32();
             if (u.TryGetProperty("output_tokens", out var o) && o.ValueKind == JsonValueKind.Number) _outTokens = o.GetInt32();
+            if (u.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number) _billedSeconds = d.GetDouble();
         }
+    }
+
+    /// <summary>
+    /// 上报用量，只报一次。平台返回了就用平台的（fun-asr 按秒，qwen-audio 按 token）；没等到结果就取消的，按已经发出的声音估
+    /// （qwen-audio 实测每秒约 12 个输入 token、3 个输出 token，热词另算，按上一次的多出来的部分加上）。
+    /// </summary>
+    private void ReportCharge()
+    {
+        if (!_started.Task.IsCompletedSuccessfully || Interlocked.Exchange(ref _charged, 1) != 0) return;
+        var seconds = _billedSeconds > 0 ? _billedSeconds : AudioSeconds;
+        if (_inTokens > 0) _hotwordTokens = Math.Max(0, _inTokens - (int)(seconds * 12));
+        Charge.Report(!Pricing.For(ServiceKind.Asr, Model).ByTokens || Pricing.Find(Model) == null
+            ? new Charge(ServiceKind.Asr, Model, Seconds: seconds)
+            : _inTokens + _outTokens > 0
+                ? new Charge(ServiceKind.Asr, Model, InputTokens: _inTokens, OutputTokens: _outTokens)
+                : new Charge(ServiceKind.Asr, Model, InputTokens: (long)Math.Ceiling(seconds * 12) + _hotwordTokens, OutputTokens: (long)Math.Ceiling(seconds * 3)), _onCharge);
     }
 
     private void HandleResult(JsonElement msg)
@@ -254,6 +275,7 @@ public sealed class FunAsrSession : ISentenceAsr
 
     public async ValueTask DisposeAsync()
     {
+        ReportCharge();
         _audio.Writer.TryComplete();
         _cts.Cancel();
         if (_run != null) { try { await _run.ConfigureAwait(false); } catch { } }

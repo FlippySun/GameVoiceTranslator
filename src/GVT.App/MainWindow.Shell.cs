@@ -212,7 +212,7 @@ public partial class MainWindow
         try
         {
             var services = new DashScopeServices(_cfg.DashScope, key, _terms.Current);
-            problems = await ServiceCheck.RunAsync(services, _cfg, new UsageMeter(_cfg.Budget), cts.Token);
+            problems = await ServiceCheck.RunAsync(services, _cfg, cts.Token);
         }
         catch (OperationCanceledException) { return false; }
         finally
@@ -428,11 +428,28 @@ public partial class MainWindow
     private void UpdateBudgetTexts()
     {
         var limit = BudgetPicker.Describe(_cfg.Budget.SessionBudgetYuan);
-        SideBudget.Text = T("上限 {0}", limit);
+        SideBudget.Text = T("单次上限 {0}", limit);
         DiagBudget.Value = _cfg.Budget.SessionBudgetYuan;
-        var cost = _engine?.Usage.CostYuan ?? 0;
-        PopupCost.Text = _engine == null ? T("当前没有在翻译。") : T("这次已花费 ¥{0}。", cost.ToString("F3"));
+        UpdateCostTexts();
     }
+
+    /// <summary>左下角：本次和今天花了多少；点开后还有本月和各环节的明细。</summary>
+    private void UpdateCostTexts()
+    {
+        var today = _ledger.Today;
+        SideCost.Text = _engine == null ? T("今天 ¥{0}", Yuan(today.Total)) : T("本次 ¥{0} · 今天 ¥{1}", Yuan(_engine.Usage.CostYuan), Yuan(today.Total));
+        if (!BudgetPopup.IsOpen) return;
+        var month = _ledger.ThisMonth;
+        PopupSession.Text = _engine == null ? "—" : "¥" + Yuan(_engine.Usage.CostYuan);
+        PopupToday.Text = "¥" + Yuan(today.Total);
+        PopupMonth.Text = "¥" + Yuan(month.Total);
+        PopupDetail.Text = T("本月：识别 ¥{0} · 翻译 ¥{1} · 合成 ¥{2}", Yuan(month.Asr), Yuan(month.Translate), Yuan(month.Speech));
+    }
+
+    /// <summary>几分钱的时候多显示一位，几块钱以上两位就够。</summary>
+    private static string Yuan(double v) => v.ToString(v >= 1 || v == 0 ? "F2" : "F3", System.Globalization.CultureInfo.InvariantCulture);
+
+    private void OpenBilling_Click(object sender, RoutedEventArgs e) => OpenUrl(ServiceFailure.BillingUrl);
 
     // =====================================================================
     // 关闭方式与托盘

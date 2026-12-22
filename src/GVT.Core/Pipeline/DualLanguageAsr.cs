@@ -37,7 +37,6 @@ public sealed class DualLanguageAsr : IAsrSession
     public double AudioSeconds => auto.AudioSeconds;
     public float[] CapturedAudio => auto.CapturedAudio;
     public string? Language => auto.Language;
-    public (int Input, int Output) Tokens => (auto.Tokens.Input + english.Tokens.Input, auto.Tokens.Output + english.Tokens.Output);
 
     public void Push(ReadOnlySpan<float> samples16k)
     {

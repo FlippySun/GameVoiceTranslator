@@ -294,7 +294,6 @@ public sealed class TranslationChannel
         _ = Task.Run(async () =>
         {
             try { await preview.FinishAsync(CancellationToken.None).ConfigureAwait(false); } catch { }
-            ChargeAsr(preview);
             await preview.DisposeAsync().ConfigureAwait(false);
         });
     }
@@ -530,17 +529,8 @@ public sealed class TranslationChannel
         }
         finally
         {
-            ChargeAsr(asr);
             _ = asr.DisposeAsync().AsTask();
         }
-    }
-
-    private void ChargeAsr(IAsrSession asr)
-    {
-        var (i, o) = asr.Tokens;
-        if (i + o > 0) _usage.AddAsrTokens(i, o);
-        else _usage.AddAsr(asr.AudioSeconds);
-        if (asr is DualLanguageAsr) _usage.AddAsr(asr.AudioSeconds); // 指定英文的那一路
     }
 
     // ---------- 处理侧 ----------
@@ -579,7 +569,6 @@ public sealed class TranslationChannel
         finally
         {
             rec.AudioSeconds = asr.AudioSeconds;
-            ChargeAsr(asr);
             _ = asr.DisposeAsync().AsTask();
         }
         rec.EndToAsrMs = MsSinceEnd(u);
@@ -688,8 +677,7 @@ public sealed class TranslationChannel
         }
 
         var context = RecentContext(source, u.Speaker);
-        var (tr, charged) = await TranslateAsync(u, rec, source, context).ConfigureAwait(false);
-        if (!charged) _usage.AddMt(tr.InputTokens, tr.OutputTokens);
+        var tr = await TranslateAsync(u, rec, source, context).ConfigureAwait(false);
         if (rec.Quick == "") _opt.Quick?.Observe(source, tr.Text, tr.Confidence);
         rec.EndToMtMs = MsSinceEnd(u);
         rec.Translation = tr.Text;
@@ -756,8 +744,7 @@ public sealed class TranslationChannel
         else
         {
             int before = slot.History.Count;
-            int chars = await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
-            _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken));
+            await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
             Succeeded?.Invoke();
             if (clipKey != null && !IsStale(u) && !slot.Cancelled) _opt.ClipCache!.Put(clipKey, slot.History.Skip(before).ToList());
         }
@@ -1034,8 +1021,7 @@ public sealed class TranslationChannel
             try
             {
                 tts = _services.PrepareTts(voice);
-                int chars = await tts.SpeakAsync(spoken, buffer.Add, spec.Token).ConfigureAwait(false);
-                _usage.AddTts(chars > 0 ? chars : TextUtil.TtsChars(spoken)); // 用没用上都要计费
+                await tts.SpeakAsync(spoken, buffer.Add, spec.Token).ConfigureAwait(false);
                 buffer.Finish(ok: true);
             }
             catch (Exception ex)
@@ -1135,7 +1121,6 @@ public sealed class TranslationChannel
                 : Task.Run(async () =>
                 {
                     var r = await _services.Translator.TranslateAsync(text, _opt.Direction, ctx, spec.Token).ConfigureAwait(false);
-                    _usage.AddMt(r.InputTokens, r.OutputTokens); // 推测的调用不管用没用上都要计费
                     // 有把握的译文马上开始合成；放在这个任务里，等它返回的一方拿到结果时合成已经开始了
                     if (r.Confidence == TranslationConfidence.High && !string.IsNullOrWhiteSpace(r.Text)) StartSpeculativeSpeech(u, spec, r.Text);
                     return r;
@@ -1160,9 +1145,9 @@ public sealed class TranslationChannel
 
     /// <summary>
     /// 翻译这句：快查命中直接用；推测过且最终文字相同就等推测的结果（迟迟不来时照常再发一次，谁先到用谁）；
-    /// 否则作废推测，照常翻译。返回结果和它是否已经计过费。
+    /// 否则作废推测，照常翻译。
     /// </summary>
-    private async Task<(TranslationResult Result, bool Charged)> TranslateAsync(Utterance u, LatencyRecord rec, string source, List<string> context)
+    private async Task<TranslationResult> TranslateAsync(Utterance u, LatencyRecord rec, string source, List<string> context)
     {
         Speculation? spec;
         lock (_lock) { spec = u.Spec; u.Spec = null; rec.Speculations = u.SpecCount; }
@@ -1173,7 +1158,7 @@ public sealed class TranslationChannel
             if (spec != null && SameText(spec.Source, source)) u.Ready = spec; else spec?.Cancel();
             rec.Quick = how;
             Log.Info($"{_opt.Name}#{u.Id} 快查（{how}）：{source} → {quick}");
-            return (new TranslationResult(quick, 0, 0), true);
+            return new TranslationResult(quick, 0, 0);
         }
 
         Func<CancellationToken, Task<TranslationResult>> fresh = ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct);
@@ -1181,11 +1166,9 @@ public sealed class TranslationChannel
         {
             rec.Speculation = "hit";
             u.Ready = spec;
-            var r = await Hedge.RunAsync(ct => spec.Task.WaitAsync(ct), fresh,
+            return await Hedge.RunAsync(ct => spec.Task.WaitAsync(ct), fresh,
                 TimeSpan.FromMilliseconds(_opt.MtBackupAfterMs), u.Token,
                 why => Log.Warn($"{_opt.Name}#{u.Id} 推测的翻译{why}，再发一次")).ConfigureAwait(false);
-            bool fromSpec = spec.Task.IsCompletedSuccessfully && ReferenceEquals(r, spec.Task.Result);
-            return (r, fromSpec);
         }
         if (spec != null)
         {
@@ -1193,10 +1176,9 @@ public sealed class TranslationChannel
             spec.Cancel();
             Log.Info($"{_opt.Name}#{u.Id} 推测没用上：先翻的“{spec.Source}”，最终是“{source}”");
         }
-        var tr = await Hedge.RunAsync(fresh, fresh,
+        return await Hedge.RunAsync(fresh, fresh,
             TimeSpan.FromMilliseconds(_opt.MtBackupAfterMs), u.Token,
             why => Log.Warn($"{_opt.Name}#{u.Id} 翻译{why}，再发一次")).ConfigureAwait(false);
-        return (tr, false);
     }
 
     /// <summary>

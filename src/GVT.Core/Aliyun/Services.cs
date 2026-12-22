@@ -30,8 +30,6 @@ public interface IAsrSession : IAsyncDisposable
     float[] CapturedAudio => [];
     /// <summary>识别模型判断出的语种（zh / en / ja …）；不提供语种的模型为 null。</summary>
     string? Language => null;
-    /// <summary>按 token 计费的识别模型返回的用量（输入, 输出）；按秒计费的为 (0, 0)。</summary>
-    (int Input, int Output) Tokens => (0, 0);
 }
 
 
@@ -71,6 +69,8 @@ public interface ITranslator
 
 public interface ISpeechServices
 {
+    /// <summary>每个请求结束时的用量（包括备用请求、重试、推测翻译这些最后没用上的，平台一样收费）。任意线程。</summary>
+    event Action<Charge>? Charged { add { } remove { } }
     IAsrSession StartAsr(AsrRequest request);
     ITtsSession PrepareTts(TtsVoice voice);
     ITranslator Translator { get; }
@@ -95,24 +95,27 @@ public sealed class DashScopeServices : ISpeechServices
     {
         _cfg = cfg;
         _apiKey = apiKey;
-        Translator = new QwenTranslator(cfg, apiKey, glossary);
+        Translator = new QwenTranslator(cfg, apiKey, glossary) { OnCharge = OnCharge };
     }
 
-    public IAsrSession StartAsr(AsrRequest request) => StartAsr(_cfg, _apiKey, request);
+    public event Action<Charge>? Charged;
+    private void OnCharge(Charge c) => Charged?.Invoke(c);
+
+    public IAsrSession StartAsr(AsrRequest request) => StartAsr(_cfg, _apiKey, request, OnCharge);
 
     /// <summary>按模型名选识别协议：qwen3-asr-flash-realtime / qwen3-asr-flash 各有自己的接口，其余（fun-asr、qwen-audio）走 inference WebSocket。</summary>
-    public static IAsrSession StartAsr(DashScopeConfig cfg, string apiKey, AsrRequest request)
+    public static IAsrSession StartAsr(DashScopeConfig cfg, string apiKey, AsrRequest request, Action<Charge>? onCharge = null)
     {
         var model = string.IsNullOrWhiteSpace(request.Model) ? cfg.AsrModel : request.Model!;
         var req = request with { Model = model };
-        if (Qwen3AsrRealtimeSession.Handles(model)) return Qwen3AsrRealtimeSession.Start(cfg, apiKey, req);
-        if (Qwen3AsrFlashSession.Handles(model)) return new Qwen3AsrFlashSession(cfg, apiKey, req);
-        return FunAsrSession.Start(cfg, apiKey, req);
+        if (Qwen3AsrRealtimeSession.Handles(model)) return Qwen3AsrRealtimeSession.Start(cfg, apiKey, req, onCharge);
+        if (Qwen3AsrFlashSession.Handles(model)) return new Qwen3AsrFlashSession(cfg, apiKey, req, onCharge);
+        return FunAsrSession.Start(cfg, apiKey, req, onCharge);
     }
 
     public ITtsSession PrepareTts(TtsVoice voice) => Qwen3TtsSession.Handles(voice.Model)
-        ? new Qwen3TtsSession(_cfg, _apiKey, voice)
-        : CosyVoiceSession.Prepare(_cfg, _apiKey, voice);
+        ? new Qwen3TtsSession(_cfg, _apiKey, voice, OnCharge)
+        : CosyVoiceSession.Prepare(_cfg, _apiKey, voice, OnCharge);
 
     public Task WarmUpAsync() => ((QwenTranslator)Translator).WarmUpAsync();
 

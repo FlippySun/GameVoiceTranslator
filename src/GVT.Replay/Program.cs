@@ -58,8 +58,11 @@ try
             if (Opt("--voice", "") is { Length: > 0 } cv) cfg.Send.Voice = cv;
             if (Opt("--url", "") is { Length: > 0 } cu) { cfg.DashScope.CompatibleBaseUrlOverride = "https://" + cu + "/compatible-mode/v1"; cfg.DashScope.WebSocketUrlOverride = "wss://" + cu + "/api-ws/v1/inference"; }
             var meter = new UsageMeter(cfg.Budget);
+            var csvc = new DashScopeServices(cfg.DashScope, ck, TermStore.LoadActive(cfg));
+            csvc.Charged += meter.Add;
+            csvc.Charged += c => Console.WriteLine($"  {c}");
             var csw = Stopwatch.StartNew();
-            var problems = await GVT.Core.Setup.ServiceCheck.RunAsync(new DashScopeServices(cfg.DashScope, ck, TermStore.LoadActive(cfg)), cfg, meter, CancellationToken.None);
+            var problems = await GVT.Core.Setup.ServiceCheck.RunAsync(csvc, cfg, CancellationToken.None);
             Console.WriteLine($"{csw.ElapsedMilliseconds} ms，{problems.Count} 个问题，{meter}");
             foreach (var p in problems) Console.WriteLine($"[{p.Kind}{(p.Blocking ? " 不能开始" : "")}] {p.Title}\n    {p.Detail}");
             return problems.Count == 0 ? 0 : 1;
@@ -79,7 +82,7 @@ try
             var key = SecretStore.GetApiKey()!;
             var samples = Load16kMono(args[1]);
             await using var s = FunAsrSession.Start(cfg.DashScope, key, new AsrRequest(Opt("--lang", "en")) { Model = Opt("--asr", "") });
-            s.RawMessage += m => { if (m.Contains("\"sentence_end\":true")) Console.WriteLine(m); };
+            s.RawMessage += m => { if (m.Contains("\"sentence_end\":true") || m.Contains("\"usage\":{")) Console.WriteLine(m); };
             for (int off = 0; off < samples.Length; off += 1600) { s.Push(samples.AsSpan(off, Math.Min(1600, samples.Length - off))); await Task.Delay(100); }
             Console.WriteLine("最终：" + await s.FinishAsync(CancellationToken.None));
             return 0;
@@ -443,6 +446,7 @@ async Task<int> RunPipeline(string wavDir, bool fast)
     var isSend = direction == Direction.ZhToEn;
     var rate = svc.TtsSampleRate;
     var usage = new UsageMeter(cfg.Budget);
+    svc.Charged += usage.Add;
     var player = new SpeechQueuePlayer(rate, 1, rate) { MaxSlotAgeSeconds = 60 };
     var ch = new TranslationChannel(new ChannelOptions
     {

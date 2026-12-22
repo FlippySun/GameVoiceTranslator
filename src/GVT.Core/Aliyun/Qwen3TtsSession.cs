@@ -26,8 +26,11 @@ public sealed class Qwen3TtsSession : ITtsSession
 
     public int SampleRate => _cfg.TtsSampleRate;
 
-    public Qwen3TtsSession(DashScopeConfig cfg, string apiKey, TtsVoice voice)
+    private readonly Action<Charge>? _onCharge;
+
+    public Qwen3TtsSession(DashScopeConfig cfg, string apiKey, TtsVoice voice, Action<Charge>? onCharge = null)
     {
+        _onCharge = onCharge;
         _cfg = cfg;
         _apiKey = apiKey;
         _voice = voice;
@@ -62,40 +65,49 @@ public sealed class Qwen3TtsSession : ITtsSession
 
         var resampler = new LinearResampler(SourceRate, _cfg.TtsSampleRate, 1);
         byte? odd = null;
+        // 平台已经接了这句，后面取消也照收：结束时一定上报一次
         int chars = 0;
-        using var stream = await resp.Content.ReadAsStreamAsync(linked.Token).ConfigureAwait(false);
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        while (await reader.ReadLineAsync(linked.Token).ConfigureAwait(false) is { } line)
+        try
         {
-            if (!line.StartsWith("data:")) continue;
-            using var doc = JsonDocument.Parse(line.AsMemory(5));
-            var root = doc.RootElement;
-            if (root.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(code.GetString()))
-                throw new DashScopeException($"合成失败 {code.GetString()}: {(root.TryGetProperty("message", out var m) ? m.GetString() : "")}");
-            if (root.TryGetProperty("usage", out var u) && u.TryGetProperty("characters", out var c) && c.ValueKind == JsonValueKind.Number)
-                chars = c.GetInt32();
-            if (!root.TryGetProperty("output", out var o) || !o.TryGetProperty("audio", out var a)) continue;
-            if (!a.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.String) continue;
-            var b64 = d.GetString();
-            if (string.IsNullOrEmpty(b64)) continue;
-
-            var bytes = Convert.FromBase64String(b64);
-            ReadOnlySpan<byte> span = bytes;
-            byte[]? joined = null;
-            if (odd.HasValue)
+            using var stream = await resp.Content.ReadAsStreamAsync(linked.Token).ConfigureAwait(false);
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            while (await reader.ReadLineAsync(linked.Token).ConfigureAwait(false) is { } line)
             {
-                joined = new byte[bytes.Length + 1];
-                joined[0] = odd.Value;
-                bytes.CopyTo(joined, 1);
-                span = joined;
-                odd = null;
+                if (!line.StartsWith("data:")) continue;
+                using var doc = JsonDocument.Parse(line.AsMemory(5));
+                var root = doc.RootElement;
+                if (root.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(code.GetString()))
+                    throw new DashScopeException($"合成失败 {code.GetString()}: {(root.TryGetProperty("message", out var m) ? m.GetString() : "")}");
+                if (root.TryGetProperty("usage", out var u) && u.TryGetProperty("characters", out var c) && c.ValueKind == JsonValueKind.Number)
+                    chars = c.GetInt32();
+                if (!root.TryGetProperty("output", out var o) || !o.TryGetProperty("audio", out var a)) continue;
+                if (!a.TryGetProperty("data", out var d) || d.ValueKind != JsonValueKind.String) continue;
+                var b64 = d.GetString();
+                if (string.IsNullOrEmpty(b64)) continue;
+
+                var bytes = Convert.FromBase64String(b64);
+                ReadOnlySpan<byte> span = bytes;
+                byte[]? joined = null;
+                if (odd.HasValue)
+                {
+                    joined = new byte[bytes.Length + 1];
+                    joined[0] = odd.Value;
+                    bytes.CopyTo(joined, 1);
+                    span = joined;
+                    odd = null;
+                }
+                if (span.Length % 2 == 1) { odd = span[^1]; span = span[..^1]; }
+                if (span.Length == 0) continue;
+                var pcm = resampler.Process(PcmConvert.Pcm16ToFloat(span));
+                if (pcm.Length > 0) onAudio(pcm);
             }
-            if (span.Length % 2 == 1) { odd = span[^1]; span = span[..^1]; }
-            if (span.Length == 0) continue;
-            var pcm = resampler.Process(PcmConvert.Pcm16ToFloat(span));
-            if (pcm.Length > 0) onAudio(pcm);
         }
-        return chars > 0 ? chars : text.Length;
+        finally
+        {
+            if (chars == 0) chars = GVT.Core.Pipeline.TextUtil.TtsChars(text);
+            Charge.Report(new Charge(ServiceKind.Speech, _voice.Model, Chars: chars), _onCharge);
+        }
+        return chars;
     }
 
     public Task CancelAsync()

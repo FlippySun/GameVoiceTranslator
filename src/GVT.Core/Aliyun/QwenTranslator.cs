@@ -49,6 +49,9 @@ public sealed class QwenTranslator : ITranslator
         catch { }
     }
 
+    /// <summary>每个请求的用量（DashScopeServices 接上）。</summary>
+    internal Action<Charge>? OnCharge { get; init; }
+
     public async Task<TranslationResult> TranslateAsync(string text, Direction direction, IReadOnlyList<string> recentContext, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -57,13 +60,13 @@ public sealed class QwenTranslator : ITranslator
         {
             if (_cfg.Translator == TranslatorKind.Mt)
             {
-                var (content, i, o) = await CompleteAsync(BuildMtBody(text, direction), timeout.Token).ConfigureAwait(false);
+                var (content, i, o) = await CompleteAsync(_cfg.MtModel, BuildMtBody(text, direction), timeout.Token).ConfigureAwait(false);
                 return Finish(text, Clean(content), TranslationConfidence.High, direction, i, o, _glossary.KeepOriginalWords());
             }
 
             var (system, user) = BuildLlmMessages(text, direction, recentContext);
             var messages = new List<object> { new { role = "system", content = system }, new { role = "user", content = user } };
-            var (c1, in1, out1) = await CompleteAsync(LlmBody(messages), timeout.Token).ConfigureAwait(false);
+            var (c1, in1, out1) = await CompleteAsync(_cfg.LlmModel, LlmBody(messages), timeout.Token).ConfigureAwait(false);
             var (t1, conf1) = ParseJson(c1);
             t1 = Clean(t1);
             var keep = _glossary.KeepOriginalWords();
@@ -74,7 +77,7 @@ public sealed class QwenTranslator : ITranslator
             Log.Info($"译文不合格（{problem}），重翻：{text} → {t1}");
             messages.Add(new { role = "assistant", content = c1 });
             messages.Add(new { role = "user", content = "Your translation is invalid: " + problem + " Return the JSON again." });
-            var (c2, in2, out2) = await CompleteAsync(LlmBody(messages), timeout.Token).ConfigureAwait(false);
+            var (c2, in2, out2) = await CompleteAsync(_cfg.LlmModel, LlmBody(messages), timeout.Token).ConfigureAwait(false);
             var (t2, conf2) = ParseJson(c2);
             var result = Finish(text, Clean(t2), conf2, direction, in1 + in2, out1 + out2, keep);
             // 重翻后还是多出了原句没有的词：照常播报，但标成“可能是……”
@@ -107,7 +110,7 @@ public sealed class QwenTranslator : ITranslator
             new { role = "system", content = LanguageJudgePrompt },
             new { role = "user", content = $"Chinese transcription: {chineseReading}\nEnglish transcription: {englishReading}" },
         };
-        var (content, _, _) = await CompleteAsync(LlmBody(messages), timeout.Token).ConfigureAwait(false);
+        var (content, _, _) = await CompleteAsync(_cfg.LlmModel, LlmBody(messages), timeout.Token).ConfigureAwait(false);
         return content.Contains("\"en\"", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -177,12 +180,23 @@ public sealed class QwenTranslator : ITranslator
         return idx > 0 && source[..idx].TrimEnd().Length > 0 && !".!?。！？…".Contains(source[..idx].TrimEnd()[^1]);
     }
 
-    private async Task<(string Content, int In, int Out)> CompleteAsync(object body, CancellationToken ct)
+    private Charge? _lastUsage;
+
+    private async Task<(string Content, int In, int Out)> CompleteAsync(string model, object body, CancellationToken ct)
     {
+        var payload = JsonSerializer.Serialize(body);
         using var req = new HttpRequestMessage(HttpMethod.Post, _cfg.CompatibleBaseUrl.TrimEnd('/') + "/chat/completions");
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-        req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-        using var resp = await Http.SendAsync(req, ct).ConfigureAwait(false);
+        req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+        HttpResponseMessage resp;
+        try { resp = await Http.SendAsync(req, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException)
+        {
+            // 半路取消（对方接着往下说了，推测的译文作废）：请求多半已经在平台上跑了，按上一次同类请求的用量算上
+            if (_lastUsage is { } last && last.Model == model) Charge.Report(last, OnCharge);
+            throw;
+        }
+        using var _ = resp;
         var json = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode)
             throw new DashScopeException($"翻译请求失败 HTTP {(int)resp.StatusCode}: {Truncate(json, 300)}");
@@ -196,6 +210,9 @@ public sealed class QwenTranslator : ITranslator
             if (u.TryGetProperty("prompt_tokens", out var pt)) inTok = pt.GetInt32();
             if (u.TryGetProperty("completion_tokens", out var ctk)) outTok = ctk.GetInt32();
         }
+        var charge = new Charge(ServiceKind.Translate, model, InputTokens: inTok, OutputTokens: outTok);
+        _lastUsage = charge;
+        Charge.Report(charge, OnCharge);
         return (content, inTok, outTok);
     }
 

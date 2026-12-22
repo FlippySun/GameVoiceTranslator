@@ -27,6 +27,8 @@ public sealed class Qwen3AsrRealtimeSession : IAsrSession
     private string _partial = "";
     private long _samples;
     private int _eventId;
+    private int _charged;
+    private Action<Charge>? _onCharge;
     private DashScopeSocket? _socket;
     private Task? _run;
 
@@ -49,9 +51,9 @@ public sealed class Qwen3AsrRealtimeSession : IAsrSession
         Model = model;
     }
 
-    public static Qwen3AsrRealtimeSession Start(DashScopeConfig cfg, string apiKey, AsrRequest req)
+    public static Qwen3AsrRealtimeSession Start(DashScopeConfig cfg, string apiKey, AsrRequest req, Action<Charge>? onCharge = null)
     {
-        var s = new Qwen3AsrRealtimeSession(cfg, apiKey, req.Model ?? ModelPrefix);
+        var s = new Qwen3AsrRealtimeSession(cfg, apiKey, req.Model ?? ModelPrefix) { _onCharge = onCharge };
         s._run = Task.Run(() => s.RunAsync(req));
         return s;
     }
@@ -186,6 +188,9 @@ public sealed class Qwen3AsrRealtimeSession : IAsrSession
 
     public async ValueTask DisposeAsync()
     {
+        // 按推给平台的声音时长收费，等没等到结果都一样
+        if (_started.Task.IsCompletedSuccessfully && Interlocked.Exchange(ref _charged, 1) == 0)
+            Charge.Report(new Charge(ServiceKind.Asr, Model, Seconds: AudioSeconds), _onCharge);
         _audio.Writer.TryComplete();
         _cts.Cancel();
         if (_run != null) { try { await _run.ConfigureAwait(false); } catch { } }

@@ -19,23 +19,19 @@ public sealed record ServiceProblem(string What, FailureKind Kind, string Title,
 /// </summary>
 public static class ServiceCheck
 {
-    public static async Task<List<ServiceProblem>> RunAsync(ISpeechServices services, AppConfig cfg, UsageMeter? usage, CancellationToken ct, int timeoutMs = 8000)
+    public static async Task<List<ServiceProblem>> RunAsync(ISpeechServices services, AppConfig cfg, CancellationToken ct, int timeoutMs = 8000)
     {
         string sendAsr = Model(cfg.Send.AsrModel, cfg), recvAsr = Model(cfg.Receive.AsrModel, cfg);
         var sendVoice = cfg.Send.ToTts(cfg.DashScope.TtsModel);
         var recvVoice = cfg.Receive.ToTts(cfg.DashScope.TtsModel);
         var steps = new List<(string What, Func<CancellationToken, Task> Run)>
         {
-            (T("翻译"), async t =>
-            {
-                var r = await services.Translator.TranslateAsync("你好", Direction.ZhToEn, [], t).ConfigureAwait(false);
-                usage?.AddMt(r.InputTokens, r.OutputTokens);
-            }),
-            (T("识别我的中文"), t => TryAsrAsync(services, sendAsr, cfg.Send.AsrLanguageHint, usage, t)),
-            (T("英文译音"), t => TryTtsAsync(services, sendVoice, "Hi.", usage, t)),
-            (T("中文播报"), t => TryTtsAsync(services, recvVoice, "你好。", usage, t)),
+            (T("翻译"), t => services.Translator.TranslateAsync("你好", Direction.ZhToEn, [], t)),
+            (T("识别我的中文"), t => TryAsrAsync(services, sendAsr, cfg.Send.AsrLanguageHint, t)),
+            (T("英文译音"), t => TryTtsAsync(services, sendVoice, "Hi.", t)),
+            (T("中文播报"), t => TryTtsAsync(services, recvVoice, "你好。", t)),
         };
-        if (recvAsr != sendAsr) steps.Add((T("识别队友的英文"), t => TryAsrAsync(services, recvAsr, null, usage, t)));
+        if (recvAsr != sendAsr) steps.Add((T("识别队友的英文"), t => TryAsrAsync(services, recvAsr, null, t)));
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeoutMs);
@@ -77,21 +73,18 @@ public static class ServiceCheck
 
     private static string Model(string? m, AppConfig cfg) => string.IsNullOrWhiteSpace(m) ? cfg.DashScope.AsrModel : m;
 
-    private static async Task TryAsrAsync(ISpeechServices services, string model, string? hint, UsageMeter? usage, CancellationToken ct)
+    private static async Task TryAsrAsync(ISpeechServices services, string model, string? hint, CancellationToken ct)
     {
         await using var asr = services.StartAsr(new AsrRequest(hint) { Model = model });
         asr.Push(new float[16000 / 2]);
         await asr.FinishAsync(ct).ConfigureAwait(false);
-        var (i, o) = asr.Tokens;
-        if (i + o > 0) usage?.AddAsrTokens(i, o); else usage?.AddAsr(asr.AudioSeconds);
     }
 
-    private static async Task TryTtsAsync(ISpeechServices services, TtsVoice voice, string text, UsageMeter? usage, CancellationToken ct)
+    private static async Task TryTtsAsync(ISpeechServices services, TtsVoice voice, string text, CancellationToken ct)
     {
         await using var tts = services.PrepareTts(voice);
         bool any = false;
-        int chars = await tts.SpeakAsync(text, _ => any = true, ct).ConfigureAwait(false);
-        usage?.AddTts(chars > 0 ? chars : TextUtil.TtsChars(text));
+        await tts.SpeakAsync(text, _ => any = true, ct).ConfigureAwait(false);
         if (!any) throw new DashScopeException("没有返回声音");
     }
 }

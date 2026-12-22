@@ -1,3 +1,4 @@
+using GVT.Core.Aliyun;
 using GVT.Core.Config;
 using GVT.Core.Pipeline;
 
@@ -56,8 +57,8 @@ public class TextTests
     public void UsageMeter_EstimatesCost()
     {
         var u = new UsageMeter(new BudgetConfig());
-        u.AddAsr(1000);
-        u.AddTts(10000);
+        u.Add(new Charge(ServiceKind.Asr, "fun-asr-realtime", Seconds: 1000));
+        u.Add(new Charge(ServiceKind.Speech, "cosyvoice-v3-flash", Chars: 10000));
         Assert.Equal(0.33 + 1.0, u.CostYuan, 3);
     }
 }

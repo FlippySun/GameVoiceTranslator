@@ -20,7 +20,7 @@ public sealed class AppConfig
     public GeneralConfig General { get; set; } = new();
     /// <summary>设置升级到第几版（老配置文件没有这个字段 = 0）。见 Upgrade。</summary>
     public int SettingsRevision { get; set; }
-    public const int CurrentSettingsRevision = 1;
+    public const int CurrentSettingsRevision = 2;
     public TermsConfig Terms { get; set; } = new();
     public UpdateConfig Update { get; set; } = new();
     public SoundboardConfig Soundboard { get; set; } = new();
@@ -138,9 +138,18 @@ public sealed class AppConfig
             // 机器翻译（qwen-mt）跟不了新规则，设置页不再提供，用它的也换到“自然”档
             DashScope.Translator = TranslatorKind.Llm;
             DashScope.LlmModel = TranslationStyles.Natural;
-            // 费用估算按“自然”档的价格（之前是 qwen-flash 附近的旧价）
-            if (Budget.MtYuanPerMInputTokens == 0.7) Budget.MtYuanPerMInputTokens = 0.8;
-            if (Budget.MtYuanPerMOutputTokens == 1.95) Budget.MtYuanPerMOutputTokens = 2.7;
+        }
+        if (SettingsRevision < 2)
+        {
+            // 1.0.7：单价改成按实际用的模型查表。以前自动写进来的默认价清掉，自己改过的留着
+            Budget.AsrYuanPerSecond = Auto(Budget.AsrYuanPerSecond, 0.00033);
+            Budget.TtsYuanPer10kChars = Auto(Budget.TtsYuanPer10kChars, 1.0);
+            Budget.MtYuanPerMInputTokens = Auto(Budget.MtYuanPerMInputTokens, 0.7, 0.8);
+            Budget.MtYuanPerMOutputTokens = Auto(Budget.MtYuanPerMOutputTokens, 1.95, 2.7);
+            Budget.AsrYuanPerMInputTokens = Auto(Budget.AsrYuanPerMInputTokens, 6.0);
+            Budget.AsrYuanPerMOutputTokens = Auto(Budget.AsrYuanPerMOutputTokens, 4.5);
+
+            static double Auto(double v, params double[] oldDefaults) => oldDefaults.Contains(v) ? 0 : v;
         }
         SettingsRevision = CurrentSettingsRevision;
     }
@@ -399,14 +408,15 @@ public sealed class BudgetConfig
 {
     /// <summary>每次点“开始”后的花费上限（元）；0 = 不限。</summary>
     public double SessionBudgetYuan { get; set; } = 5.0;
-    public double AsrYuanPerSecond { get; set; } = 0.00033;
-    public double TtsYuanPer10kChars { get; set; } = 1.0;
-    /// <summary>翻译价格（元/百万 token），按“自然”档 qwen3.8-flash 的价格估算；“快”“均衡”档实际更便宜。</summary>
-    public double MtYuanPerMInputTokens { get; set; } = 0.8;
-    public double MtYuanPerMOutputTokens { get; set; } = 2.7;
-    /// <summary>qwen-audio-3.1-asr-flash-message / -streaming：输入 6 元/百万 token、输出 4.5 元/百万 token。</summary>
-    public double AsrYuanPerMInputTokens { get; set; } = 6.0;
-    public double AsrYuanPerMOutputTokens { get; set; } = 4.5;
+    // 下面的单价：0 = 按实际用的模型查价目表（Pricing）；写了数字就一律按这个数字算（例如有自己的折扣价）
+    public double AsrYuanPerSecond { get; set; }
+    public double TtsYuanPer10kChars { get; set; }
+    /// <summary>翻译（元/百万 token）。</summary>
+    public double MtYuanPerMInputTokens { get; set; }
+    public double MtYuanPerMOutputTokens { get; set; }
+    /// <summary>按 token 收费的识别（元/百万 token）。</summary>
+    public double AsrYuanPerMInputTokens { get; set; }
+    public double AsrYuanPerMOutputTokens { get; set; }
     /// <summary>同一句最多重试次数（目前仅用于翻译 HTTP 请求）。</summary>
     public int MaxRetries { get; set; } = 1;
     /// <summary>排队超过该秒数仍未开始播放的译音会被丢弃。</summary>

@@ -42,6 +42,8 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     private readonly List<double> _sendLat = new(), _recvLat = new();
     private RawInputHotkeys? _hotkeys;
     private Engine? _engine;
+    /// <summary>每天的花费累计（翻译、检查、试听、重听都算）。</summary>
+    private readonly UsageLedger _ledger;
     private Process? _watchdog;
     private EventWaitHandle? _watchdogGraceful;
     private HotkeyRow? _rebinding;
@@ -54,6 +56,9 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         _cfg = cfg;
         _terms = terms;
         _services = new GVT.App.Services.AppServices(cfg, terms, this);
+        _ledger = new UsageLedger(System.IO.Path.Combine(AppConfig.ConfigDirectory, "usage.json"), cfg.Budget);
+        GVT.Core.Aliyun.Charge.Any += _ledger.Add;
+        Closed += (_, _) => { GVT.Core.Aliyun.Charge.Any -= _ledger.Add; _ledger.Dispose(); };
         // 浮窗条目不再按条数截断：浮窗多高就显示多少，放不下的旧条目从顶上滚出去。这里只是防止无限增长
         _timeline.RecentMax = 40;
         _overlay = new OverlayWindow(cfg, _timeline);
@@ -901,6 +906,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     private void RefreshStatus()
     {
         var s = _engine?.GetStatus();
+        UpdateCostTexts();
         if (s == null || !s.Running)
         {
             SendStage.Text = RecvStage.Text = T("未运行");
@@ -920,9 +926,6 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         SrcMeter.Push(s.SourceDb);
         SendToggle.IsChecked = _engine!.SendOn;
         ReceiveToggle.IsChecked = _engine.ReceiveOn;
-        var usage = _engine.Usage;
-        SideCost.Text = T("本次 ¥{0}", usage.CostYuan.ToString("F3"));
-        if (BudgetPopup.IsOpen) UpdateBudgetTexts();
         WarnText.Text = s.Warning ?? "";
         WarnBox.Visibility = string.IsNullOrEmpty(WarnText.Text) ? Visibility.Collapsed : Visibility.Visible;
         ExtendBudgetBtn.Visibility = _engine.BudgetPaused ? Visibility.Visible : Visibility.Collapsed;

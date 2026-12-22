@@ -156,7 +156,8 @@ static class AsrAb
             VocabularyId = v.FunVocabulary ? vocabId : null,
             DisfluencyRemoval = v.Disfluency,
         };
-        await using var s = DashScopeServices.StartAsr(dc, key, req);
+        Charge used = default;
+        await using var s = DashScopeServices.StartAsr(dc, key, req, u => used = u);
         const int chunk = 1600;
         for (int off = 0; off < c.Samples.Length; off += chunk)
         {
@@ -166,7 +167,8 @@ static class AsrAb
         var sw = Stopwatch.StartNew();
         var text = await s.FinishAsync(CancellationToken.None);
         var ms = sw.Elapsed.TotalMilliseconds;
-        return (text, s.Tokens.Input, s.Tokens.Output, ms);
+        await s.DisposeAsync(); // 关闭时上报用量
+        return (text, (int)used.InputTokens, (int)used.OutputTokens, ms);
     }
 
     private static Clip Load(string wav)

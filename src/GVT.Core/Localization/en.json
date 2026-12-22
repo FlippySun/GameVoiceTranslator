@@ -833,5 +833,18 @@
   "看到你在玩这个游戏，术语包已换成“{0}”": "Detected your game: term pack switched to \"{0}\"",
   "队友情况已保存，从下一句开始生效": "Teammate note saved; it applies from the next sentence",
   "正在翻译：术语的修改从下一句开始生效。": "Translating now: term changes apply from the next sentence.",
-  "用英文简单描述队友，帮助识别口音，例如 Teammates are often Australian.\n从下一句开始生效。": "A short English note about your teammates that helps with accents, e.g. Teammates are often Australian.\nApplies from the next sentence."
+  "用英文简单描述队友，帮助识别口音，例如 Teammates are often Australian.\n从下一句开始生效。": "A short English note about your teammates that helps with accents, e.g. Teammates are often Australian.\nApplies from the next sentence.",
+  "今天 ¥0.00": "Today ¥0.00",
+  "单次上限 ¥5": "Session limit ¥5",
+  "单次上限 {0}": "Session limit {0}",
+  "点击看花费明细、修改单次花费上限": "Click for spending details and the per-session limit",
+  "今天 ¥{0}": "Today ¥{0}",
+  "本次 ¥{0} · 今天 ¥{1}": "Session ¥{0} · Today ¥{1}",
+  "花费": "Spending",
+  "本次": "This session",
+  "今天": "Today",
+  "本月": "This month",
+  "本月：识别 ¥{0} · 翻译 ¥{1} · 合成 ¥{2}": "This month: recognition ¥{0} · translation ¥{1} · speech ¥{2}",
+  "按阿里云公布的单价估算，没有扣掉免费额度，以阿里云账单为准。": "Estimated from Alibaba Cloud list prices without deducting free quota. Your Alibaba Cloud bill is what counts.",
+  "打开阿里云费用中心": "Open Alibaba Cloud billing"
 }

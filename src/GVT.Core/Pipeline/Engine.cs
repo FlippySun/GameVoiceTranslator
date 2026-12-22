@@ -85,6 +85,7 @@ public sealed class Engine : IDisposable
         _usage = new UsageMeter(cfg.Budget);
         _echo = new EchoGuard(cfg.Receive.EchoSimilarityThreshold, cfg.Receive.EchoWindowSeconds);
         _usage.Changed += OnUsageChanged;
+        _services.Charged += _usage.Add;
     }
 
     public void Start()

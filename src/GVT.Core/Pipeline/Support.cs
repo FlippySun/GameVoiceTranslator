@@ -1,4 +1,5 @@
 using System.Globalization;
+using GVT.Core.Aliyun;
 using System.Text;
 using GVT.Core.Config;
 
@@ -114,44 +115,38 @@ public sealed class EchoGuard(double threshold, int windowSeconds)
 public sealed class UsageMeter(BudgetConfig budget)
 {
     private readonly object _lock = new();
-    public double AsrSeconds { get; private set; }
-    public long TtsChars { get; private set; }
-    public long MtInputTokens { get; private set; }
-    public long MtOutputTokens { get; private set; }
-    public long AsrInputTokens { get; private set; }
-    public long AsrOutputTokens { get; private set; }
+    private readonly UsageAmount _amount = new();
+    private Charge _asr, _translate, _speech;
+
     /// <summary>到达预算后用户点“再加一些继续”追加的额度。</summary>
     public double ExtraBudgetYuan { get; set; }
     public double BudgetYuan => budget.SessionBudgetYuan + ExtraBudgetYuan;
 
     public event Action? Changed;
 
-    public double CostYuan
-    {
-        get
-        {
-            lock (_lock)
-                return AsrSeconds * budget.AsrYuanPerSecond
-                       + TtsChars / 10000.0 * budget.TtsYuanPer10kChars
-                       + MtInputTokens / 1e6 * budget.MtYuanPerMInputTokens
-                       + MtOutputTokens / 1e6 * budget.MtYuanPerMOutputTokens
-                       + AsrInputTokens / 1e6 * budget.AsrYuanPerMInputTokens
-                       + AsrOutputTokens / 1e6 * budget.AsrYuanPerMOutputTokens;
-        }
-    }
+    public double CostYuan { get { lock (_lock) return _amount.Total; } }
 
     public bool Unlimited => budget.SessionBudgetYuan <= 0;
     public bool OverBudget => !Unlimited && CostYuan >= BudgetYuan;
 
-    public void AddAsr(double seconds) { lock (_lock) AsrSeconds += Math.Ceiling(seconds); Changed?.Invoke(); }
-    /// <summary>qwen-audio 系列识别按 token 计费。</summary>
-    public void AddAsrTokens(int input, int output) { lock (_lock) { AsrInputTokens += input; AsrOutputTokens += output; } Changed?.Invoke(); }
-    public void AddTts(int chars) { lock (_lock) TtsChars += chars; Changed?.Invoke(); }
-    public void AddMt(int inTok, int outTok) { lock (_lock) { MtInputTokens += inTok; MtOutputTokens += outTok; } Changed?.Invoke(); }
+    /// <summary>记一次请求，按它用的模型的单价算钱。</summary>
+    public void Add(Charge c)
+    {
+        lock (_lock)
+        {
+            _amount.Add(c.Kind, Pricing.Cost(c, budget));
+            ref var sum = ref c.Kind == ServiceKind.Asr ? ref _asr : ref c.Kind == ServiceKind.Translate ? ref _translate : ref _speech;
+            sum = new Charge(c.Kind, c.Model, sum.Seconds + c.Seconds, sum.InputTokens + c.InputTokens, sum.OutputTokens + c.OutputTokens, sum.Chars + c.Chars);
+        }
+        Changed?.Invoke();
+    }
 
     public override string ToString()
-        => string.Create(CultureInfo.InvariantCulture,
-            $"估算 ¥{CostYuan:F3} / 预算 ¥{BudgetYuan:F2}（识别 {AsrSeconds:F0}s，合成 {TtsChars} 字符，翻译 {MtInputTokens}+{MtOutputTokens} tokens）");
+    {
+        lock (_lock)
+            return string.Create(CultureInfo.InvariantCulture,
+                $"估算 ¥{_amount.Total:F4} / 预算 ¥{BudgetYuan:F2}（识别 ¥{_amount.Asr:F4}：{_asr.Seconds:F0} 秒 + {_asr.InputTokens}/{_asr.OutputTokens} token，翻译 ¥{_amount.Translate:F4}：{_translate.InputTokens}/{_translate.OutputTokens} token，合成 ¥{_amount.Speech:F4}：{_speech.Chars} 字符、{_speech.InputTokens}/{_speech.OutputTokens} token）");
+    }
 }
 
 /// <summary>

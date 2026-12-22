@@ -216,7 +216,7 @@
                 <!-- 底部运行状态：点击可修改单次花费上限 -->
                 <Grid DockPanel.Dock="Bottom">
                     <Border x:Name="SideCard" Padding="12,10" CornerRadius="12" BorderThickness="1" Cursor="Hand"
-                            ToolTip="{l:T '点击修改单次花费上限'}" MouseLeftButtonUp="SideCard_Click">
+                            ToolTip="{l:T '点击看花费明细、修改单次花费上限'}" MouseLeftButtonUp="SideCard_Click">
                         <Border.Style>
                             <Style TargetType="Border" BasedOn="{StaticResource Inset}">
                                 <Style.Triggers>
@@ -234,8 +234,8 @@
                                     <Ellipse x:Name="SideDot" Style="{StaticResource PulseDot}" Fill="{StaticResource B.Text3}" Tag="False"/>
                                     <TextBlock x:Name="SideStatus" Text="{l:T '未运行'}" Margin="8,0,0,0" FontSize="12.5" FontWeight="Medium"/>
                                 </StackPanel>
-                                <TextBlock x:Name="SideCost" Text="{l:T '本次 ¥0.000'}" Style="{StaticResource T.Caption}" Margin="16,4,0,0"/>
-                                <TextBlock x:Name="SideBudget" Text="{l:T '上限 ¥5'}" Style="{StaticResource T.Caption}" Margin="16,1,0,0"/>
+                                <TextBlock x:Name="SideCost" Text="{l:T '今天 ¥0.00'}" Style="{StaticResource T.Caption}" Margin="16,4,0,0"/>
+                                <TextBlock x:Name="SideBudget" Text="{l:T '单次上限 ¥5'}" Style="{StaticResource T.Caption}" Margin="16,1,0,0"/>
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -243,12 +243,34 @@
                            StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
                         <Border Style="{StaticResource FloatCard}" Margin="16,16,16,24" Width="330">
                             <StackPanel>
+                                <TextBlock Text="{l:T '花费'}" Style="{StaticResource T.H2}" Margin="0,0,0,12"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{l:T '本次'}" Style="{StaticResource T.Caption}"/>
+                                        <TextBlock x:Name="PopupSession" Text="—" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{l:T '今天'}" Style="{StaticResource T.Caption}"/>
+                                        <TextBlock x:Name="PopupToday" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="{l:T '本月'}" Style="{StaticResource T.Caption}"/>
+                                        <TextBlock x:Name="PopupMonth" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="PopupDetail" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                <TextBlock Text="{l:T '按阿里云公布的单价估算，没有扣掉免费额度，以阿里云账单为准。'}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <Button Style="{StaticResource BtnBase}" Padding="12,0" Margin="0,12,0,20" HorizontalAlignment="Left" Content="{l:T '打开阿里云费用中心'}" Click="OpenBilling_Click"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                                     <TextBlock Text="{l:T '单次花费上限'}" Style="{StaticResource T.H2}"/>
                                     <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '每次点“开始”后重新计算。到了上限会自动暂停翻译，队友原声照常能听到。'}"/>
                                 </StackPanel>
                                 <c:BudgetPicker x:Name="PopupBudget"/>
-                                <TextBlock x:Name="PopupCost" Style="{StaticResource T.Caption}" Margin="2,12,0,0"/>
                             </StackPanel>
                         </Border>
                     </Popup>

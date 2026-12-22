@@ -22,7 +22,7 @@ public class ConfigUpgradeTests
         var cfg = LoadFrom($$"""{ "DashScope": { "Translator": "{{translator}}", "LlmModel": "{{model}}" }, "Budget": { "MtYuanPerMInputTokens": 0.7, "MtYuanPerMOutputTokens": 1.95 } }""");
         Assert.Equal(TranslatorKind.Llm, cfg.DashScope.Translator);
         Assert.Equal(TranslationStyles.Natural, cfg.DashScope.LlmModel);
-        Assert.Equal((0.8, 2.7), (cfg.Budget.MtYuanPerMInputTokens, cfg.Budget.MtYuanPerMOutputTokens));
+        Assert.Equal((0.0, 0.0), (cfg.Budget.MtYuanPerMInputTokens, cfg.Budget.MtYuanPerMOutputTokens)); // 旧默认价清掉，改成按模型查表
         Assert.Equal(AppConfig.CurrentSettingsRevision, cfg.SettingsRevision);
     }
 
@@ -33,6 +33,14 @@ public class ConfigUpgradeTests
         var cfg = LoadFrom($$"""{ "SettingsRevision": {{AppConfig.CurrentSettingsRevision}}, "DashScope": { "LlmModel": "qwen-flash" }, "Budget": { "MtYuanPerMInputTokens": 0.5 } }""");
         Assert.Equal(TranslationStyles.Fast, cfg.DashScope.LlmModel);
         Assert.Equal(0.5, cfg.Budget.MtYuanPerMInputTokens);
+    }
+
+    [Fact]
+    public void OldPrices_BecomeAutomatic_ButOwnPricesStay()
+    {
+        var b = LoadFrom("""{ "SettingsRevision": 1, "Budget": { "SessionBudgetYuan": 8, "AsrYuanPerSecond": 0.00033, "TtsYuanPer10kChars": 0.9, "MtYuanPerMInputTokens": 0.8, "MtYuanPerMOutputTokens": 2.7, "AsrYuanPerMInputTokens": 6, "AsrYuanPerMOutputTokens": 4.5 } }""").Budget;
+        Assert.Equal((0.0, 0.0, 0.0, 0.0, 0.0), (b.AsrYuanPerSecond, b.MtYuanPerMInputTokens, b.MtYuanPerMOutputTokens, b.AsrYuanPerMInputTokens, b.AsrYuanPerMOutputTokens));
+        Assert.Equal((8.0, 0.9), (b.SessionBudgetYuan, b.TtsYuanPer10kChars));
     }
 
     [Fact]
