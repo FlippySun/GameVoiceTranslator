@@ -11,10 +11,22 @@ public class TermTests : IDisposable
     public TermTests() => Directory.CreateDirectory(_dir);
     public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
 
-    [Fact]
-    public void BuiltInPacks_AreValid()
+    /// <summary>仓库里的全部术语包：内置的 + community/packs 里的，内容规则一样。</summary>
+    internal static List<TermPack> RepoPacks()
     {
-        var packs = TermStore.LoadBuiltInPacks();
+        var root = AppContext.BaseDirectory;
+        while (root != null && !File.Exists(Path.Combine(root, "GameVoiceTranslator.sln"))) root = Path.GetDirectoryName(root);
+        return TermStore.LoadBuiltInPacks()
+            .Concat(Directory.GetFiles(Path.Combine(root!, "community", "packs"), "*.json")
+                .Where(f => Path.GetFileName(f) != "index.json")
+                .Select(f => JsonSerializer.Deserialize<TermPack>(File.ReadAllText(f), AppConfig.JsonOptions)!))
+            .ToList();
+    }
+
+    [Fact]
+    public void RepoPacks_AreValid()
+    {
+        var packs = RepoPacks();
         Assert.Contains(packs, p => p.Id == "fps");
         Assert.Contains(packs, p => p.Id == "cod" && p.Extends == "fps");
         foreach (var p in packs)
@@ -265,14 +277,14 @@ public class PackConsistencyTests
 {
     [Fact]
     public void KeepOriginal_OnlyWhenNoChineseName()
-        => Assert.All(TermStore.LoadBuiltInPacks().SelectMany(p => p.Entries).Where(e => e.KeepOriginal),
+        => Assert.All(TermTests.RepoPacks().SelectMany(p => p.Entries).Where(e => e.KeepOriginal),
             e => Assert.DoesNotContain(e.Zh, c => GVT.Core.Pipeline.TextUtil.IsCjk(c)));
 
     /// <summary>同一个包里两条词“算同一个词”（英文或中文相同）时，合并后后一条会把前一条顶掉。</summary>
     [Fact]
     public void NoTwoEntriesInAPackAreTheSameTerm()
     {
-        foreach (var p in TermStore.LoadBuiltInPacks())
+        foreach (var p in TermTests.RepoPacks())
             for (int i = 0; i < p.Entries.Count; i++)
                 for (int j = i + 1; j < p.Entries.Count; j++)
                     Assert.False(p.Entries[i].SameTerm(p.Entries[j]), $"{p.Id}：“{p.Entries[i].En} / {p.Entries[i].Zh}”和“{p.Entries[j].En} / {p.Entries[j].Zh}”是同一个词");
@@ -281,7 +293,7 @@ public class PackConsistencyTests
     [Fact]
     public void Callouts_AreShortAndNotEmptyKeys()
     {
-        foreach (var p in TermStore.LoadBuiltInPacks())
+        foreach (var p in TermTests.RepoPacks())
         {
             Assert.False(string.IsNullOrWhiteSpace(p.GameEn), p.Id);
             foreach (var (k, v) in p.Callouts)

@@ -1,0 +1,17 @@
+# 彩虹六号 中文 → 英文 关键语义测试（用社区包 rainbow6。格式：原文<TAB>译文必须包含的词，| 分隔多个，/ 表示任选其一，! 开头表示不能出现）
+热切去开墙，我给你架枪	Thermite|wall|cover/hold/watch/got you|!hot
+我被女鬼打倒了，可能要被审	Cav|down/dropped|interrogat|!ghost
+先用小车看一下包点	drone|site|!car
+电箱还在，EMP先扔	batter|EMP
+大锤把上面楼板砸开	Sledge|floor/hatch/ceiling|!hammer guy
+他在二楼打野，小心后面	roam|second floor/upstairs/2nd/2F|behind/back|!jungl
+别从正门进，有人偷出生点	spawn peek/spawnpeek/peeking spawn/peeking our spawn/spawn-peek|front/main
+我在下包，掩护我	plant|cover
+他在拆包，快打他	defus/disabl|shoot/kill/get/him
+夹子在窗户下面，别跳	Frost|window|!clip
+水切把外墙开了	Ace|wall|open/breach|!water
+美羊羊打电话了，手机赶紧关掉	Dokkaebi|call/phone|!sheep
+活板门加固了没有	hatch|reinforc
+银行地下室有两个人，一个电盾	Bank|basement|two/2|Clash
+阔剑在门口，别往外跳	claymore|door|!expan
+下把打虎穴狼巢，我拿耶格	Lair|Jäger/Jager

@@ -145,7 +145,7 @@ public class RegressionTests
         Assert.NotNull(root);
         var cases = Regression.LoadDirectory(Path.Combine(root!, "corpus"), GVT.Core.Config.TermStore.DefaultPackId);
         Assert.True(cases.Count >= 80);
-        var packs = GVT.Core.Config.TermStore.LoadBuiltInPacks().Select(p => p.Id).ToHashSet();
+        var packs = TermTests.RepoPacks().Select(p => p.Id).ToHashSet();
         Assert.All(cases.Select(c => c.Pack).Distinct(), p => Assert.Contains(p, packs));
         // 同一方向、同一术语包里不能有重复的句子（编号会撞）
         Assert.Equal(cases.Count, cases.Select(c => c.Id).Distinct().Count());

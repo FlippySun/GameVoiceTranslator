@@ -7,7 +7,7 @@ using GVT.Core.Quality;
 
 /// <summary>
 /// regress：用固定语料跑一遍翻译，和基线比较误译率和延迟，变差就返回 1。
-/// 只用内置术语包（不读本机“我的术语”），保证不同电脑上跑的结果可以比较。
+/// 只用内置术语包和仓库里的社区包（不读本机“我的术语”），保证不同电脑上跑的结果可以比较。
 /// </summary>
 static class Regress
 {
@@ -29,10 +29,16 @@ static class Regress
         if (o.Limit > 0) cases = cases.Take(o.Limit).ToList();
         if (cases.Count == 0) { Console.Error.WriteLine($"{o.CorpusDir} 里没有语料"); return 2; }
 
-        // 每个术语包一套翻译服务；只用内置包，不读本机的“我的术语”
+        // 每个术语包一套翻译服务；只用内置包和仓库里的社区包，不读本机的“我的术语”
         var emptyDir = Path.Combine(Path.GetTempPath(), "gvt-regress-empty");
         Directory.CreateDirectory(emptyDir);
+        var imported = Path.Combine(emptyDir, "packs");
+        if (Directory.Exists(imported)) Directory.Delete(imported, true);
         var store = new TermStore(emptyDir);
+        // 语料用到、内置里没有的包，从 community/packs 读仓库里的最新内容
+        var community = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(o.CorpusDir).TrimEnd(Path.DirectorySeparatorChar))!, "community", "packs");
+        foreach (var id in cases.Select(c => c.Pack).Distinct().Where(p => store.Find(p) == null))
+            if (File.Exists(Path.Combine(community, id + ".json"))) store.Import(Path.Combine(community, id + ".json"));
         var translators = cases.Select(c => c.Pack).Distinct().ToDictionary(p => p, p =>
         {
             if (store.Find(p) == null) throw new InvalidOperationException($"语料用到的术语包 {p} 不存在");

@@ -10,6 +10,7 @@ on:
       - src/GVT.Core/Config/AppConfig.cs
       - src/GVT.Core/Config/Glossary.cs
       - src/GVT.Core/Terms/Packs/**
+      - community/packs/**
       - src/GVT.Core/Quality/**
       - corpus/**
       - src/GVT.Replay/Regress.cs
@@ -20,6 +21,7 @@ on:
       - src/GVT.Core/Config/AppConfig.cs
       - src/GVT.Core/Config/Glossary.cs
       - src/GVT.Core/Terms/Packs/**
+      - community/packs/**
       - src/GVT.Core/Quality/**
       - corpus/**
       - src/GVT.Replay/Regress.cs

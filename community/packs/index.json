@@ -1,4 +1,33 @@
 {
   "Schema": 1,
-  "Packs": []
+  "Packs": [
+    {
+      "Id": "overwatch",
+      "Name": "守望先锋（Overwatch）",
+      "Game": "《守望先锋》（Overwatch）",
+      "Version": "2026.12.22",
+      "Author": "GameVoiceTranslator",
+      "Description": "《守望先锋》（Overwatch）：全部 55 名英雄（国服中文名）和常见外号、几乎每个英雄的大招、睡针 / 铃铛 / 泡泡等关键技能，31 张竞技地图，以及占点、推车、加时、突进、别添油等团队报点。",
+      "Extends": "fps",
+      "Entries": 205,
+      "Callouts": 63,
+      "File": "overwatch.json",
+      "Sha256": "9ddf26109d9f468d8af418fb94a8866fcb25d000097f0966712f1e025d12b7f9",
+      "Updated": "2026-12-22"
+    },
+    {
+      "Id": "rainbow6",
+      "Name": "彩虹六号：围攻（Rainbow Six Siege）",
+      "Game": "《彩虹六号：围攻》（Rainbow Six Siege）",
+      "Version": "2026.12.22",
+      "Author": "GameVoiceTranslator",
+      "Description": "《彩虹六号：围攻》（Rainbow Six Siege）：干员代号和中文外号（热切、大锤、女鬼、水切……）、各干员的专属装置、加固墙 / 活板门 / 小车 / 打野 / 偷人等攻防说法，21 张地图，以及下包、拆包、开墙等报点。",
+      "Extends": "fps",
+      "Entries": 186,
+      "Callouts": 61,
+      "File": "rainbow6.json",
+      "Sha256": "5f08ed3e217541da060ff30f39a51ce2ad52725726b85cb5010125e15ddbe1b5",
+      "Updated": "2026-12-22"
+    }
+  ]
 }

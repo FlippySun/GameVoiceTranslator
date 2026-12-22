@@ -6,10 +6,10 @@
   "Fingerprint": "3afa45f2",
   "AppVersion": "1.0.0",
   "Summary": {
-    "Cases": 336,
-    "Runs": 672,
-    "FailedRuns": 36,
-    "FailRate": 0.05357142857142857,
+    "Cases": 400,
+    "Runs": 800,
+    "FailedRuns": 38,
+    "FailRate": 0.0475,
     "Unstable": 6,
     "P50Ms": 681,
     "P95Ms": 985,
@@ -8855,6 +8855,1674 @@
       "Ms": [
         727,
         789
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ab7d23b284",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Nano the Rein, he has shatter",
+      "Translations": [
+        "给莱因哈特打纳米，他有裂地猛击",
+        "给莱因哈特打纳米，他有裂地猛击"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        692,
+        729
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "e4545565b4",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Monkey is diving our backline, peel for me",
+      "Translations": [
+        "温斯顿突进后排了，保我",
+        "温斯顿突进后排了，保我"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        875,
+        683
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "301c17193b",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Hog's hook is on cooldown, go now",
+      "Translations": [
+        "路霸钩子还在冷却，赶紧上",
+        "路霸链钩还在冷却，赶紧上"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        853,
+        859
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ab0b69fd62",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Genji has blade, save your suzu",
+      "Translations": [
+        "源氏有刀，留好铃铛",
+        "源氏有刀，留好铃铛"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1268,
+        738
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4047f49f9e",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Their tank is anti'd, focus him",
+      "Translations": [
+        "对面坦克被禁疗了，集火他",
+        "对面坦克被禁疗了，集火他"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        782,
+        1057
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "09f9775bd2",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "I got slept, somebody wake me up",
+      "Translations": [
+        "我被睡针扎了，谁来救我一下",
+        "我被睡针扎了，谁来救我一下"
+      ],
+      "Missing": [
+        [
+          "醒/叫"
+        ],
+        [
+          "醒/叫"
+        ]
+      ],
+      "Ms": [
+        643,
+        1275
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 2,
+      "Pass": false,
+      "Fail": true,
+      "Unstable": false
+    },
+    {
+      "Id": "e4c389ed82",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Zarya has grav, don't group up",
+      "Translations": [
+        "查莉娅有重力喷涌，别抱团",
+        "查莉娅有重力喷涌，别集合"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        718,
+        1137
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "c26194c71b",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Lamp is down, kill Bap",
+      "Translations": [
+        "维生力场倒了，秒巴蒂",
+        "维生力场倒了，秒巴蒂"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        811,
+        955
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6ab1481915",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Get on the cart, it's overtime",
+      "Translations": [
+        "上车上车，加时了",
+        "上车上车，加时了"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        715,
+        826
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "21c9fca254",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Widow on high ground, watch the sightline",
+      "Translations": [
+        "高点有黑百合，注意一下视野",
+        "高点有黑百合，注意一下视野"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        669,
+        741
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "44c6c619c7",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Stop feeding, wait and regroup",
+      "Translations": [
+        "别白送了，等等再集合",
+        "别白送了，等等再集合"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        671,
+        738
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "8976321357",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Mercy is pocketing the Pharah",
+      "Translations": [
+        "天使在保法老之鹰",
+        "天使在保法老之鹰"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        800,
+        653
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d8226cef2d",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Hazard and Domina both have ult",
+      "Translations": [
+        "骇灾和金驭都有大",
+        "骇灾和金驭都有大"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1751,
+        681
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5cd2807f60",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "He got booped off the map",
+      "Translations": [
+        "他被击飞掉下去了",
+        "他被击飞掉下去了"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        694,
+        733
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6eca254297",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "We need to swap, nobody can hit the Echo",
+      "Translations": [
+        "得换人了，没人能切到回声",
+        "得换人，没人打得中回声"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        754,
+        727
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "20212f2beb",
+      "Direction": "en2zh",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "Next map is King's Row, I'll play Doctrine",
+      "Translations": [
+        "下一张图国王大道，我玩血律",
+        "下一张图国王大道，我玩血律"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        598,
+        657
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ab20c719fb",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "源氏大招好了，小心他拔刀",
+      "Translations": [
+        "Genji's ult is up, watch out for the Dragonblade.",
+        "Genji's ult is up, watch out for the Dragonblade."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        775,
+        629
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "96fbea7dd3",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "安娜把激素给大锤",
+      "Translations": [
+        "Ana, drop the nano on Rein!",
+        "Ana, drop the nano on Rein!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        712,
+        729
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "826efd4ed6",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "对面大锤没盾了，压上去",
+      "Translations": [
+        "Their Rein has no shield, push up!",
+        "Reinhardt's shield is down, push up!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        764,
+        1616
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "f3a626c828",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "猩猩跳我们后排了，快保护奶",
+      "Translations": [
+        "Winston just jumped our backline, protect the healer!",
+        "Winston just jumped our backline, protect the healer!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        801,
+        665
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4d89163e71",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "小美放冰墙把路堵了",
+      "Translations": [
+        "Mei dropped an ice wall to block the path.",
+        "Mei put up an ice wall and blocked the path."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        838,
+        659
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2ba5ac8c3f",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "他被睡针打中了，集火",
+      "Translations": [
+        "He got hit by a sleep dart, focus him!",
+        "He got hit by a sleep dart, focus him!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        842,
+        828
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2cc26442b2",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "对面坦克被禁疗了，快打",
+      "Translations": [
+        "Their tank's got anti-heal, push it!",
+        "Their tank's got anti-heal, hit 'em!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        802,
+        697
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "3c2fb830fb",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "雾子铃铛没了，可以开大",
+      "Translations": [
+        "Kiriko's Suzu is down, ult her.",
+        "Kiriko's suzu is down, ult her."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        833,
+        792
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5da54143a0",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "毛妹大招好了，等她吸住再打",
+      "Translations": [
+        "Zarya's ult is up. Wait for her to pull 'em in before we shoot.",
+        "Zarya's ult is up. Wait for her to pull 'em before we shoot."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        872,
+        899
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5678a08bcc",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "快上车，要加时了",
+      "Translations": [
+        "Get on the payload, we're going into overtime.",
+        "Get on the payload, we're going into overtime!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        664,
+        895
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "844b8b1da6",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "寡妇在高点架着，别露头",
+      "Translations": [
+        "Widow's holding the high ground, don't peek.",
+        "Widow's holding the high ground, don't peek"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1004,
+        733
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a6222c9da5",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "仓鼠过来搅局了",
+      "Translations": [
+        "Wrecking Ball's here to cause chaos",
+        "Wrecking Ball's here to cause chaos."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        834,
+        816
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "0442e05498",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "别一个个上去送，等集合",
+      "Translations": [
+        "Don't go in one by one, wait to group up.",
+        "Stop going in one by one, wait to group up."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        725,
+        810
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "985a4e683a",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "血律和飞天猫在奶他们坦克",
+      "Translations": [
+        "Doctrine and Jetpack Cat are healing their tank.",
+        "Doctrine and Jetpack Cat are healing their tank."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        730,
+        686
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "f9b7aac4ab",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "下一张图是霓虹枢纽，先占点再推车",
+      "Translations": [
+        "Next map's Neon Junction. Capture first, then push.",
+        "Next map's Neon Junction. Capture first, then push the payload."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1649,
+        1227
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "fa42eea74e",
+      "Direction": "zh2en",
+      "Pack": "overwatch",
+      "Section": "",
+      "Source": "天使把我拉起来了，再来一波",
+      "Translations": [
+        "Mercy picked me up, let's go again.",
+        "Mercy picked me up, let's go again."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        566,
+        655
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "83c0b5c885",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Cav is roaming upstairs, don't get interrogated",
+      "Translations": [
+        "女鬼在二楼打野，别被审了",
+        "女鬼在二楼打野，别被审了"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        815,
+        747
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "e6da644320",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Thermite is opening the garage wall",
+      "Translations": [
+        "热切在开车库墙",
+        "热切在开车库墙"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        677,
+        692
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "d8262aebf9",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "He's planting the defuser in the kitchen",
+      "Translations": [
+        "他在厨房下包",
+        "他在厨房下包"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        635,
+        638
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "6412bf7cea",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Drone out the site before we push",
+      "Translations": [
+        "压之前先放个小车探下包点",
+        "压之前先放个小车探下包点"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        719,
+        903
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4c1f1da677",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "There's a Frost mat under the window",
+      "Translations": [
+        "窗户底下有个夹子",
+        "窗户底下有个夹子"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        597,
+        586
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "1784ec1724",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Jager has two ADS on site",
+      "Translations": [
+        "[Low] 耶格在包点放俩拦截器了",
+        "[Low] 耶格在包点放俩拦截器了"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1412,
+        1359
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "e662e8c7ea",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Reinforce the hatch above us",
+      "Translations": [
+        "把咱头顶那个活板门加固一下",
+        "把咱头顶那个活板门加固一下"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        689,
+        692
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4702143331",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "They're spawn peeking from the second floor",
+      "Translations": [
+        "他们从二楼偷人",
+        "他们从二楼偷人"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        604,
+        690
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "cfcbc58d8c",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Throw a smoke on the window and rush",
+      "Translations": [
+        "往窗户扔个烟，然后压上去",
+        "往窗户扔个烟，然后压上去"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        729,
+        954
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ea197e613f",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Valk cam in the corner, shoot it",
+      "Translations": [
+        "女武神黑眼在角落，打它",
+        "女武神黑眼在角落，打它"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        613,
+        648
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "328186a690",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Doc can't revive you from there",
+      "Translations": [
+        "Doc在那儿救不了你",
+        "Doc在那儿救不了你"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        706,
+        714
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a4aed9744c",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Bandit is tricking the wall, EMP it",
+      "Translations": [
+        "班迪在防切墙，用EMP搞他",
+        "班迪在防切墙，用EMP搞他"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        824,
+        777
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a74d48939e",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Ash is running out, she's outside",
+      "Translations": [
+        "Ash跳出来了，在外面",
+        "Ash跳出来了，在外面"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        745,
+        708
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "451a55576a",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Next map is Outback, ban Dokkaebi",
+      "Translations": [
+        "下一张图是服务站，把 Dokkaebi 禁了。",
+        "下一张图是服务站，把Dokkaebi禁了。"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1351,
+        720
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "92ad35325c",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "Solid Snake scanned me, he knows where I am",
+      "Translations": [
+        "Solid Snake扫到我了，他知道我在哪",
+        "Solid Snake扫到我了，他知道我在哪"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        812,
+        1378
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "b683ff0f1c",
+      "Direction": "en2zh",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "One guy on rappel outside the window",
+      "Translations": [
+        "窗外有个在速降",
+        "窗外有个在速降"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1030,
+        691
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "43439793ea",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "热切去开墙，我给你架枪",
+      "Translations": [
+        "Thermite, open the wall. I'll hold the angle for you.",
+        "Thermite, go open the wall. I'll hold the angle for you."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        800,
+        753
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "66bff2bbf2",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "我被女鬼打倒了，可能要被审",
+      "Translations": [
+        "Caveira downed me, I'm probably gonna get interrogated.",
+        "I got downed by Caveira, probably gonna get interrogated."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        680,
+        712
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "94651a7848",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "先用小车看一下包点",
+      "Translations": [
+        "Drone the site first.",
+        "Send the drone in first to check the site."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        773,
+        746
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "ae13ba44e4",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "电箱还在，EMP先扔",
+      "Translations": [
+        "Battery's still up, throw the EMP first.",
+        "Battery's still up, throw the EMP first."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        787,
+        661
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "5d5c99b4a6",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "大锤把上面楼板砸开",
+      "Translations": [
+        "Sledge busted through the floor above.",
+        "Sledge busted through the floor above."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        711,
+        639
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "053b307b72",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "他在二楼打野，小心后面",
+      "Translations": [
+        "He's roaming second floor, watch your back.",
+        "He's roaming the second floor, watch your back."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        874,
+        704
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "afa1c37d8c",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "别从正门进，有人偷出生点",
+      "Translations": [
+        "Don't go in the front door, someone's peeking spawn.",
+        "Don't go in the front door, they're peeking spawn."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        707,
+        632
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2d3cbf878f",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "我在下包，掩护我",
+      "Translations": [
+        "I'm planting, cover me",
+        "I'm planting, cover me"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        579,
+        1302
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "da3b766f67",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "他在拆包，快打他",
+      "Translations": [
+        "He's defusing, shoot him!",
+        "He's defusing, shoot him!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        736,
+        696
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a3ab85a142",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "夹子在窗户下面，别跳",
+      "Translations": [
+        "Frost trap's under the window, don't jump.",
+        "Frost trap's under the window, don't jump."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        620,
+        734
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "f43ead7dd6",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "水切把外墙开了",
+      "Translations": [
+        "Ace opened the exterior wall.",
+        "Ace opened the exterior wall."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        630,
+        596
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "bde109dcc1",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "美羊羊打电话了，手机赶紧关掉",
+      "Translations": [
+        "Dokkaebi's calling, turn off your phone quick!",
+        "Dokkaebi's calling, turn off your phone quick!"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        616,
+        762
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "a94deee960",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "活板门加固了没有",
+      "Translations": [
+        "Did you reinforce the hatch?",
+        "Did you reinforce the hatch?"
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        526,
+        689
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "4097ba49ae",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "银行地下室有两个人，一个电盾",
+      "Translations": [
+        "Two in Bank basement, one Clash.",
+        "Two in the Bank basement, one's Clash."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        810,
+        701
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "96e8c4609f",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "阔剑在门口，别往外跳",
+      "Translations": [
+        "Claymore's at the door, don't jump out.",
+        "Claymore's at the door, don't jump out."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        775,
+        906
+      ],
+      "Manual": false,
+      "Quick": "",
+      "Runs": 2,
+      "FailedRuns": 0,
+      "Pass": true,
+      "Fail": false,
+      "Unstable": false
+    },
+    {
+      "Id": "2332a284ec",
+      "Direction": "zh2en",
+      "Pack": "rainbow6",
+      "Section": "",
+      "Source": "下把打虎穴狼巢，我拿耶格",
+      "Translations": [
+        "Next round we're doing Lair, I'm taking Jäger.",
+        "Next round we're doing Lair, I'm taking Jäger."
+      ],
+      "Missing": [
+        [],
+        []
+      ],
+      "Ms": [
+        1509,
+        822
       ],
       "Manual": false,
       "Quick": "",

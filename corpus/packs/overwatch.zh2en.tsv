@@ -1,0 +1,17 @@
+# 守望先锋 中文 → 英文 关键语义测试（用社区包 overwatch。格式：原文<TAB>译文必须包含的词，| 分隔多个，/ 表示任选其一，! 开头表示不能出现）
+源氏大招好了，小心他拔刀	Genji|ult/blade/Dragonblade
+安娜把激素给大锤	Ana|nano|Rein|!hammer|!hormone
+对面大锤没盾了，压上去	Rein|shield|push/go/in|!hammer
+猩猩跳我们后排了，快保护奶	Winston/monkey|backline/back line|!gorilla|!milk
+小美放冰墙把路堵了	Mei|wall
+他被睡针打中了，集火	sleep/slept/slept|focus/shoot/kill/burst/jump
+对面坦克被禁疗了，快打	tank|anti/heal|!banned
+雾子铃铛没了，可以开大	suzu|ult|Kiriko/Kiri|!bell
+毛妹大招好了，等她吸住再打	Zarya|grav/ult/Graviton|!hair
+快上车，要加时了	cart/payload|overtime/OT|!car |!get in
+寡妇在高点架着，别露头	Widow|high ground/high|!wife
+仓鼠过来搅局了	Ball/Hammond|!hamster wheel
+别一个个上去送，等集合	stagger/one by one/feed/one at a time|group/wait/regroup|!oil
+血律和飞天猫在奶他们坦克	Doctrine|Jetpack Cat/JPC|heal/pocket|!milk
+下一张图是霓虹枢纽，先占点再推车	Neon Junction|point/cap/capture|cart/payload/push
+天使把我拉起来了，再来一波	Mercy|rez/res/reviv/up|!angel
