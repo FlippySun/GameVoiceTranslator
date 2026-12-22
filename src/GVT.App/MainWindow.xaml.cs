@@ -126,6 +126,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         Step("界面语言", InitLanguage);
         Step("托盘和提示", InitShell);
         Step("管理员权限检查", InitElevationCheck);
+        Step("文件恢复提示", ShowRecoveries);
         Step("控制台", UpdateHero);
         _loading = false;
 

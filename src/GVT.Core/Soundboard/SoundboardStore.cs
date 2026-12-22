@@ -96,16 +96,10 @@ public sealed class SoundboardStore
             _hidden.Clear();
             _officialNames.Clear();
             LoadOfficial();
-            if (!System.IO.File.Exists(IndexPath)) return;
-            try
-            {
-                var idx = JsonSerializer.Deserialize<Index>(System.IO.File.ReadAllText(IndexPath), AppConfig.JsonOptions);
-                if (idx == null) return;
-                _clips.AddRange(idx.Clips.Where(c => !string.IsNullOrWhiteSpace(c.File)));
-                foreach (var h in idx.HiddenOfficial) _hidden.Add(h);
-                foreach (var (k, v) in idx.OfficialNames) _officialNames[k] = v;
-            }
-            catch (JsonException) { }
+            if (SafeFile.ReadJson<Index>(IndexPath, AppConfig.JsonOptions) is not { } idx) return;
+            _clips.AddRange(idx.Clips.Where(c => !string.IsNullOrWhiteSpace(c.File)));
+            foreach (var h in idx.HiddenOfficial) _hidden.Add(h);
+            foreach (var (k, v) in idx.OfficialNames) _officialNames[k] = v;
             if (RemoveDuplicatesOfOfficial()) Save();
         }
     }
@@ -161,11 +155,8 @@ public sealed class SoundboardStore
 
     private void Save()
     {
-        System.IO.Directory.CreateDirectory(Directory);
-        var tmp = IndexPath + ".tmp";
         var idx = new Index { Clips = _clips, HiddenOfficial = _hidden.OrderBy(h => h, StringComparer.Ordinal).ToList(), OfficialNames = new(_officialNames) };
-        System.IO.File.WriteAllText(tmp, JsonSerializer.Serialize(idx, AppConfig.JsonOptions));
-        System.IO.File.Move(tmp, IndexPath, true);
+        SafeFile.WriteAllText(IndexPath, JsonSerializer.Serialize(idx, AppConfig.JsonOptions));
     }
 
     /// <summary>

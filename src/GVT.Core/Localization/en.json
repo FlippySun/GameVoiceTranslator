@@ -732,5 +732,15 @@
   "双击{0}取消": "Double-click {0} to cancel",
   "说完松开后，看到识别出的文字不对，快速连按两下按住说话键，这句还没发出去的英文就全部丢掉。点的这两下本身不会录音。\n已经播给队友的部分撤不回来，所以配合下面的“发出前等一下”最好用。\n原来的“取消本句”快捷键照样能用。立即生效。": "After releasing, if the recognized text looks wrong, quickly press the push-to-talk key twice: everything from that sentence that hasn't been sent yet is discarded. These two clicks are not recorded.\nWhat teammates have already heard can't be taken back, so this works best with \"Wait before sending\" below.\nThe \"Cancel this sentence\" hotkey still works. Takes effect immediately.",
   "松开后双击按住说话键：取消刚说的那句": "Double-click push-to-talk after releasing: cancel what you just said",
-  "英文译音准备好之后，先等一会儿再发给队友，留出时间看一眼文字、双击取消。浮窗上会显示倒计时。\n等得越久越从容，但队友听到得越晚。下次点“开始”时生效。": "Once the English speech is ready, wait a moment before sending it to teammates, so you can glance at the text and double-click to cancel. The overlay shows a countdown.\nLonger waits give you more time but teammates hear you later. Takes effect the next time you press Start."
+  "英文译音准备好之后，先等一会儿再发给队友，留出时间看一眼文字、双击取消。浮窗上会显示倒计时。\n等得越久越从容，但队友听到得越晚。下次点“开始”时生效。": "Once the English speech is ready, wait a moment before sending it to teammates, so you can glance at the text and double-click to cancel. The overlay shows a countdown.\nLonger waits give you more time but teammates hear you later. Takes effect the next time you press Start.",
+  "设置文件打不开：{0}\n\n可能正被别的程序占用，或者磁盘已满。处理后再打开软件，设置不会丢。": "Can't open the settings file: {0}\n\nAnother program may be using it, or the disk may be full. Fix that and open the app again. Your settings are safe.",
+  "有文件损坏，已自动处理": "Some files were damaged and have been repaired",
+  "可能是上次断电或电脑崩溃造成的。坏掉的原文件另存在同一个文件夹里。": "This usually happens after a power cut or a crash. The damaged originals are kept in the same folder.",
+  "语音包列表": "Soundboard list",
+  "花费记录": "Spending history",
+  "我的术语": "My terms",
+  "已用上一次保存的备份恢复，最多丢失最后一次改动。": "Restored from the last backup. At most your latest change is lost.",
+  "有几项填错了，这几项已恢复默认，其余保留。": "A few values were invalid and were reset to default. Everything else was kept.",
+  "没有可用的备份，已恢复默认。": "No usable backup was found, so it was reset to default.",
+  "打开文件夹": "Open folder"
 }

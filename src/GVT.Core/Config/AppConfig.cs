@@ -59,9 +59,10 @@ public sealed class AppConfig
     public static AppConfig LoadOrCreate(string? path = null)
     {
         path ??= DefaultPath;
-        if (File.Exists(path))
+        // 文件坏了会自动用备份；备份也没有才从默认设置开始（见 SafeFile）
+        if (SafeFile.ReadJson<AppConfig>(path, JsonOptions, Salvage) is { } cfg)
         {
-            var cfg = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), JsonOptions) ?? new AppConfig();
+            cfg.FillMissingSections();
             cfg.Hotkeys.ResolveNewDefaults();
             cfg.Upgrade();
             cfg.Save(path); // 补齐新版本增加的字段
@@ -70,6 +71,62 @@ public sealed class AppConfig
         var created = new AppConfig { SettingsRevision = CurrentSettingsRevision };
         created.Save(path);
         return created;
+    }
+
+    /// <summary>
+    /// 配置文件允许手改：格式没坏、只是某几项的值填错了（例如数字写成文字），只把那几项去掉用默认值，其余保留。
+    /// 整个文件都读不出来时返回 null（改用备份）。
+    /// </summary>
+    private static AppConfig? Salvage(string text)
+    {
+        System.Text.Json.Nodes.JsonNode? root;
+        try { root = System.Text.Json.Nodes.JsonNode.Parse(text, null, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }); }
+        catch (JsonException) { return null; }
+        if (root is not System.Text.Json.Nodes.JsonObject) return null;
+        for (int i = 0; i < 30; i++)
+        {
+            try { return root.Deserialize<AppConfig>(JsonOptions); }
+            catch (JsonException ex)
+            {
+                if (ex.Path == null || !RemoveAt(root, ex.Path)) return null;
+                GVT.Core.Pipeline.Log.Warn($"设置里的 {ex.Path} 填错了，恢复默认");
+            }
+        }
+        return null;
+
+        static bool RemoveAt(System.Text.Json.Nodes.JsonNode node, string path)
+        {
+            var steps = System.Text.RegularExpressions.Regex.Matches(path, @"\.([^.\[\]]+)|\[(\d+)\]");
+            for (int i = 0; i < steps.Count; i++)
+            {
+                bool last = i == steps.Count - 1;
+                if (steps[i].Groups[1].Success)
+                {
+                    if (node is not System.Text.Json.Nodes.JsonObject o) return false;
+                    var name = steps[i].Groups[1].Value;
+                    if (last) return o.Remove(name);
+                    if (o[name] is not { } next) return false;
+                    node = next;
+                }
+                else
+                {
+                    var at = int.Parse(steps[i].Groups[2].Value);
+                    if (node is not System.Text.Json.Nodes.JsonArray a || at >= a.Count) return false;
+                    if (last) { a.RemoveAt(at); return true; }
+                    if (a[at] is not { } next) return false;
+                    node = next;
+                }
+            }
+            return false;
+        }
+    }
+
+    /// <summary>某一整段写成了 null（手改或别的工具写坏）：用默认的那一段，免得后面到处报空引用。</summary>
+    private void FillMissingSections()
+    {
+        var def = new AppConfig();
+        foreach (var p in typeof(AppConfig).GetProperties().Where(p => p is { CanRead: true, CanWrite: true } && !p.PropertyType.IsValueType && p.GetIndexParameters().Length == 0))
+            if (p.GetValue(this) == null) p.SetValue(this, p.GetValue(def));
     }
 
     /// <summary>老版本的设置升级一次（每一步只做一次，用户之后再改的照常保留）。</summary>
@@ -91,7 +148,7 @@ public sealed class AppConfig
     public void Save(string? path = null)
     {
         path ??= DefaultPath;
-        File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
+        SafeFile.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
     }
 
     public string ResolveGlossaryPath()

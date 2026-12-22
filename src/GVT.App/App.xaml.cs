@@ -57,7 +57,17 @@ public partial class App : Application
         }
         catch { }
 
-        var cfg = AppConfig.LoadOrCreate();
+        AppConfig cfg;
+        try { cfg = AppConfig.LoadOrCreate(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // 打不开（被占用、没有权限、磁盘满）不等于坏了：不能拿默认设置覆盖，说清楚后退出
+            Log.Error("设置文件打不开：" + ex);
+            GVT.Core.Localization.Loc.Instance.SetLanguage(GVT.Core.Localization.Loc.SystemDefault());
+            MessageBox.Show(T("设置文件打不开：{0}\n\n可能正被别的程序占用，或者磁盘已满。处理后再打开软件，设置不会丢。", ex.Message), T("出错了"));
+            Shutdown();
+            return;
+        }
 
         // 设置了“以管理员身份运行”：重新以管理员身份打开（用户在权限确认框点“否”就照常以普通权限运行）
         if (cfg.General.RunAsAdmin && !GVT.App.Services.Elevation.IsElevated && !debugShot

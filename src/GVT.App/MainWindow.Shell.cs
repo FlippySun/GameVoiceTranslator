@@ -222,6 +222,38 @@ public partial class MainWindow
     }
 
     // =====================================================================
+    // 文件损坏后的恢复提示
+    // =====================================================================
+
+    /// <summary>启动时发现设置 / 我的术语等文件坏了、已经自动处理：告诉用户恢复了什么（只显示一次）。</summary>
+    private void ShowRecoveries()
+    {
+        var list = SafeFile.TakeRecoveries();
+        if (list.Count == 0) return;
+        ShowNotice("warn", T("有文件损坏，已自动处理"), T("可能是上次断电或电脑崩溃造成的。坏掉的原文件另存在同一个文件夹里。"), list.Select(r => new NoticeRow
+        {
+            Glyph = "\uE7BA",
+            GlyphBrush = Res("B.Warn"),
+            Title = System.IO.Path.GetFileName(r.Path).ToLowerInvariant() switch
+            {
+                "config.json" => T("设置"),
+                "my-terms.json" => T("我的术语"),
+                "soundboard.json" => T("语音包列表"),
+                "usage.json" => T("花费记录"),
+                var other => other,
+            },
+            Detail = r.Kind switch
+            {
+                RecoveryKind.Backup => T("已用上一次保存的备份恢复，最多丢失最后一次改动。"),
+                RecoveryKind.Partial => T("有几项填错了，这几项已恢复默认，其余保留。"),
+                _ => T("没有可用的备份，已恢复默认。"),
+            },
+            ActionText = T("打开文件夹"),
+            Action = () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{r.DamagedCopy ?? r.Path}\"") { UseShellExecute = true }),
+        }).ToList(), preflight: false);
+    }
+
+    // =====================================================================
     // 提示卡
     // =====================================================================
 

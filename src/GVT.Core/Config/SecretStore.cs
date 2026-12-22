@@ -30,7 +30,7 @@ public static class SecretStore
     public static void SaveApiKey(string key)
     {
         var bytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(key.Trim()), null, DataProtectionScope.CurrentUser);
-        File.WriteAllBytes(FilePath, bytes);
+        SafeFile.WriteAllBytes(FilePath, bytes, backup: false);
     }
 
     public static bool HasApiKey => !string.IsNullOrWhiteSpace(GetApiKey());

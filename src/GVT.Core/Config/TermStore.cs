@@ -92,9 +92,8 @@ public sealed class TermStore
                 }
                 catch (Exception ex) { Log.Warn($"术语包 {Path.GetFileName(f)} 读取失败：{ex.Message}"); }
             }
-        My = File.Exists(MyTermsPath)
-            ? JsonSerializer.Deserialize<MyTerms>(File.ReadAllText(MyTermsPath), AppConfig.JsonOptions) ?? new MyTerms()
-            : new MyTerms();
+        My = SafeFile.ReadJson<MyTerms>(MyTermsPath, AppConfig.JsonOptions) ?? new MyTerms();
+        My.Entries ??= new();
         MigrateHotwordDefaults();
     }
 
@@ -193,7 +192,7 @@ public sealed class TermStore
         if (!File.Exists(MyTermsPath)) return;
         try
         {
-            File.WriteAllText(MyTermsPath, JsonSerializer.Serialize(My, AppConfig.JsonOptions));
+            SafeFile.WriteAllText(MyTermsPath, JsonSerializer.Serialize(My, AppConfig.JsonOptions));
             if (n > 0) Log.Info($"已为 {n} 个自己加的术语打开“用来帮助识别”");
         }
         catch (Exception ex) { Log.Warn("保存我的术语失败：" + ex.Message); }
@@ -203,7 +202,7 @@ public sealed class TermStore
 
     public void SaveMy()
     {
-        File.WriteAllText(MyTermsPath, JsonSerializer.Serialize(My, AppConfig.JsonOptions));
+        SafeFile.WriteAllText(MyTermsPath, JsonSerializer.Serialize(My, AppConfig.JsonOptions));
         Refresh();
     }
 
@@ -239,7 +238,7 @@ public sealed class TermStore
             p.Name += "（导入）";
         }
         Directory.CreateDirectory(UserPacksDirectory);
-        File.WriteAllText(Path.Combine(UserPacksDirectory, p.Id + ".json"), JsonSerializer.Serialize(p, AppConfig.JsonOptions));
+        SafeFile.WriteAllText(Path.Combine(UserPacksDirectory, p.Id + ".json"), JsonSerializer.Serialize(p, AppConfig.JsonOptions), backup: false);
         _packs[p.Id] = p;
         return p;
     }
