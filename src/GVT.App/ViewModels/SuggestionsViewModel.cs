@@ -105,7 +105,7 @@ public sealed partial class SuggestionsViewModel(AppServices services, Func<IEnu
         else
         {
             CommunityPacksViewModel.OpenUrl(url);
-            S.Shell.Toast(T("已在浏览器里打开填好的 GitHub Issue，确认内容后点提交即可"));
+            S.Shell.Toast(T("已打开预填好的 GitHub Issue，确认后提交即可"));
         }
         IsOpen = false;
     }

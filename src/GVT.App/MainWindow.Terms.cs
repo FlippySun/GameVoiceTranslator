@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using System.Windows.Threading;
+﻿using System.Windows.Threading;
 using GVT.App.ViewModels;
 using GVT.Core.Config;
 using GVT.Core.Pipeline;
@@ -16,10 +15,10 @@ public partial class MainWindow
     private void InitTerms()
     {
         _termsVm = new TermsViewModel(_services, () => _feedback.LoadAll());
-        _termsVm.ActivePackChanged += UpdatePackLabel;
+        _termsVm.ActivePackChanged += _homeVm.UpdatePackLabel;
         // 翻译进行中改了术语：识别热词也跟着更新，不用停下来重新开始
-        _terms.Changed += () => _engine?.RefreshTerms();
-        _termsVm.ActivePackChanged += () => _engine?.RefreshTerms();
+        _terms.Changed += () => _host.Engine?.RefreshTerms();
+        _termsVm.ActivePackChanged += () => _host.Engine?.RefreshTerms();
         PageTerms.DataContext = _termsVm;
         if (Environment.GetCommandLineArgs().Contains("--shot")) return; // 调试截图不受正在运行的游戏影响
         _gameTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => CheckGame(), Dispatcher);
@@ -41,9 +40,4 @@ public partial class MainWindow
 
     /// <summary>切到术语页时。</summary>
     private void RefreshTermsPage() => _termsVm.OnShown();
-
-    /// <summary>控制台上显示当前术语包。</summary>
-    private void UpdatePackLabel() => HeroPackText.Text = T("术语：{0}", T(_terms.Current.PackName));
-
-    private void HeroPack_Click(object sender, RoutedEventArgs e) => NavTerms.IsChecked = true;
 }

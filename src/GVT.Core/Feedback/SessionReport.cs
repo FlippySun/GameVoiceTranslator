@@ -4,7 +4,7 @@ using static GVT.Core.Localization.Loc;
 
 namespace GVT.Core.Feedback;
 
-/// <summary>一局（点开始到停止）的统计：停止时在界面上弹出的本局报告。</summary>
+/// <summary>一局（点开始到停止）的统计：停止时在界面上弹出的本局总结。</summary>
 public sealed class SessionReport
 {
     private readonly object _lock = new();
@@ -56,12 +56,13 @@ public sealed class SessionReport
             Quick: done.Count(r => r.Quick != ""));
     }
 
-    /// <summary>几行摘要文字。</summary>
+    public static string DurationText(TimeSpan dur)
+        => dur.TotalHours >= 1 ? T("{0} 小时 {1} 分", (int)dur.TotalHours, dur.Minutes) : dur.TotalMinutes >= 1 ? T("{0} 分钟", (int)dur.TotalMinutes) : T("{0} 秒", Math.Max(1, (int)dur.TotalSeconds));
+
+    /// <summary>几行摘要文字。第一行是时长和花费。</summary>
     public string Build(DateTime end, double costYuan, int flagged)
     {
-        var dur = end - Start;
-        var durText = dur.TotalHours >= 1 ? T("{0} 小时 {1} 分", (int)dur.TotalHours, dur.Minutes) : dur.TotalMinutes >= 1 ? T("{0} 分钟", (int)dur.TotalMinutes) : T("{0} 秒", Math.Max(1, (int)dur.TotalSeconds));
-        var lines = new List<string> { T("翻译已停止 · 本局 {0} · 花费 ¥{1}", durText, costYuan.ToString("0.00")) };
+        var lines = new List<string> { T("翻译已停止 · 本局 {0} · 花费 ¥{1}", DurationText(end - Start), costYuan.ToString("0.00")) };
         var mate = Stats("接收");
         if (mate.Total > 0)
         {

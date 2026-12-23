@@ -30,7 +30,7 @@
                         </Button>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{l:T '点一下就放给队友听'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
-                            <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '声音从虚拟麦克风发出，队友在游戏语音里听到；翻译没开也能用。&#x0a;正在播时点同一段停止，点另一段换成另一段。&#x0a;支持 mp3、wav、m4a、aac、wma、flac，每段最长 2 分钟；也可以把文件直接拖到这一页。&#x0a;添加时会复制一份到配置文件夹，原文件删掉也不影响。'}"/>
+                            <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '点击即通过虚拟麦克风播给队友，未开始翻译也能用。&#x0a;支持 mp3、wav、m4a、aac、wma、flac，单个最长 2 分钟，可直接拖入本页。&#x0a;添加时会复制一份，删除原文件不受影响。'}"/>
                         </StackPanel>
                     </DockPanel>
                     <Grid Margin="0,16,0,0">

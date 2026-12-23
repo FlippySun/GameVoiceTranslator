@@ -15,22 +15,15 @@ namespace GVT.App;
 public partial class MainWindow
 {
     private ReviewViewModel _review = null!;
-    /// <summary>刚结束的那一局（本局报告上的“复盘这一局”用）。</summary>
-    private (string CsvPath, DateTime Start, string Session)? _lastSession;
 
     private void InitReview()
     {
         _review = new ReviewViewModel(_services, _feedback, ApplyTermFix);
         ReviewView.DataContext = _review;
-        _review.Closed += UpdateFeedbackCount;
+        _review.Closed += _diagVm.RefreshFeedbackCount;
     }
 
     private static string UtteranceDir => Path.Combine(Log.LogDirectory, "utterances");
-
-    private void ReportReview_Click(object sender, RoutedEventArgs e)
-    {
-        if (_lastSession is { } s) OpenReview(s.CsvPath, s.Start, s.Session);
-    }
 
     private void HistoryReview_Click(object sender, RoutedEventArgs e)
     {
@@ -42,16 +35,14 @@ public partial class MainWindow
     private void ReviewSample_Click(object sender, RoutedEventArgs e)
     {
         HistoryDialog.Visibility = Visibility.Collapsed;
-        if (_engine != null) { Toast(T("请先停止翻译，再复盘")); return; }
+        if (_host.Running) { Toast(T("请先停止翻译，再复盘")); return; }
         try { _review.OpenSample(); }
         catch (Exception ex) { Toast(T("读取历史记录失败：") + ex.Message); }
     }
 
     private void OpenReview(string csvPath, DateTime start, string session)
     {
-        if (_engine != null) { Toast(T("请先停止翻译，再复盘")); return; }
-        _reportTimer.Stop();
-        ReportBox.Visibility = Visibility.Collapsed;
+        if (_host.Running) { Toast(T("请先停止翻译，再复盘")); return; }
         try
         {
             var rows = File.Exists(csvPath) ? HistoryLog.Load(csvPath) : new List<HistoryRow>();
@@ -100,7 +91,7 @@ public partial class MainWindow
     /// </summary>
     private void FlagLast()
     {
-        var item = _timeline.Items.LastOrDefault(i => (i.IsMe || i.IsMate) && i.Session == _report?.Session
+        var item = _timeline.Items.LastOrDefault(i => (i.IsMe || i.IsMate) && i.Session == _host.Sessions.Current?.Session
             && i.State is not (ItemState.Listening or ItemState.Translating) && (i.Source.Length > 0 || i.Translation.Length > 0));
         if (item == null) { Toast(T("还没有可以标记的句子")); return; }
         try
@@ -115,8 +106,8 @@ public partial class MainWindow
             if (!rec.Types.Contains(FeedbackTypes.Marked)) rec.Types.Add(FeedbackTypes.Marked);
             _feedback.Save(rec, FindAudio(item));
             item.HasFeedback = true;
-            UpdateFeedbackCount();
-            _engine?.PlayCue(Cue.Marked);
+            _diagVm.RefreshFeedbackCount();
+            _host.Engine?.PlayCue(Cue.Marked);
             Toast(T("记下了，停止翻译后可以复盘这一句"));
         }
         catch (Exception ex)

@@ -314,6 +314,12 @@ try
                 Opt("--base-en", "Andy_v3.1,Kai").Split(',', StringSplitOptions.RemoveEmptyEntries),
                 Opt("--base-zh", "longhan_v3.1").Split(',', StringSplitOptions.RemoveEmptyEntries),
                 Opt("--existing", "").Split(',', StringSplitOptions.RemoveEmptyEntries));
+        case "clone-tune" when args.Length > 1:
+            // 短句口音、长句音色、情绪样本：逐项对比（见 CloneTune.cs）
+            return await CloneTune.RunAsync(cfg, SecretStore.GetApiKey() ?? throw new InvalidOperationException("没有 API Key"), args[1],
+                Opt("--ref", "").Split(',', StringSplitOptions.RemoveEmptyEntries), Opt("--voices", ""), Opt("--samples", ""),
+                Opt("--synths", "plain").Split(',', StringSplitOptions.RemoveEmptyEntries), Opt("--sets", "short,long").Split(',', StringSplitOptions.RemoveEmptyEntries),
+                !Flag("--no-judge"), Opt("--out", Path.Combine(Log.LogDirectory, $"clone-tune-{DateTime.Now:yyyyMMdd-HHmmss}")));
         case "clone-score" when args.Length > 2:
             return CloneSim.Score(args[1], Opt("--ref", "").Split(',', StringSplitOptions.RemoveEmptyEntries), args[2]);
         case "soundboard-manifest":

@@ -17,7 +17,7 @@ namespace GVT.App.Views;
 /// </summary>
 public partial class SoundCheckDialog : UserControl
 {
-    private const string Wait = "\uE823", Ok = "\uE73E", Bad = "\uE7BA";
+    private const string Wait = "\uE823", Ok = "\uE73E", Bad = "\uE711";
 
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     private readonly bool[] _passed = new bool[3];
@@ -137,14 +137,14 @@ public partial class SoundCheckDialog : UserControl
                 break;
             case 1:
                 StepTitle.Text = T("译音能不能送进游戏");
-                StepDesc.Text = T("放一段提示音到虚拟麦克风，看另一端能不能收到。正在开黑的话，队友会听到这一声。");
+                StepDesc.Text = T("向虚拟麦克风播放提示音进行检测，队友可能会听到。");
                 DeviceText.Text = T("英文译音发送到：{0}", OutName);
                 PlayText.Text = T("放一段提示音");
                 Say(1, Wait, T("点上面的按钮开始"));
                 break;
             default:
                 StepTitle.Text = T("能不能听到队友");
-                StepDesc.Text = T("先放一段测试音，确认耳机能听到；再到游戏或语音软件里放一点语音，确认声音能进来。");
+                StepDesc.Text = T("先播放测试音确认耳机，再到游戏或语音软件里放一段语音。");
                 DeviceText.Text = T("队友声音来源：{0}", SourceName);
                 PlayText.Text = T("放一段测试音");
                 Say(1, Wait, T("点上面的按钮，听耳机里有没有声音"));
@@ -158,7 +158,8 @@ public partial class SoundCheckDialog : UserControl
     {
         var (icon, box) = row == 1 ? (Icon1, Text1) : (Icon2, Text2);
         icon.Text = glyph;
-        icon.Foreground = (Brush)FindResource(glyph == Ok ? "B.Ok" : glyph == Bad ? "B.Warn" : "B.Text3");
+        icon.Foreground = (Brush)FindResource(glyph == Ok ? "B.Ok" : glyph == Bad ? "B.Danger" : "B.Text3");
+        box.Foreground = (Brush)FindResource(glyph == Ok ? "B.Ok" : glyph == Bad ? "B.Text2" : "B.Text");
         box.Text = text;
     }
 
@@ -203,9 +204,9 @@ public partial class SoundCheckDialog : UserControl
                 if (_judge.Verdict == LevelVerdict.Good) { Say(1, Ok, T("能听到你的声音，音量合适")); Pass(0); }
                 else if (_passed[0]) { }
                 else if (_judge.Verdict == LevelVerdict.Quiet && waited.TotalSeconds > 4)
-                    Say(1, Bad, T("能听到，但声音偏小，可能影响识别。把 Windows 声音设置里的麦克风音量调高，或者离麦克风近一点。"));
+                    Say(1, Bad, T("音量偏小，可能影响识别。请调高麦克风音量或靠近一些。"));
                 else if (waited.TotalSeconds > 6)
-                    Say(1, Bad, T("还没听到声音。看看耳机上的静音键；Windows 设置 → 隐私和安全性 → 麦克风 里要允许桌面应用使用；还不行就回到“音频设备”换一个麦克风。"));
+                    Say(1, Bad, T("未检测到声音。请检查耳机静音键和 Windows 麦克风权限，或换一个麦克风。"));
                 break;
             case 1:
                 if (_playing) _judge.Push(db);
@@ -215,7 +216,7 @@ public partial class SoundCheckDialog : UserControl
                 _game.Push(db);
                 if (_game.Verdict != LevelVerdict.Silent) { Say(2, Ok, T("收到游戏 / 语音软件的声音了")); Pass(2); }
                 else if (!_passed[2] && waited.TotalSeconds > 12)
-                    Say(2, Bad, T("还没收到声音。把游戏或语音软件的“语音输出 / 扬声器”选成 {0}，再试听一次。", SoundCheck.OtherEnd(SourceName, wantCapture: false) ?? T("虚拟声卡的另一端")));
+                    Say(2, Bad, T("未收到声音。请将游戏或语音软件的输出设备设为 {0} 后重试。", SoundCheck.OtherEnd(SourceName, wantCapture: false) ?? T("虚拟声卡的另一端")));
                 break;
         }
     }
@@ -226,7 +227,7 @@ public partial class SoundCheckDialog : UserControl
     {
         int run = _run, step = _step;
         var target = step == 1 ? OutName : SoundCheck.OtherEnd(SourceName, wantCapture: false);
-        if (target == null) { Say(1, Bad, T("不认识这个虚拟声卡，没法自动放测试音。直接在游戏里试听就行。")); return; }
+        if (target == null) { Say(1, Bad, T("无法自动测试该虚拟声卡，请直接在游戏里试听。")); return; }
         PlayBtn.IsEnabled = false;
         Say(1, Wait, T("正在放…"));
         _judge = new LevelJudge(goodDb: -45, quietDb: -45, needTicks: 4);
@@ -243,12 +244,12 @@ public partial class SoundCheckDialog : UserControl
         if (error != null) Say(1, Bad, T("放不出来：") + error);
         else if (step == 1)
         {
-            if (heard) { Say(1, Ok, T("通了。最后把游戏和语音软件的麦克风都选成 {0}，队友就能听到英文译音。", SoundCheck.OtherEnd(OutName, wantCapture: true) ?? "")); Pass(1); }
-            else if (_capture == null) Say(1, Wait, T("已经放了一段，但不认识这个虚拟声卡，没法自动确认另一端收到没有。"));
-            else Say(1, Bad, T("另一端没有收到。看看 Windows 音量合成器里 {0} 有没有被静音或调到 0，再试一次；还不行就重启电脑。", OutName));
+            if (heard) { Say(1, Ok, T("连接成功。请将游戏和语音软件的麦克风设为 {0}。", SoundCheck.OtherEnd(OutName, wantCapture: true) ?? "")); Pass(1); }
+            else if (_capture == null) Say(1, Wait, T("已播放测试音。无法识别该虚拟声卡，请自行确认。"));
+            else Say(1, Bad, T("另一端未收到。请在 Windows 音量合成器中确认 {0} 未静音；仍无效请重启电脑。", OutName));
         }
-        else if (heard) Say(1, Ok, T("测试音已经送到耳机，听到了吗？没听到就检查“我的耳机”选得对不对（现在是 {0}）。", HeadphoneName));
-        else Say(1, Bad, T("测试音没有从虚拟声卡传过来。看看 Windows 音量合成器里 {0} 有没有被静音，再试一次；还不行就重启电脑。", target));
+        else if (heard) Say(1, Ok, T("测试音已播放。如未听到，请检查“我的耳机”（当前：{0}）。", HeadphoneName));
+        else Say(1, Bad, T("未收到测试音。请在 Windows 音量合成器中确认 {0} 未静音；仍无效请重启电脑。", target));
     }
 
     private static async Task PlayChimeAsync(string device)
@@ -280,7 +281,7 @@ public partial class SoundCheckDialog : UserControl
         Show(step);
         Meter.Push(-14);
         if (step == 0) Say(1, Ok, T("能听到你的声音，音量合适"));
-        if (step == 1) Say(1, Ok, T("通了。最后把游戏和语音软件的麦克风都选成 {0}，队友就能听到英文译音。", EnvironmentCheck.SendCableCapture));
-        if (step == 2) Say(2, Bad, T("还没收到声音。把游戏或语音软件的“语音输出 / 扬声器”选成 {0}，再试听一次。", EnvironmentCheck.RecvCableRender));
+        if (step == 1) Say(1, Ok, T("连接成功。请将游戏和语音软件的麦克风设为 {0}。", EnvironmentCheck.SendCableCapture));
+        if (step == 2) Say(2, Bad, T("未收到声音。请将游戏或语音软件的输出设备设为 {0} 后重试。", EnvironmentCheck.RecvCableRender));
     }
 }

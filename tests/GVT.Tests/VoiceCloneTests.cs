@@ -112,6 +112,102 @@ public class VoiceCloneTests
         finally { VoiceCatalog.LoadCustom(new AppConfig()); }
     }
 
+    /// <summary>经典版、高保真版、母语发音版是同一项的三个版本；母语发音版 = 高保真版的音色加发音指令。</summary>
+    [Fact]
+    public void CloneVersions_NamesAndNativeInstruction()
+    {
+        var cfg = new AppConfig();
+        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "vc-new", Model = "qwen-audio-3.1-tts-plus", Kind = "clone", Language = "en", SampleVersion = 2 });
+        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "vd-x", Name = "自定义 1", Language = "en" });
+        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "vc-old", Model = "qwen-audio-3.1-tts-flash", Kind = "clone", Language = "en" });
+        VoiceCatalog.LoadCustom(cfg);
+        try
+        {
+            string native = "vc-new" + VoiceCatalog.NativeSuffix;
+            Assert.Equal(new[] { "vc-new", native, "vc-old", "vd-x" }, VoiceCatalog.Custom.Select(v => v.Id));
+            Assert.Equal(new[] { "高保真版", "母语发音版", "经典版" }, VoiceCatalog.Custom.Where(v => v.IsClone).Select(v => v.Version));
+            Assert.Equal("个人音色 · 母语发音版", VoiceCatalog.Find(native)!.Name); // 控制台显示的名字
+
+            var voice = VoiceCatalog.Resolve(native, 1.0, VoiceStyle.Casual, "自定义指令", VoiceCatalog.QwenAudio, "en");
+            Assert.Equal("vc-new", voice.Voice); // 发给平台的是真实音色 ID
+            Assert.Equal("qwen-audio-3.1-tts-plus", voice.Model);
+            Assert.Equal(VoiceCatalog.NativeAccentInstruction, voice.Instruction);
+            Assert.Null(VoiceCatalog.Resolve("vc-new", 1.0, VoiceStyle.Casual, "", VoiceCatalog.QwenAudio, "en").Instruction);
+            Assert.Null(VoiceCatalog.Resolve("vc-old", 1.0, VoiceStyle.Casual, "", VoiceCatalog.QwenAudio, "en").Instruction);
+        }
+        finally { VoiceCatalog.LoadCustom(new AppConfig()); }
+    }
+
+    /// <summary>声音列表里个人音色只占一张卡片：正在用哪版就是哪版，换成别的声音后还是上次那版。</summary>
+    [Fact]
+    public void EnglishCards_OnePersonalVoiceCard_RemembersVersion()
+    {
+        var cfg = new AppConfig();
+        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "vc-new", Model = "qwen-audio-3.1-tts-plus", Kind = "clone", Language = "en", SampleVersion = 2 });
+        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "vc-old", Model = "qwen-audio-3.1-tts-flash", Kind = "clone", Language = "en" });
+        cfg.CustomVoices.Add(new CustomVoiceConfig { Id = "vd-x", Name = "自定义 1", Language = "en" });
+        VoiceCatalog.LoadCustom(cfg);
+        try
+        {
+            VoiceInfo Card() => Assert.Single(VoiceCatalog.EnglishCards(cfg.Send), v => v.IsClone);
+
+            Assert.Equal(("vc-new", "个人音色", "高保真版"), (Card().Id, Card().Name, Card().Description)); // 没记过：高保真版
+            Assert.Contains(VoiceCatalog.EnglishCards(cfg.Send), v => v.Id == "vd-x");
+
+            cfg.Send.Voice = "vc-new" + VoiceCatalog.NativeSuffix;
+            Assert.Equal((cfg.Send.Voice, "母语发音版"), (Card().Id, Card().Description));
+
+            cfg.Send.CloneVoice = "vc-old";
+            cfg.Send.Voice = "Ryan";
+            Assert.Equal("vc-old", Card().Id); // 记着经典版就还是经典版
+
+            // 记住的版本不在了（删掉或重录）：退回现有的第一个
+            cfg.CustomVoices.RemoveAll(v => v.Id == "vc-old");
+            VoiceCatalog.LoadCustom(cfg);
+            Assert.Equal("vc-new", Card().Id);
+
+            cfg.CustomVoices.RemoveAll(v => v.IsClone);
+            VoiceCatalog.LoadCustom(cfg);
+            Assert.DoesNotContain(VoiceCatalog.EnglishCards(cfg.Send), v => v.IsClone);
+        }
+        finally { VoiceCatalog.LoadCustom(new AppConfig()); }
+    }
+
+    /// <summary>分段录音：每段开头看提示句的那几秒静音，不算“停顿太久”，接起来后也裁掉。</summary>
+    [Fact]
+    public void Segments_JoinTrimsSilence_AndDoesNotCountItAsPause()
+    {
+        float[] Card(double seconds) => new float[Rate * 4].Concat(Speech(seconds)).Concat(new float[Rate * 3]).ToArray();
+        var cards = new[] { Card(5), Card(5), Card(5) };
+        var r = VoiceSample.AnalyzeSegments(cards, Rate);
+        Assert.True(r.Ok, string.Join("；", r.Problems));
+        Assert.InRange(r.LongestPauseSeconds, 0, VoiceSample.MaxPauseSeconds);
+        // 三段各约 8.5 秒：原始录音里每段前后的 7 秒静音都裁掉了
+        Assert.InRange(VoiceSample.Join(cards, Rate).Length / (double)Rate, 23, 28);
+        Assert.Contains(VoiceSample.AnalyzeSegments(new[] { Card(5) }, Rate).Problems, p => p.Contains("有效说话"));
+    }
+
+    [Fact]
+    public void SegmentProblem_FindsSilentAndClippedParts()
+    {
+        Assert.Null(VoiceSample.SegmentProblem(Speech(4), Rate));
+        Assert.NotNull(VoiceSample.SegmentProblem(new float[Rate * 3], Rate));
+        Assert.Contains("破音", VoiceSample.SegmentProblem(Speech(4, amp: 1.5f).Select(s => Math.Clamp(s, -1f, 1f)).ToArray(), Rate));
+    }
+
+    /// <summary>上传前把音量调到统一水平（合成音量跟着样本走），但不削波。</summary>
+    [Fact]
+    public void NormalizeLevel_BoostsQuietSample_WithoutClipping()
+    {
+        var quiet = Speech(6, amp: 0.03f, noise: 0.0002f);
+        var loud = VoiceSample.NormalizeLevel(quiet, Rate);
+        Assert.InRange(VoiceSample.Analyze(loud, Rate).SpeechDb, -22, -18);
+        Assert.True(loud.Max(Math.Abs) <= 0.971f);
+        var spiky = quiet.ToArray();
+        spiky[100] = 0.9f;
+        Assert.True(VoiceSample.NormalizeLevel(spiky, Rate).Max(Math.Abs) <= 0.971f);
+    }
+
     [Theory]
     [InlineData("Two on the left, second floor.", "two on the left second floor", 0)]
     [InlineData("Two on the left, second floor.", "two on the right second floor", 1.0 / 6)]

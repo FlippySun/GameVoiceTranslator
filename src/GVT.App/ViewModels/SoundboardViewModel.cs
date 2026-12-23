@@ -34,7 +34,7 @@ public sealed class SoundItem : Observable
     }
     public bool OnWheel => WheelSlot > 0;
     public string WheelText => OnWheel ? T("轮盘 {0}", WheelSlot) : T("＋轮盘");
-    public string WheelTip => OnWheel ? T("在轮盘第 {0} 格（正上方是第 1 格，顺时针数），点一下拿下来", WheelSlot) : T("放到语音轮盘上（最多 8 段）");
+    public string WheelTip => OnWheel ? T("轮盘第 {0} 格（顺时针，正上方为第 1 格），点击移除", WheelSlot) : T("放到语音轮盘上（最多 8 段）");
 
     public void RefreshLanguage()
     {
@@ -80,8 +80,8 @@ public sealed partial class SoundboardViewModel : PageViewModel
 
     private bool HasWheelKey => !string.IsNullOrEmpty(S.Config.Hotkeys.SoundWheel);
     public string WheelHint => HasWheelKey
-        ? T("语音轮盘：游戏里按住 {0}，滑向想放的那段，松手就发。", MainWindow.KeyName(S.Config.Hotkeys.SoundWheel))
-        : T("语音轮盘：设一个按键，游戏里按住它、滑动鼠标就能选语音，不用切窗口。");
+        ? T("语音轮盘：游戏里按住 {0}，滑向想放的那段，松手就发。", KeyNames.Of(S.Config.Hotkeys.SoundWheel))
+        : T("语音轮盘：设置按键后，在游戏里按住即可选语音。");
     public string WheelKeyText => HasWheelKey ? T("改按键") : T("设置按键");
 
     [RelayCommand]

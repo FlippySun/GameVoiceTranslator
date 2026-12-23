@@ -67,10 +67,10 @@ public static class DriverInstaller
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            return new(Outcome.Cancelled, T("已取消。安装虚拟声卡需要管理员授权，请在弹出的窗口里点“是”。"));
+            return new(Outcome.Cancelled, T("已取消。安装虚拟声卡需要管理员授权。"));
         }
         Log.Info($"虚拟声卡安装程序已结束（{code}）");
-        if (code == 5) return new(Outcome.Failed, T("安装包签名校验没有通过，已停止安装。请重新点“安装环境”下载。"));
+        if (code == 5) return new(Outcome.Failed, T("安装包签名校验失败，请重新点“安装环境”。"));
 
         // 驱动装好后设备要过几秒才出现
         EnvironmentCheck.DriverState after = before;
@@ -88,8 +88,8 @@ public static class DriverInstaller
 
         AssignDevices(cfg, snapshot);
         if (after.AllInstalled) return new(Outcome.Installed, T("虚拟声卡已装好，软件里的设备也已自动选好。"));
-        if (code == 0) return new(Outcome.NeedsRestart, T("安装程序已运行完，但系统里还看不到虚拟声卡。重启电脑后再打开本软件即可。"));
-        return new(Outcome.Failed, T("安装没有成功（代码 {0}）。可以再试一次，或重启电脑后再试。", code));
+        if (code == 0) return new(Outcome.NeedsRestart, T("安装已完成，但系统尚未识别虚拟声卡。请重启电脑。"));
+        return new(Outcome.Failed, T("安装失败（代码 {0}）。请重试，或重启电脑后再试。", code));
     }
 
     /// <summary>选好本软件的四个设备：两条虚拟线固定，麦克风和耳机用安装前的 Windows 默认设备（不是虚拟线时）。</summary>

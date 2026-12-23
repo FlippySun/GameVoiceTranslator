@@ -85,7 +85,7 @@ public sealed class PackCatalog
                 last = ex;
             }
         }
-        throw new HttpRequestException(T("连不上社区术语包索引（GitHub 和镜像都失败了），请稍后再试"), last);
+        throw new HttpRequestException(T("无法连接社区术语包，请稍后重试"), last);
     }
 
     public async Task<PackIndex> FetchIndexAsync(CancellationToken ct = default)
@@ -105,7 +105,7 @@ public sealed class PackCatalog
         var bytes = await GetAsync(entry.File, ct).ConfigureAwait(false);
         var actual = Convert.ToHexStringLower(SHA256.HashData(bytes));
         if (!string.Equals(actual, entry.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException(T("下载的术语包校验不通过（可能下载不完整，或索引还没更新），请稍后再试"));
+            throw new InvalidDataException(T("术语包校验失败，请稍后重试"));
         var pack = JsonSerializer.Deserialize<TermPack>(bytes, AppConfig.JsonOptions);
         if (pack == null || pack.Entries.Count == 0) throw new InvalidDataException(T("不是有效的术语包文件"));
         if (!string.Equals(pack.Id, entry.Id, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(T("术语包内容和索引对不上"));

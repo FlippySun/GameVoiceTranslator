@@ -43,6 +43,29 @@ public class ConfigUpgradeTests
         Assert.Equal((8.0, 0.9), (b.SessionBudgetYuan, b.TtsYuanPer10kChars));
     }
 
+    [Theory]
+    [InlineData("vc-old", "vc-old", "vc-new", "vc-new")]                 // 停在经典版：换到高保真版
+    [InlineData("Ryan", "vc-old", "Ryan", "vc-new")]                     // 在用系统音色：不动它，记着的版本换掉
+    [InlineData("vc-new#native", "", "vc-new#native", "")]               // 选了母语发音版：不动
+    public void ClassicCloneUsers_MoveToHighFidelity_Once(string voice, string remembered, string expectedVoice, string expectedRemembered)
+    {
+        var send = LoadFrom(CloneConfig(2, voice, remembered, withHighFidelity: true)).Send;
+        Assert.Equal((expectedVoice, expectedRemembered), (send.Voice, send.CloneVoice));
+    }
+
+    [Fact]
+    public void ClassicClone_Stays_WhenChosenAfterUpgrade_OrNoHighFidelity()
+    {
+        Assert.Equal("vc-old", LoadFrom(CloneConfig(AppConfig.CurrentSettingsRevision, "vc-old", "vc-old", withHighFidelity: true)).Send.Voice);
+        Assert.Equal("vc-old", LoadFrom(CloneConfig(2, "vc-old", "vc-old", withHighFidelity: false)).Send.Voice);
+    }
+
+    private static string CloneConfig(int revision, string voice, string remembered, bool withHighFidelity)
+    {
+        var mine = """{ "Id": "vc-old", "Kind": "clone" }""" + (withHighFidelity ? """, { "Id": "vc-new", "Kind": "clone", "SampleVersion": 2 }""" : "");
+        return $$"""{ "SettingsRevision": {{revision}}, "Send": { "Voice": "{{voice}}", "CloneVoice": "{{remembered}}" }, "CustomVoices": [ {{mine}} ] }""";
+    }
+
     [Fact]
     public void NewConfig_DefaultsToNatural_AndIsAlreadyCurrent()
     {

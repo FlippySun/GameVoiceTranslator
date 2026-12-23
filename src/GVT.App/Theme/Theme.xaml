@@ -116,12 +116,6 @@
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="Padding" Value="14,12"/>
     </Style>
-    <Style x:Key="Chip" TargetType="Border">
-        <Setter Property="CornerRadius" Value="999"/>
-        <Setter Property="Padding" Value="10,4"/>
-        <Setter Property="Background" Value="{StaticResource B.Surface3}"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-    </Style>
 
     <!-- 脉动状态点：Tag=True 时呼吸 -->
     <Style x:Key="PulseDot" TargetType="Ellipse">

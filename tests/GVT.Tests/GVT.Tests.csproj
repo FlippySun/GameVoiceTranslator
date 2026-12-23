@@ -4,6 +4,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -16,10 +17,14 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <!-- 引用界面项目要开 UseWPF，它会去掉这两个默认引用 -->
+    <Using Include="System.IO" />
+    <Using Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\GVT.Core\GVT.Core.csproj" />
+    <ProjectReference Include="..\..\src\GVT.App\GVT.App.csproj" />
   </ItemGroup>
 
 </Project>

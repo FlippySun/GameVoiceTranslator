@@ -86,12 +86,12 @@ public static partial class ServiceFailure
     /// <summary>该怎么处理。</summary>
     public static string Advice(FailureKind k) => k switch
     {
-        FailureKind.Network => T("请检查网络；开着代理或加速器的话，确认它没有拦截 aliyuncs.com。"),
+        FailureKind.Network => T("请检查网络，并确认代理或加速器未拦截 aliyuncs.com。"),
         FailureKind.Timeout => T("可能是网络慢，稍等再试。"),
-        FailureKind.KeyInvalid => T("可能填错了、被删除了，或者不是“华北 2（北京）”地域的 Key。请在“设备与接入”里重新填写，再重新开始翻译。"),
+        FailureKind.KeyInvalid => T("Key 可能有误、已删除，或不属于“华北 2（北京）”地域。请在“设备与接入”中重新填写。"),
         FailureKind.Arrears => T("给阿里云账号充值后会自动恢复，不用重启软件。"),
-        FailureKind.FreeQuota => T("在百炼控制台关闭“仅使用免费额度”后就能继续用（之后按量付费）。"),
-        FailureKind.NoAccess => T("请确认已经开通百炼，并且这个 Key 的权限没有限制可用的模型。"),
+        FailureKind.FreeQuota => T("在百炼控制台关闭“仅使用免费额度”后可继续使用（按量付费）。"),
+        FailureKind.NoAccess => T("请确认已开通百炼，且该 Key 未限制模型权限。"),
         FailureKind.RateLimit => T("稍等一会儿会自己恢复。"),
         _ => "",
     };

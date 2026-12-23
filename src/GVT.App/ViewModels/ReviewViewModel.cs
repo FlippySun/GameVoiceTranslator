@@ -236,18 +236,18 @@ public sealed partial class ReviewViewModel : ObservableObject
         if (clips.Count == 0)
         {
             Message = _sample
-                ? T("没有可以抽查的录音。打开“保存识别音频”后玩一局，录音只存在这台电脑上。")
+                ? T("没有可抽查的录音。开启“保存识别音频”后玩一局即可。")
                 : RecordingOff
-                    ? T("这一局没有录音，没法复盘。复盘要靠录音重听：打开“保存识别音频”后，下一局停止时就能复盘了。录音只存在这台电脑上，超过上限自动删最旧的。")
+                    ? T("本局没有录音，无法复盘。开启“保存识别音频”后，下一局即可复盘。录音仅保存在本机。")
                     : T("这一局没有录音，没法复盘（录音可能已经被日志清理删掉了）。");
             return;
         }
         var minutes = clips.Sum(c => c.Seconds) / 60;
         var yuan = SessionReview.EstimateYuan(clips);
         Message = (_sample
-                ? T("抽到 {0} 句（共 {1} 分钟）。先用更准的离线识别各听一遍，再请你判断当时识别得对不对。", clips.Count, minutes.ToString("0.0"))
-                : T("本局有 {0} 句带录音（共 {1} 分钟）。用更准的离线识别重听一遍，挑出最可能听错的几句请你听。", clips.Count, minutes.ToString("0.0")))
-            + "\n" + T("预计花费不到 ¥{0}，录音会发给阿里云识别（和平时翻译一样）。", Math.Max(0.01, Math.Ceiling(yuan * 100) / 100).ToString("0.00"));
+                ? T("抽取了 {0} 句（共 {1} 分钟）。离线复听后请你判断当时识别是否正确。", clips.Count, minutes.ToString("0.0"))
+                : T("本局有 {0} 句录音（共 {1} 分钟）。离线复听后，挑出最可能有误的句子请你确认。", clips.Count, minutes.ToString("0.0")))
+            + "\n" + T("预计花费低于 ¥{0}，录音将发送至阿里云识别。", Math.Max(0.01, Math.Ceiling(yuan * 100) / 100).ToString("0.00"));
         // 识别接口每分钟有次数限制，长局要排队
         var wait = clips.Count / (double)SessionReview.PerMinute(SessionReview.Model);
         if (wait > 1) Message += "\n" + T("大约要 {0} 分钟，不想等可以中途点“先看已经听完的”。", Math.Ceiling(wait).ToString("0"));

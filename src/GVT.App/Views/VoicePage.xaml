@@ -68,233 +68,264 @@
 
     <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, ElementName=Scroll}">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                 <TextBlock Text="{l:T '声音'}" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
-                <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="{l:T '点 ▶ 在自己耳机里试听。修改从下一句开始生效，不会打断正在播的内容。'}"/>
+                <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="{l:T '点 ▶ 在耳机中试听。修改从下一句起生效。'}"/>
             </StackPanel>
 
+            <!-- 两个方向分成两个标签，一次只看一个 -->
+            <Border Style="{StaticResource SegmentHost}" HorizontalAlignment="Left" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Style="{StaticResource Segment}" GroupName="VoiceTab" Content="{l:T '队友听到的英文声音'}" IsChecked="{Binding ShowChinese, Converter={StaticResource EnumEq}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="VoiceTab" Content="{l:T '我听到的中文声音'}" IsChecked="{Binding ShowChinese, Converter={StaticResource EnumEq}, ConverterParameter=True}"/>
+                </StackPanel>
+            </Border>
+
             <!-- ========== 队友听到的英文声音 ========== -->
-            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource B.MeSoft}">
-                            <TextBlock Text="&#xE720;" FontFamily="{StaticResource F.Icon}" FontSize="13" Foreground="{StaticResource B.Me}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel Margin="12,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{l:T '队友听到的英文声音'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
-                            <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '建议先试 Qwen3 的 Ryan、Aiden 和“设计”的声音。&#x0a;Qwen3 音色不受下面的说话风格和语速影响。'}"/>
+            <StackPanel Visibility="{Binding ShowChinese, Converter={StaticResource VisInv}}">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{l:T '音色'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
+                            <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '旧版 Qwen3 音色不支持说话风格和语速调节。'}"/>
                         </StackPanel>
+                        <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Me}" Margin="0,14,0,0" ItemsSource="{Binding EnglishVoices}" SelectedItem="{Binding SendVoice}"/>
                     </StackPanel>
-                    <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Me}" Margin="0,16,0,18" ItemsSource="{Binding EnglishVoices}" SelectedItem="{Binding SendVoice}"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="32"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
+                </Border>
+
+                <!-- ========== 个人音色（声音复刻，试验功能） ========== -->
+                <Border x:Name="CloneCard" Style="{StaticResource Card}" Margin="0,0,0,14" DataContext="{Binding Clone}">
                         <StackPanel>
-                            <TextBlock Text="{l:T '说话风格'}" Style="{StaticResource FieldLabel}"/>
-                            <Border Style="{StaticResource SegmentHost}">
+                            <DockPanel Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="{l:T '试验'}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{l:T '个人音色'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '录约 30 秒，生成一个像你本人的英文音色。生成免费，朗读按用量计费。&#x0a;说话风格对个人音色不生效。'}"/>
+                                </StackPanel>
+                            </DockPanel>
+        
+                            <!-- 1. 说明与同意 -->
+                            <StackPanel Visibility="{Binding IsIntro, Converter={StaticResource Vis}}">
+                                <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Foreground="{StaticResource B.Text2}" Text="{Binding IntroText}"/>
+                                <CheckBox Style="{StaticResource Toggle}" Margin="0,12,0,0" IsChecked="{Binding Consent}">
+                                    <TextBlock Text="{l:T '这是我本人的声音，我同意上传用于生成音色'}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                                </CheckBox>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '返回'}" Command="{Binding BackCommand}" Visibility="{Binding CanBack, Converter={StaticResource Vis}}"/>
+                                    <Button Style="{StaticResource BtnPrimary}" Margin="8,0,0,0" Command="{Binding StartRecordingCommand}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE720;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{l:T '开始录音'}" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+        
+                            <!-- 2. 分段录音 -->
+                            <StackPanel Visibility="{Binding IsRecording, Converter={StaticResource Vis}}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CardNumberText}" Style="{StaticResource T.Caption}" Margin="10,0,0,0"/>
+                                    <TextBlock Text="{Binding RecordingTip}" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <Border Background="{StaticResource B.Surface}" CornerRadius="10" Padding="14,10" Margin="0,8,0,10">
+                                    <TextBlock Text="{Binding CardText}" Foreground="{StaticResource B.Text}" FontSize="14" TextWrapping="Wrap" LineHeight="24"/>
+                                </Border>
+                                <TextBlock Text="{Binding CardWarning}" Foreground="{StaticResource B.Warn}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                           Visibility="{Binding CardWarning, Converter={StaticResource Vis}}"/>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding RecordText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    <c:LevelMeter Height="22" Level="{Binding Level}" Accent="{StaticResource B.Me}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Command="{Binding CancelRecordingCommand}"/>
+                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '重录上一段'}" Command="{Binding RedoPreviousCommand}" Visibility="{Binding CanRedoPrevious, Converter={StaticResource Vis}}"/>
+                                    <Button Style="{StaticResource BtnPrimary}" Margin="8,0,0,0" Content="{Binding NextText}" Command="{Binding NextCardCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+        
+                            <!-- 3. 检查录音 -->
+                            <StackPanel Visibility="{Binding IsReview, Converter={StaticResource Vis}}">
+                                <TextBlock Text="{Binding ReportText}" Foreground="{StaticResource B.Text}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding ProblemsText}" Foreground="{StaticResource B.Warn}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                           Visibility="{Binding ProblemsText, Converter={StaticResource Vis}}"/>
+                                <TextBlock Text="{l:T '录音没问题，可以生成了。'}" Foreground="{StaticResource B.Ok}" Margin="0,6,0,0"
+                                           Visibility="{Binding SampleOk, Converter={StaticResource Vis}}"/>
+                                <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding PreferSimilar}" Margin="0,10,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{l:T '高音质模型'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '开启后更像你本人，每句约慢 0.2 秒，价格略高。关闭后更快、更省。'}"/>
+                                    </StackPanel>
+                                </CheckBox>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '重录'}" Command="{Binding RerecordCommand}"/>
+                                    <Button Style="{StaticResource BtnPrimary}" Margin="8,0,0,0" Content="{l:T '生成个人音色（免费）'}" Command="{Binding CreateCommand}" IsEnabled="{Binding SampleOk}"/>
+                                </StackPanel>
+                            </StackPanel>
+        
+                            <!-- 4. 生成中 -->
+                            <DockPanel Visibility="{Binding IsCreating, Converter={StaticResource Vis}}">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Command="{Binding CancelCreateCommand}"/>
+                                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
+                            </DockPanel>
+        
+                            <!-- 5. 已生成：几个版本单选，整个板块一个“重新录制”、一个“删除” -->
+                            <StackPanel Visibility="{Binding IsDone, Converter={StaticResource Vis}}">
+                                <TextBlock Text="{Binding UseHint}" Style="{StaticResource T.Caption}" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding Options}" Margin="0,8,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <RadioButton Style="{StaticResource ChoiceCard}" IsChecked="{Binding IsSelected, Mode=OneWay}" AutomationProperties.Name="{Binding Name}"
+                                                         Command="{Binding DataContext.SelectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Padding="8,6" VerticalAlignment="Center" ToolTip="{l:T '在耳机里试听'}"
+                                                            Command="{Binding DataContext.PreviewVersionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource F.Icon}" FontSize="14" Foreground="{StaticResource B.Text2}"/>
+                                                    </Button>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource B.Text}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Description}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </RadioButton>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding MineHint}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Warn}" TextWrapping="Wrap"
+                                           Visibility="{Binding MineHint, Converter={StaticResource Vis}}"/>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Style="{StaticResource BtnGhost}" Content="{Binding RecordAgainText}" Command="{Binding RecordAgainCommand}"/>
+                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '与 Ryan 对比'}" Command="{Binding CompareSystemCommand}"/>
+                                    <Button Style="{StaticResource BtnGhost}" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="{l:T '语气与语速'}" Style="{StaticResource T.H2}"/>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton Style="{StaticResource Segment}" GroupName="SendStyle" Content="{l:T '开黑口语'}" IsChecked="{Binding SendStyle, Converter={StaticResource EnumEq}, ConverterParameter=Casual}"/>
                                     <RadioButton Style="{StaticResource Segment}" GroupName="SendStyle" Content="{l:T '冷静报点'}" IsChecked="{Binding SendStyle, Converter={StaticResource EnumEq}, ConverterParameter=Callout}"/>
                                     <RadioButton Style="{StaticResource Segment}" GroupName="SendStyle" Content="{l:T '标准'}" IsChecked="{Binding SendStyle, Converter={StaticResource EnumEq}, ConverterParameter=Standard}"/>
                                 </StackPanel>
                             </Border>
+                            <TextBlock Text="{l:T '说话风格'}" Style="{StaticResource SettingLabel}"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding SendRateText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Width="44" TextAlignment="Right"/>
+                            <Slider DockPanel.Dock="Right" Width="260" Minimum="0.8" Maximum="1.5" SmallChange="0.05" LargeChange="0.1" Value="{Binding SendRate}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{l:T '语速'}" Style="{StaticResource SettingLabel}"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding UrgentTone}" VerticalAlignment="Center" AutomationProperties.Name="{l:T '我喊得急，英文也读得急一点'}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{l:T '我喊得急，英文也读得急一点'}" Style="{StaticResource SettingLabel}" Margin="0"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '你喊得又响又急时，英文译音也读得更快、更响。音色不变，不另收费。旧版 Qwen3 音色不支持。'}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,6">
+                            <TextBlock Text="{l:T '自定义风格'}" Style="{StaticResource SettingLabel}" Margin="0"/>
+                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '可选。用英文描述语气，如 Speak like a calm squad leader。填写后覆盖说话风格。'}"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding SendRateText}" Style="{StaticResource T.Caption}"/>
-                                <TextBlock Text="{l:T '语速'}" Style="{StaticResource FieldLabel}"/>
-                            </DockPanel>
-                            <Slider Minimum="0.8" Maximum="1.5" SmallChange="0.05" LargeChange="0.1" Value="{Binding SendRate}"/>
-                        </StackPanel>
-                    </Grid>
-                    <CheckBox Style="{StaticResource Toggle}" Margin="0,14,0,0" IsChecked="{Binding UrgentTone}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{l:T '我喊得急，英文也读得急一点'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '这句说得比你平时响很多，或者又响又快时，英文读得快约 15%、再响一点，音色和内容不变。判断在本机做，不多花钱；每次点“开始”后的前几句用来认你平时的音量。旧的 Qwen3 音色不能调。立即生效。'}"/>
-                        </StackPanel>
-                    </CheckBox>
-                    <StackPanel Orientation="Horizontal" Margin="0,14,0,6">
-                        <TextBlock Text="{l:T '自定义风格'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '可选。用英文描述想要的语气，例如 Speak like a calm squad leader。填了会覆盖上面选的说话风格。'}"/>
+                        <TextBox Text="{Binding SendInstruction, UpdateSourceTrigger=LostFocus}"/>
                     </StackPanel>
-                    <TextBox Text="{Binding SendInstruction, UpdateSourceTrigger=LostFocus}"/>
-                    <Border Style="{StaticResource Inset}" Margin="0,16,0,0">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                <TextBlock Text="{l:T '用一句话设计新的英文声音'}" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
-                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '描述性别、年龄、口音、语速、情绪和说话场景，例如“二十出头的美国男生，嗓音略沙哑，说话随意、语速偏快，像和朋友开黑”。&#x0a;生成约需 10 秒，会自动试听并加入上面的列表。'}"/>
-                            </StackPanel>
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="{Binding DesignButtonText}" Margin="10,0,0,0"
-                                        Command="{Binding DesignCommand}"/>
-                                <TextBox Text="{Binding DesignPrompt, UpdateSourceTrigger=PropertyChanged}"/>
-                            </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="{l:T '用一句话设计新的英文声音'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
+                            <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '描述性别、年龄、口音和语气，例如“二十出头的美国男生，嗓音略沙哑，语速偏快”。约 10 秒生成。'}"/>
                         </StackPanel>
-                    </Border>
-
-                    <!-- ========== 用我的声音（声音复刻，试验功能） ========== -->
-                    <Border Style="{StaticResource Inset}" Margin="0,12,0,0" DataContext="{Binding Clone}">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,10">
-                                <Border DockPanel.Dock="Right" Style="{StaticResource Chip}" Padding="8,1" Background="{StaticResource B.Surface3}" VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T '试验'}" FontSize="11" Foreground="{StaticResource B.Text2}"/>
-                                </Border>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{l:T '用我的声音说英文'}" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '朗读一段中文（约 20 秒），软件用你的声音生成一个英文音色，队友听到的英文就像你本人在说。&#x0a;生成免费；默认用音质更好的模型，一局的合成费用几毛钱。英文会带一些你的口音，可以随时换回其他音色。&#x0a;“开黑口语”“冷静报点”这些风格对我的声音不生效：加了风格会变得不像你。'}"/>
-                                </StackPanel>
-                            </DockPanel>
-
-                            <!-- 1. 说明与同意 -->
-                            <StackPanel Visibility="{Binding IsIntro, Converter={StaticResource Vis}}">
-                                <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Foreground="{StaticResource B.Text2}"
-                                           Text="{l:T '· 只能录你本人的声音，请勿用来冒充他人。&#x0a;· 录音会上传到阿里云百炼生成音色，本机不保存录音，只记住生成的音色。&#x0a;· 合成的英文会带一些你的口音。'}"/>
-                                <DockPanel Margin="0,12,0,0">
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Margin="10,0,0,0" Command="{Binding StartRecordingCommand}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE720;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{l:T '开始录音'}" Margin="6,0,0,0"/>
-                                        </StackPanel>
-                                    </Button>
-                                    <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding Consent}" VerticalAlignment="Center">
-                                        <TextBlock Text="{l:T '这是我本人的声音，我同意上传用于生成音色'}" Foreground="{StaticResource B.Text}"/>
-                                    </CheckBox>
-                                </DockPanel>
-                            </StackPanel>
-
-                            <!-- 2. 录音 -->
-                            <StackPanel Visibility="{Binding IsRecording, Converter={StaticResource Vis}}">
-                                <TextBlock Text="{l:T '用平常说话的语速，连贯地读下面这段话：'}" Style="{StaticResource T.Caption}"/>
-                                <Border Background="{StaticResource B.Surface}" CornerRadius="10" Padding="14,10" Margin="0,8,0,10">
-                                    <TextBlock Text="{x:Static vm:CloneViewModel.ReadingText}" Foreground="{StaticResource B.Text}" FontSize="14" TextWrapping="Wrap" LineHeight="24"/>
-                                </Border>
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Margin="10,0,0,0" Content="{l:T '读完了'}" Command="{Binding StopRecordingCommand}"/>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding RecordText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                                    <c:LevelMeter Height="22" Level="{Binding Level}" Accent="{StaticResource B.Me}" VerticalAlignment="Center"/>
-                                </DockPanel>
-                            </StackPanel>
-
-                            <!-- 3. 检查录音 -->
-                            <StackPanel Visibility="{Binding IsReview, Converter={StaticResource Vis}}">
-                                <TextBlock Text="{Binding ReportText}" Foreground="{StaticResource B.Text}"/>
-                                <TextBlock Text="{Binding ProblemsText}" Foreground="{StaticResource B.Warn}" TextWrapping="Wrap" Margin="0,6,0,0"
-                                           Visibility="{Binding ProblemsText, Converter={StaticResource Vis}}"/>
-                                <TextBlock Text="{l:T '录音没问题，可以生成了。'}" Foreground="{StaticResource B.Ok}" Margin="0,6,0,0"
-                                           Visibility="{Binding SampleOk, Converter={StaticResource Vis}}"/>
-                                <DockPanel Margin="0,10,0,0">
-                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                        <Button Style="{StaticResource BtnGhost}" Content="{l:T '重录'}" Command="{Binding RerecordCommand}"/>
-                                        <Button Style="{StaticResource BtnPrimary}" Margin="8,0,0,0" Content="{l:T '生成我的声音（免费）'}" Command="{Binding CreateCommand}"
-                                                IsEnabled="{Binding SampleOk}"/>
-                                    </StackPanel>
-                                    <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding PreferSimilar}" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{l:T '更像我'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '打开：用音质更好的 qwen-audio-3.1-tts-plus 生成，说英文时明显更像你本人；每句慢约 0.2 秒，每万字符 1.4 元（一局几毛钱）。&#x0a;关掉：用 qwen-audio-3.1-tts-flash，更快更便宜，但没那么像。'}"/>
-                                        </StackPanel>
-                                    </CheckBox>
-                                </DockPanel>
-                            </StackPanel>
-
-                            <!-- 4. 生成中 -->
-                            <DockPanel Visibility="{Binding IsCreating, Converter={StaticResource Vis}}">
-                                <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Command="{Binding CancelCreateCommand}"/>
-                                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                            </DockPanel>
-
-                            <!-- 5. 已生成 -->
-                            <DockPanel Visibility="{Binding IsDone, Converter={StaticResource Vis}}">
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '试听'}" Command="{Binding PreviewMineCommand}"/>
-                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '和 Ryan 对比'}" Command="{Binding CompareSystemCommand}"/>
-                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '使用'}" Command="{Binding UseMineCommand}" Visibility="{Binding UsingMine, Converter={StaticResource VisInv}}"/>
-                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '重录'}" Command="{Binding RecordAgainCommand}"/>
-                                    <Button Style="{StaticResource BtnGhost}" Content="{l:T '删除'}" Command="{Binding DeleteMineCommand}"/>
-                                </StackPanel>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{l:T '我的声音'}" Foreground="{StaticResource B.Text}" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding MineText}" Style="{StaticResource T.Caption}"/>
-                                    <TextBlock Text="{Binding MineHint}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Warn}" TextWrapping="Wrap"
-                                               Visibility="{Binding MineHint, Converter={StaticResource Vis}}"/>
-                                </StackPanel>
-                            </DockPanel>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="{Binding DesignButtonText}" Margin="10,0,0,0"
+                                    Command="{Binding DesignCommand}"/>
+                            <TextBox Text="{Binding DesignPrompt, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
             <!-- ========== 我听到的中文声音 ========== -->
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource B.MateSoft}">
-                            <TextBlock Text="&#xE7F6;" FontFamily="{StaticResource F.Icon}" FontSize="13" Foreground="{StaticResource B.Mate}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Text="{l:T '我听到的中文声音'}" Style="{StaticResource T.H2}"/>
+            <StackPanel Visibility="{Binding ShowChinese, Converter={StaticResource Vis}}">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="{l:T '音色'}" Style="{StaticResource T.H2}"/>
+                        <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Mate}" Margin="0,14,0,0" ItemsSource="{Binding ChineseVoices}" SelectedItem="{Binding RecvVoice}"/>
                     </StackPanel>
-                    <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Mate}" Margin="0,16,0,18" ItemsSource="{Binding ChineseVoices}" SelectedItem="{Binding RecvVoice}"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="32"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{l:T '说话风格'}" Style="{StaticResource FieldLabel}"/>
-                            <Border Style="{StaticResource SegmentHost}">
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="{l:T '播报'}" Style="{StaticResource T.H2}"/>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton Style="{StaticResource Segment}" GroupName="RecvStyle" Content="{l:T '开黑口语'}" IsChecked="{Binding RecvStyle, Converter={StaticResource EnumEq}, ConverterParameter=Casual}"/>
                                     <RadioButton Style="{StaticResource Segment}" GroupName="RecvStyle" Content="{l:T '冷静报点'}" IsChecked="{Binding RecvStyle, Converter={StaticResource EnumEq}, ConverterParameter=Callout}"/>
                                     <RadioButton Style="{StaticResource Segment}" GroupName="RecvStyle" Content="{l:T '标准'}" IsChecked="{Binding RecvStyle, Converter={StaticResource EnumEq}, ConverterParameter=Standard}"/>
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding RecvRateText}" Style="{StaticResource T.Caption}"/>
-                                <TextBlock Text="{l:T '语速'}" Style="{StaticResource FieldLabel}"/>
-                            </DockPanel>
-                            <Slider Minimum="0.8" Maximum="1.6" SmallChange="0.05" LargeChange="0.1" Value="{Binding RecvRate}"/>
-                        </StackPanel>
-                    </Grid>
-                    <Border Style="{StaticResource Inset}" Margin="0,16,0,0">
-                        <StackPanel>
-                            <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding PerSpeaker}">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{l:T '不同队友用不同的中文音色'}" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '需要在“设备与接入”里打开“区分不同队友”。&#x0a;软件会按声音把队友分成 A、B、C、D，播报时各用各的音色，不看字幕也能听出是谁。&#x0a;第五个及以后的队友重新从 A 的音色开始用。修改从下一句开始生效。'}"/>
-                                </StackPanel>
-                            </CheckBox>
-                            <ItemsControl ItemsSource="{Binding Speakers}" Margin="0,12,0,0" IsEnabled="{Binding PerSpeaker}">
-                                <ItemsControl.Style>
-                                    <Style TargetType="ItemsControl">
-                                        <Style.Triggers>
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter Property="Opacity" Value="0.5"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ItemsControl.Style>
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><c:AdaptiveGrid MinItemWidth="200" Spacing="10" MaxColumns="4"/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" Foreground="{Binding Color}"/>
-                                            <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </Border>
+                            <TextBlock Text="{l:T '说话风格'}" Style="{StaticResource SettingLabel}"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding RecvRateText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Width="44" TextAlignment="Right"/>
+                            <Slider DockPanel.Dock="Right" Width="260" Minimum="0.8" Maximum="1.6" SmallChange="0.05" LargeChange="0.1" Value="{Binding RecvRate}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{l:T '语速'}" Style="{StaticResource SettingLabel}"/>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding CatchUp}" VerticalAlignment="Center" AutomationProperties.Name="{l:T '积压时读快一点'}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{l:T '积压时读快一点'}" Style="{StaticResource SettingLabel}" Margin="0"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '播报积压时自动读快一些，追上后恢复。旧版 Qwen3 音色不支持。立即生效。'}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding AskedAlert}" VerticalAlignment="Center" AutomationProperties.Name="{l:T '找你的话提醒'}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{l:T '找你的话提醒'}" Style="{StaticResource SettingLabel}" Margin="0"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '队友叫你或向你求助时，播报前响提示音并高亮该句。偶尔会漏判或误判。立即生效。'}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding PerSpeaker}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{l:T '不同队友用不同的中文音色'}" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '给每位队友分配不同的中文音色，听声即可分辨。&#x0a;需先在“设备与接入”开启“区分不同队友”。'}"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <ItemsControl ItemsSource="{Binding Speakers}" Margin="0,12,0,0" IsEnabled="{Binding PerSpeaker}">
+                            <ItemsControl.Style>
+                                <Style TargetType="ItemsControl">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Opacity" Value="0.5"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ItemsControl.Style>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><c:AdaptiveGrid MinItemWidth="200" Spacing="10" MaxColumns="4"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" Foreground="{Binding Color}"/>
+                                        <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

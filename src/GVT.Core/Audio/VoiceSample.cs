@@ -113,23 +113,88 @@ public static class VoiceSample
         }
     }
 
-    /// <summary>上传用的 WAV：裁掉首尾静音（前后各留 0.2 秒）、转成 24 kHz 单声道 16 位，最长 60 秒。</summary>
-    public static byte[] ToUploadWav(float[] mono, int rate)
+    /// <summary>分段录音时，相邻两段之间留的静音。</summary>
+    public const double SegmentGapSeconds = 0.35;
+    public const double MinSegmentSpeechSeconds = 1.5;
+
+    /// <summary>一段录音有没有明显问题（没录到、破音、太小声、中间停太久）；没问题返回 null。</summary>
+    public static string? SegmentProblem(float[] mono, int rate)
+    {
+        var r = Analyze(mono, rate);
+        if (r.SpeechSeconds < MinSegmentSpeechSeconds) return T("这段几乎没录到声音，请再说一次");
+        if (r.ClippedRatio > 0.001) return T("声音太大、有破音，请把麦克风音量调小一点或离远一点");
+        if (r.SpeechDb < -35) return T("声音太小，请靠近麦克风或调大麦克风音量");
+        if (r.LongestPauseSeconds > MaxPauseSeconds) return T("中间停顿了 {0} 秒，最长 {1} 秒，请连贯地读", r.LongestPauseSeconds.ToString("0.0"), MaxPauseSeconds);
+        return null;
+    }
+
+    /// <summary>每段裁掉首尾静音后接起来（段间留一小段静音），段落之间换气、看下一段的时间不会算成“停顿太久”。</summary>
+    public static float[] Join(IReadOnlyList<float[]> segments, int rate)
+    {
+        var gap = new float[(int)(rate * SegmentGapSeconds)];
+        var all = new List<float>();
+        foreach (var segment in segments)
+        {
+            var (start, end) = SpeechRange(segment, rate);
+            if (all.Count > 0) all.AddRange(gap);
+            all.AddRange(segment.AsSpan(start, end - start).ToArray());
+        }
+        return all.ToArray();
+    }
+
+    /// <summary>
+    /// 分段录音的整体检查。底噪按每段原始录音（带着开头结尾的静音）估，取最安静的一段：
+    /// 接起来的声音里几乎没有静音，直接估会把轻声说话当成噪声。
+    /// </summary>
+    public static VoiceSampleReport AnalyzeSegments(IReadOnlyList<float[]> segments, int rate)
+    {
+        var reports = segments.Select(s => Analyze(s, rate)).ToList();
+        double speech = reports.Sum(r => r.SpeechSeconds);
+        double total = Join(segments, rate).Length / (double)rate;
+        double longest = reports.Count == 0 ? 0 : reports.Max(r => r.LongestPauseSeconds);
+        double clipped = reports.Count == 0 ? 0 : reports.Max(r => r.ClippedRatio);
+        double speechDb = reports.Count == 0 ? -120 : reports.Average(r => r.SpeechDb);
+        double noiseDb = reports.Count == 0 ? -120 : reports.Min(r => r.NoiseDb);
+        var problems = new List<string>();
+        if (speech < MinSpeechSeconds) problems.Add(T("有效说话只有 {0} 秒，至少要 {1} 秒，请多读一段", speech.ToString("0.0"), MinSpeechSeconds));
+        if (reports.Count > 0 && speechDb - noiseDb < 15) problems.Add(T("背景噪声比较大，请换个安静的地方再录"));
+        return new VoiceSampleReport(total, speech, longest, clipped, speechDb, noiseDb, problems);
+    }
+
+    /// <summary>说话部分的目标音量（dBFS）。平台合成出来的音量跟着样本走，样本太轻队友听到的就小声。</summary>
+    internal const double TargetSpeechDb = -20;
+
+    /// <summary>把说话部分调到统一音量：最多放大 18 dB，峰值不超过 0.97（不削波）。</summary>
+    internal static float[] NormalizeLevel(float[] mono, int rate)
     {
         var rms = FrameRms(mono, rate);
         var (speech, _) = Classify(rms);
+        var frames = rms.Where((_, i) => speech[i]).ToArray();
+        if (frames.Length == 0) return mono;
+        double gain = Math.Pow(10, (TargetSpeechDb - Db(Math.Sqrt(frames.Average(r => r * r)))) / 20);
+        float peak = mono.Max(s => Math.Abs(s));
+        gain = Math.Min(Math.Min(gain, 8), 0.97 / Math.Max(peak, 1e-6f));
+        return mono.Select(s => (float)(s * gain)).ToArray();
+    }
+
+    /// <summary>说话部分的范围（前后各留 0.2 秒）；没听出说话时返回整段。</summary>
+    private static (int Start, int End) SpeechRange(float[] mono, int rate)
+    {
+        var (speech, _) = Classify(FrameRms(mono, rate));
         int win = Math.Max(1, (int)(rate * FrameSeconds));
         int first = Array.IndexOf(speech, true), last = Array.LastIndexOf(speech, true);
-        int start = 0, end = mono.Length;
-        if (first >= 0)
-        {
-            int pad = (int)(rate * 0.2);
-            start = Math.Max(0, first * win - pad);
-            end = Math.Min(mono.Length, (last + 1) * win + pad);
-        }
+        if (first < 0) return (0, mono.Length);
+        int pad = (int)(rate * 0.2);
+        return (Math.Max(0, first * win - pad), Math.Min(mono.Length, (last + 1) * win + pad));
+    }
+
+    /// <summary>上传用的 WAV：裁掉首尾静音（前后各留 0.2 秒）、转成 24 kHz 单声道 16 位、音量调到统一水平，最长 60 秒。</summary>
+    public static byte[] ToUploadWav(float[] mono, int rate)
+    {
+        var (start, end) = SpeechRange(mono, rate);
         end = Math.Min(end, start + (int)(rate * MaxSeconds));
-        var cut = mono.AsSpan(start, end - start);
-        float[] resampled = rate == UploadRate ? cut.ToArray() : HighQualityResample(cut.ToArray(), rate, UploadRate);
+        var cut = NormalizeLevel(mono.AsSpan(start, end - start).ToArray(), rate);
+        float[] resampled = rate == UploadRate ? cut : HighQualityResample(cut, rate, UploadRate);
 
         using var ms = new MemoryStream();
         using (var w = new NAudio.Wave.WaveFileWriter(ms, new NAudio.Wave.WaveFormat(UploadRate, 16, 1)))

@@ -13,19 +13,9 @@ namespace GVT.App;
 /// <summary>历史记录：把以前某一局的翻译记录重新放进对话里，逐句反馈、改正术语。</summary>
 public partial class MainWindow
 {
-    /// <summary>对话列表自带的滚动条（在列表模板里）。</summary>
-    private ScrollViewer? TimelineScroll
+    private void OpenHistory()
     {
-        get
-        {
-            TimelineList.ApplyTemplate();
-            return TimelineList.Template?.FindName("Scroll", TimelineList) as ScrollViewer;
-        }
-    }
-
-    private void History_Click(object sender, RoutedEventArgs e)
-    {
-        if (_engine != null) { Toast(T("请先停止翻译，再打开历史记录")); return; }
+        if (_host.Running) { Toast(T("请先停止翻译，再打开历史记录")); return; }
         List<HistorySession> sessions;
         try { sessions = HistoryLog.ListSessions(Log.LogDirectory); }
         catch (Exception ex) { Toast(T("读取历史记录失败：") + ex.Message); return; }
@@ -75,7 +65,7 @@ public partial class MainWindow
     {
         if ((sender as FrameworkElement)?.Tag is not HistorySession s) return;
         HistoryDialog.Visibility = Visibility.Collapsed;
-        if (_engine != null) return;
+        if (_host.Running) return;
         try { LoadHistory(s); }
         catch (Exception ex) { Toast(T("读取历史记录失败：") + ex.Message); }
     }
@@ -107,15 +97,15 @@ public partial class MainWindow
                 item.State = r.Outcome == "error" ? ItemState.Error : ItemState.Skipped;
             }
             item.HasFeedback = flagged.Contains((r.Channel, r.Id));
-            _latencyIndex[(session, r.Channel, r.Id)] = r;
+            _host.Sessions.Remember(session, r);
             items.Add(item);
         }
 
         ClipPlayer.Stop();
         _timeline.ShowHistory(items);
         // 从第一句开始看（加卡片时会滚到底，等那些滚动做完再回到顶上）
-        Dispatcher.BeginInvoke(() => TimelineScroll?.ScrollToHome(), DispatcherPriority.ContextIdle);
-        Toast(T("已打开 {0} 的记录，共 {1} 句。把鼠标移到某句上可以反馈纠错", $"{s.Start:MM-dd HH:mm}", items.Count));
+        Dispatcher.BeginInvoke(() => PageHome.TimelineScroll?.ScrollToHome(), DispatcherPriority.ContextIdle);
+        Toast(T("已打开 {0} 的记录（{1} 句），悬停某句可反馈", $"{s.Start:MM-dd HH:mm}", items.Count));
     }
 
     /// <summary>历史局里这一句当时的录音（开了“保存识别音频”才有）。</summary>

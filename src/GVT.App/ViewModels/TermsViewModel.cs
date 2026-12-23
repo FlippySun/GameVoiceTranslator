@@ -38,9 +38,9 @@ public sealed class TermRow
     };
     public Brush SourceBrush => (Brush)Application.Current.FindResource(Kind switch
     {
-        RowKind.BuiltIn => "B.Surface3",
-        RowKind.Disabled => "B.DangerSoft",
-        _ => "B.MeSoft",
+        RowKind.BuiltIn => "B.Text3",
+        RowKind.Disabled => "B.Danger",
+        _ => "B.Me",
     });
     public string EditText => Kind == RowKind.BuiltIn ? T("改写") : Kind == RowKind.Mine ? T("编辑") : "";
     public bool CanEdit => Kind != RowKind.Disabled;

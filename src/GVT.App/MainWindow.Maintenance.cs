@@ -10,7 +10,7 @@ using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
-/// <summary>日志清理与自动更新。</summary>
+/// <summary>启动时清理日志（清理本身在设置页 ViewModel）与自动更新。</summary>
 public partial class MainWindow
 {
     private readonly UpdateChecker _updater = new();
@@ -18,15 +18,10 @@ public partial class MainWindow
     private ReleaseInfo? _release;
     private string? _downloaded;
     private CancellationTokenSource? _downloadCts;
-    private bool _checkingUpdate;
 
     private void InitMaintenance()
     {
-        int mb = _cfg.Debug.LogsMaxMb;
-        (mb switch { 200 => Logs200, 1000 => Logs1000, 2000 => Logs2000, <= 0 => Logs0, _ => Logs500 }).IsChecked = true;
-        VersionText.Text = T("当前版本 {0}", UpdateChecker.CurrentVersion.ToString(3));
-        AutoUpdateCheck.IsChecked = _cfg.Update.AutoCheck;
-        _ = CleanLogsAsync(silent: true);
+        _ = _settingsVm.CleanLogsAsync(silent: true);
 
         if (IsDebugShot) return;
         // 启动 10 秒后检查一次，之后每小时看一眼距上次检查是否满 24 小时
@@ -40,51 +35,8 @@ public partial class MainWindow
     private static bool IsDebugShot => Environment.GetCommandLineArgs().Contains("--shot");
 
     // =====================================================================
-    // 日志清理
-    // =====================================================================
-
-    private void LogsMax_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.Tag is not string s || !int.TryParse(s, out var mb)) return;
-        _cfg.Debug.LogsMaxMb = mb;
-        _cfg.Save();
-        _ = CleanLogsAsync(silent: true);
-    }
-
-    private async void CleanLogs_Click(object sender, RoutedEventArgs e) => await CleanLogsAsync(silent: false);
-
-    /// <summary>按设置的上限清理日志目录，并刷新占用显示。</summary>
-    private async Task CleanLogsAsync(bool silent)
-    {
-        var dir = Log.LogDirectory;
-        long max = _cfg.Debug.LogsMaxMb > 0 ? _cfg.Debug.LogsMaxMb * 1024L * 1024 : 0;
-        var protect = new[] { Log.CurrentFile, _engine?.LatencyCsvPath };
-        try
-        {
-            var r = await Task.Run(() => LogJanitor.Clean(dir, max, protect));
-            LogsSizeText.Text = T("现在占用 {0} MB", LogJanitor.Mb(r.BytesAfter)) + (r.FilesDeleted > 0 ? T("，刚清理了 {0} 个旧文件", r.FilesDeleted) : "");
-            if (!silent)
-                Toast(max <= 0 ? T("当前设置为不限大小，没有清理")
-                    : r.FilesDeleted > 0 ? T("已删除 {0} 个旧文件，释放 {1} MB", r.FilesDeleted, LogJanitor.Mb(r.BytesBefore - r.BytesAfter))
-                    : T("没有超过上限，不需要清理"));
-        }
-        catch (Exception ex)
-        {
-            Log.Warn("日志清理失败：" + ex.Message);
-            if (!silent) Toast(T("清理失败：") + ex.Message);
-        }
-    }
-
-    // =====================================================================
     // 自动更新
     // =====================================================================
-
-    private void AutoUpdate_Click(object sender, RoutedEventArgs e)
-    {
-        _cfg.Update.AutoCheck = AutoUpdateCheck.IsChecked == true;
-        _cfg.Save();
-        if (_cfg.Update.AutoCheck) _ = AutoCheckUpdateAsync();
-    }
 
     private async Task AutoCheckUpdateAsync()
     {
@@ -93,35 +45,31 @@ public partial class MainWindow
         await CheckUpdateAsync(manual: false);
     }
 
-    private async void CheckUpdate_Click(object sender, RoutedEventArgs e) => await CheckUpdateAsync(manual: true);
-
     private async Task CheckUpdateAsync(bool manual)
     {
-        if (_checkingUpdate) return;
-        _checkingUpdate = true;
-        CheckUpdateBtn.IsEnabled = false;
-        UpdateCheckText.Text = T("正在检查…");
+        if (_settingsVm.CheckingUpdate) return;
+        _settingsVm.CheckingUpdate = true;
+        _settingsVm.UpdateCheckText = T("正在检查…");
         try
         {
             // 手动检查时不理会“跳过这个版本”
             var r = await _updater.CheckAsync(UpdateChecker.CurrentVersion, manual ? null : _cfg.Update.SkippedVersion);
             _cfg.Update.LastCheckUtc = DateTime.UtcNow;
             _cfg.Save();
-            UpdateCheckText.Text = T("上次检查：{0}，", DateTime.Now.ToString("MM-dd HH:mm")) + (r == null ? T("已是最新版本") : T("有新版本 {0}", r.Version.ToString(3)));
+            _settingsVm.UpdateCheckText = T("上次检查：{0}，", DateTime.Now.ToString("MM-dd HH:mm")) + (r == null ? T("已是最新版本") : T("有新版本 {0}", r.Version.ToString(3)));
             if (r == null) { if (manual) Toast(T("已是最新版本")); return; }
             Log.Info($"发现新版本 {r.Version.ToString(3)}");
             ShowUpdateBanner(r);
         }
         catch (Exception ex)
         {
-            UpdateCheckText.Text = T("检查失败：") + ShortError(ex);
+            _settingsVm.UpdateCheckText = T("检查失败：") + ShortError(ex);
             Log.Warn("检查更新失败：" + ex.Message);
             if (manual) Toast(T("检查更新失败：") + ShortError(ex));
         }
         finally
         {
-            _checkingUpdate = false;
-            CheckUpdateBtn.IsEnabled = true;
+            _settingsVm.CheckingUpdate = false;
         }
     }
 
@@ -138,7 +86,7 @@ public partial class MainWindow
         _release = r;
         _downloaded = null;
         UpdateTitle.Text = T("发现新版本 {0}", r.Version.ToString(3));
-        UpdateStatus.Text = T("当前 {0}。点“更新”会在后台下载并校验，装好后自动重新打开。", UpdateChecker.CurrentVersion.ToString(3));
+        UpdateStatus.Text = T("当前版本 {0}。更新在后台下载，安装后自动重新打开。", UpdateChecker.CurrentVersion.ToString(3));
         UpdateNotes.Text = string.IsNullOrWhiteSpace(r.Notes) ? T("（这个版本没有写更新说明）") : CleanMarkdown(r.Notes);
         UpdateNotesBox.Visibility = Visibility.Collapsed;
         UpdateProgress.Visibility = Visibility.Collapsed;
@@ -244,16 +192,16 @@ public partial class MainWindow
     private void RefreshInstallButton()
     {
         if (_downloaded == null || UpdateBanner.Visibility != Visibility.Visible) return;
-        bool running = _engine != null;
+        bool running = _host.Running;
         UpdateStatus.Text = running
-            ? T("安装包已下载并校验通过。正在翻译，不会打断；停止翻译后点“安装并重启”。")
-            : T("安装包已下载并校验通过。安装大约需要半分钟，装好后会自动重新打开。");
+            ? T("更新已下载。停止翻译后点“安装并重启”。")
+            : T("更新已下载。安装约需半分钟，完成后自动重新打开。");
         SetUpdateButtons(go: running ? T("停止翻译后安装") : T("安装并重启"), goEnabled: !running, skip: false, later: true, page: false);
     }
 
     private void InstallUpdate()
     {
-        if (_downloaded == null || _engine != null) return;
+        if (_downloaded == null || _host.Running) return;
         try
         {
             UpdateChecker.LaunchInstallerAfterExit(_downloaded);

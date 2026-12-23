@@ -1,0 +1,111 @@
+<UserControl x:Class="GVT.App.Views.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:l="clr-namespace:GVT.App.Localization"
+             xmlns:c="clr-namespace:GVT.App.Controls"
+             xmlns:cfg="clr-namespace:GVT.Core.Config;assembly=GVT.Core"
+             xmlns:vm="clr-namespace:GVT.App.ViewModels"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SettingsViewModel}">
+    <!-- 设置 -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="1240" HorizontalAlignment="Left" Width="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+            <TextBlock Text="{l:T '设置'}" Style="{StaticResource T.H1}" Margin="0,0,0,18"/>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{l:T '常规'}" Style="{StaticResource T.H2}" Margin="0,0,0,4"/>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="SetLang" Content="{l:T '中文'}" IsChecked="{Binding IsChinese, Mode=OneWay}" Command="{Binding SetLanguageCommand}" CommandParameter="zh"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="SetLang" Content="English" IsChecked="{Binding IsEnglish, Mode=OneWay}" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{l:T '界面语言'}" Style="{StaticResource SettingLabel}"/>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="CloseAct" Content="{l:T '每次询问'}" IsChecked="{Binding CloseAction, Converter={StaticResource EnumEq}, ConverterParameter=Ask}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="CloseAct" Content="{l:T '最小化到托盘'}" IsChecked="{Binding CloseAction, Converter={StaticResource EnumEq}, ConverterParameter=MinimizeToTray}"/>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="CloseAct" Content="{l:T '彻底退出'}" IsChecked="{Binding CloseAction, Converter={StaticResource EnumEq}, ConverterParameter=Exit}"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="{l:T '点右上角关闭时'}" Style="{StaticResource SettingLabel}"/>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center" IsChecked="{Binding RunAsAdmin}"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{l:T '以管理员身份运行'}" Style="{StaticResource SettingLabel}"/>
+                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '游戏或反作弊以管理员身份运行时需开启，否则按键在游戏里无效。&#x0a;开启后，启动时会请求一次 Windows 授权。'}"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <c:BudgetPicker x:Name="DiagBudget" DockPanel.Dock="Right"/>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="0,9,0,0">
+                            <TextBlock Text="{l:T '单次花费上限'}" Style="{StaticResource SettingLabel}"/>
+                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '每次开始翻译时重新计算。达到上限后暂停翻译，原声不受影响。'}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{l:T '存储'}" Style="{StaticResource T.H2}" Margin="0,0,0,4"/>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Border Style="{StaticResource SegmentHost}">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="LogsMax" Content="200 MB" IsChecked="{Binding LogsMaxMb, Converter={StaticResource EnumEq}, ConverterParameter=200}"/>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="LogsMax" Content="500 MB" IsChecked="{Binding LogsMaxMb, Converter={StaticResource EnumEq}, ConverterParameter=500}"/>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="LogsMax" Content="1 GB" IsChecked="{Binding LogsMaxMb, Converter={StaticResource EnumEq}, ConverterParameter=1000}"/>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="LogsMax" Content="2 GB" IsChecked="{Binding LogsMaxMb, Converter={StaticResource EnumEq}, ConverterParameter=2000}"/>
+                                    <RadioButton Style="{StaticResource Segment}" GroupName="LogsMax" Content="{l:T '不限'}" IsChecked="{Binding LogsMaxMb, Converter={StaticResource EnumEq}, ConverterParameter=0}"/>
+                                </StackPanel>
+                            </Border>
+                            <Button Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Content="{l:T '立即清理'}" Command="{Binding CleanLogsNowCommand}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{l:T '日志和录音最多占用'}" Style="{StaticResource SettingLabel}"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '超过上限时从最早的文件开始删除，标记过问题的句子会保留。'}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding LogsSizeText}" Style="{StaticResource T.Caption}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding SaveAudio}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{l:T '保存识别音频'}" Style="{StaticResource SettingLabel}"/>
+                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '保存每句录音，用于复盘和改进识别。仅保存在本机，下次开始翻译时生效。'}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{l:T '关于与更新'}" Style="{StaticResource T.H2}" Margin="0,0,0,4"/>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Content="{l:T '检查更新'}" Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding CanCheckUpdate}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Content="{l:T '查看新功能'}" Command="{Binding ShowWhatsNewCommand}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding VersionText, Mode=OneWay}" Style="{StaticResource SettingLabel}"/>
+                            <TextBlock Text="{Binding UpdateCheckText}" Style="{StaticResource T.Caption}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource SettingRow}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding AutoCheck}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{l:T '自动检查更新'}" Style="{StaticResource SettingLabel}"/>
+                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '启动时及每天检查一次，是否更新由你决定。'}"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

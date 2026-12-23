@@ -3,7 +3,7 @@
   "Name": "使命召唤（DMZ / 多人）",
   "Version": "2026.12.04",
   "Extends": "fps",
-  "Description": "《使命召唤：现代战争4》DMZ 和多人模式：撤离、护甲与背包、钥匙和钥匙卡、X01 与地点、Boss 与敌人、武器名（枪名保留英文）等，约 220 个词。",
+  "Description": "《使命召唤：现代战争4》DMZ 与多人模式术语，约 220 个词。",
   "GameZh": "《使命召唤：现代战争4》DMZ 模式",
   "GameEn": "Call of Duty: Modern Warfare 4 (DMZ)",
   "Processes": [ "cod", "cod26-cod", "sp26-cod", "cod25-cod", "cod24-cod" ],

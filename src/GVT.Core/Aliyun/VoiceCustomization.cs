@@ -43,7 +43,7 @@ public sealed class VoiceCustomization(DashScopeConfig cfg, string apiKey)
     /// <param name="preprocess">降噪和音量规整：游戏耳麦、环境有噪声时开；安静环境关掉更像本人。</param>
     /// <param name="maxPromptSeconds">平台最多用样本里的多少秒（3–30）。</param>
     public Task<CustomVoiceResult> CloneAsync(byte[] wav, string prefix, string targetModel, CancellationToken ct,
-        string sampleLanguage = "zh", bool preprocess = true, int maxPromptSeconds = 20)
+        string sampleLanguage = "zh", bool preprocess = true, int maxPromptSeconds = 30)
         => PostAsync(new
         {
             model = "voice-enrollment",
@@ -58,20 +58,6 @@ public sealed class VoiceCustomization(DashScopeConfig cfg, string apiKey)
                 max_prompt_audio_length = Math.Clamp(maxPromptSeconds, 3, 30),
             },
         }, ct);
-
-    /// <summary>重录：换一段样本，保留原来的音色 ID（不占新的配额）。之后同样要等审核。</summary>
-    public async Task UpdateAsync(string voiceId, byte[] wav, CancellationToken ct, bool preprocess = true)
-        => await PostAsync(new
-        {
-            model = "voice-enrollment",
-            input = new
-            {
-                action = "update_voice",
-                voice_id = voiceId,
-                audio = "data:audio/wav;base64," + Convert.ToBase64String(wav),
-                enable_preprocess = preprocess,
-            },
-        }, ct).ConfigureAwait(false);
 
     public async Task DeleteAsync(string voiceId, CancellationToken ct)
         => await PostAsync(new { model = "voice-enrollment", input = new { action = "delete_voice", voice_id = voiceId } }, ct).ConfigureAwait(false);

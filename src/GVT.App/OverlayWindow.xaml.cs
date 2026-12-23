@@ -17,7 +17,7 @@ namespace GVT.App;
 /// 游戏内字幕浮窗。平时鼠标穿透、不抢焦点；按编辑快捷键（默认 F6）后可拖动、拖右下角改大小、滚轮改字号，
 /// 再按一次锁定并保存位置。需要游戏使用“无边框全屏”。
 /// </summary>
-public partial class OverlayWindow : Window
+public partial class OverlayWindow : Window, GVT.App.ViewModels.IOverlayControl
 {
     private const int GWL_EXSTYLE = -20;
     private const long WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;

@@ -53,11 +53,11 @@ public static class EnvironmentCheck
         var issues = new List<EnvIssue>();
 
         if (!hasApiKey)
-            issues.Add(new(T("还没有配置 API Key"), T("翻译要用阿里云百炼的接口，先创建一个 Key 并保存到本软件。"), EnvFix.ApiKey));
+            issues.Add(new(T("还没有配置 API Key"), T("翻译服务使用阿里云百炼，请先创建并保存 API Key。"), EnvFix.ApiKey));
 
         var d = Drivers(render, capture);
         if (!d.SendCable && !d.RecvCable)
-            issues.Add(new(T("缺少虚拟声卡 VB-CABLE 和 Hi-Fi Cable"), T("一条把英文译音送进游戏，一条接收队友的声音。点“安装环境”一次装好。"), EnvFix.InstallDrivers));
+            issues.Add(new(T("缺少虚拟声卡 VB-CABLE 和 Hi-Fi Cable"), T("分别用于发送译音和接收队友声音，点“安装环境”一次装好。"), EnvFix.InstallDrivers));
         else if (!d.SendCable)
             issues.Add(new(T("缺少虚拟声卡 VB-CABLE"), T("用来把英文译音送进游戏的麦克风。点“安装环境”自动安装。"), EnvFix.InstallDrivers));
         else if (!d.RecvCable)
@@ -78,8 +78,8 @@ public static class EnvironmentCheck
             bool isVirtual = DeviceCatalog.LooksVirtualCable(name);
             if (!mustBeVirtual && isVirtual)
                 issues.Add(new(T("“{0}”选成了虚拟声卡", T(what)), what.Contains(T("耳机"))
-                    ? T("现在是“{0}”。请改成你真实的耳机，否则会听不到声音或形成回环。", name)
-                    : T("现在是“{0}”。请改成你真实的麦克风，否则会听不到声音或形成回环。", name), EnvFix.Devices));
+                    ? T("当前为“{0}”。请改为实际耳机，否则会无声或回环。", name)
+                    : T("当前为“{0}”。请改为实际麦克风，否则会无声或回环。", name), EnvFix.Devices));
             else if (mustBeVirtual && !isVirtual)
                 issues.Add(new(T("“{0}”应该选虚拟声卡", T(what)), T("现在是“{0}”。请改回对应的虚拟声卡。", name), EnvFix.Devices));
         }

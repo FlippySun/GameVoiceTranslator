@@ -34,11 +34,8 @@ public sealed class NoticeRow
 /// </summary>
 public partial class MainWindow
 {
-    private const string ApiKeyUrl = "https://bailian.console.aliyun.com/cn-beijing/settings/api-key";
-
     private TrayIcon? _tray;
     private bool _exiting;
-    private bool _installing;
     /// <summary>当前提示卡是“开始前检查”时，修好一项就重新检查一次。</summary>
     private bool _noticeIsPreflight;
     private DispatcherTimerHolder? _noticeHide;
@@ -50,11 +47,8 @@ public partial class MainWindow
     private void InitShell()
     {
         PopupBudget.Changed += SetBudget;
-        DiagBudget.Changed += SetBudget;
+        PageSettings.DiagBudget.Changed += SetBudget;
         UpdateBudgetTexts();
-        (_cfg.General.CloseAction switch { CloseAction.MinimizeToTray => CloseTray, CloseAction.Exit => CloseExit, _ => CloseAsk }).IsChecked = true;
-        foreach (var box in new[] { MicCombo, SendOutCombo, SourceCombo, HeadphoneCombo })
-            box.SelectionChanged += (_, _) => { if (!_loading && !_installing) { ApplyFormToConfig(); RecheckNotice(); } };
         PreviewKeyDown += OnShellKeyDown;
         Application.Current.SessionEnding += (_, _) => _exiting = true;
         if (!Environment.GetCommandLineArgs().Contains("--shot")) InitTray();
@@ -75,67 +69,37 @@ public partial class MainWindow
     // API Key
     // =====================================================================
 
-    private void CreateKey_Click(object sender, RoutedEventArgs e)
-    {
-        try { Process.Start(new ProcessStartInfo(ApiKeyUrl) { UseShellExecute = true }); }
-        catch (Exception ex) { Toast(T("打不开浏览器：") + ex.Message); }
-    }
-
     private void GoToApiKey()
     {
         NavSetup.IsChecked = true;
-        Dispatcher.BeginInvoke(() => { ApiKeyBox.Focus(); ApiKeyBox.BringIntoView(); }, System.Windows.Threading.DispatcherPriority.Loaded);
+        PageSetup.FocusApiKey();
+    }
+
+    /// <summary>刚保存的 Key 马上试一下，不用等到开始翻译才发现填错了。</summary>
+    private async Task CheckNewKeyAsync()
+    {
+        if (_host.Running || _checking != null || SecretStore.GetApiKey() is not { } key) return;
+        _setupVm.Apply();
+        if (await CheckServiceAsync(key, starting: false)) Toast(T("API Key 可以用"));
     }
 
     // =====================================================================
     // 安装环境
     // =====================================================================
 
-    private void UpdateEnvStatus(EnvironmentCheck.DriverState d)
-    {
-        bool missing = !d.AllInstalled;
-        InstallEnvBtn.Visibility = missing || _installing ? Visibility.Visible : Visibility.Collapsed;
-        RefreshDevicesBtn.Visibility = missing || _installing ? Visibility.Collapsed : Visibility.Visible;
-        EnvMissingBox.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
-        if (missing)
-        {
-            var names = new List<string>();
-            if (!d.SendCable) names.Add("VB-CABLE");
-            if (!d.RecvCable) names.Add("Hi-Fi Cable");
-            EnvMissingText.Text = T("缺少虚拟声卡 {0}。点右上角“安装环境”一键装好（需要联网，会弹一次管理员授权）。", string.Join(T(" 和 "), names));
-        }
-    }
-
-    private async void InstallEnv_Click(object sender, RoutedEventArgs e) => await InstallEnvironmentAsync();
-
     private async Task InstallEnvironmentAsync()
     {
-        if (_installing) return;
-        if (_engine != null) { Toast(T("请先停止翻译，再安装环境")); return; }
-        _installing = true;
-        InstallEnvBtn.IsEnabled = false;
-        InstallEnvText.Text = T("正在安装…");
-        InstallEnvIcon.Text = "";
-        var spin = new RotateTransform();
-        InstallEnvIcon.RenderTransformOrigin = new Point(0.5, 0.5);
-        InstallEnvIcon.RenderTransform = spin;
-        spin.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.1)) { RepeatBehavior = RepeatBehavior.Forever });
+        if (_setupVm.Installing) return;
+        if (_host.Running) { Toast(T("请先停止翻译，再安装环境")); return; }
+        _setupVm.InstallStatus = "";
+        _setupVm.Installing = true;
         Toast(T("先从 VB-Audio 官网下载安装包，之后请在弹出的窗口里点“是”"));
         DriverInstaller.Result result;
-        try { result = await DriverInstaller.InstallAsync(_cfg, new Progress<string>(s => InstallEnvText.Text = s)); }
+        try { result = await DriverInstaller.InstallAsync(_cfg, new Progress<string>(s => _setupVm.InstallStatus = s)); }
         catch (Exception ex) { result = new(DriverInstaller.Outcome.Failed, ex.Message); }
-        finally
-        {
-            spin.BeginAnimation(RotateTransform.AngleProperty, null);
-            InstallEnvIcon.Text = "";
-            InstallEnvText.Text = T("安装环境");
-            InstallEnvBtn.IsEnabled = true;
-            _installing = false;
-        }
+        finally { _setupVm.Installing = false; }
         Log.Info("安装环境：" + result.Message);
-        _loading = true;
-        LoadDevices();
-        _loading = false;
+        _setupVm.LoadDevices();
 
         switch (result.Outcome)
         {
@@ -163,7 +127,7 @@ public partial class MainWindow
         {
             new() { Glyph = "", GlyphBrush = Res("B.Me"), Title = T("游戏 / 语音软件的麦克风"), Detail = T("选 CABLE Output (VB-Audio Virtual Cable)") },
             new() { Glyph = "", GlyphBrush = Res("B.Mate"), Title = T("游戏 / 语音软件的语音输出"), Detail = T("选 Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)，游戏音效仍用你的耳机"),
-                    ActionText = T("查看设置方法"), Action = () => { NavSetup.IsChecked = true; Dispatcher.BeginInvoke(() => GuideCard.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded); } },
+                    ActionText = T("查看设置方法"), Action = () => { NavSetup.IsChecked = true; PageSetup.ShowGuide(); } },
         };
         if (!SecretStore.HasApiKey)
             rows.Add(new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = T("还没有配置 API Key"), Detail = T("保存后就可以开始翻译了。"), ActionText = T("去配置"), Action = GoToApiKey });
@@ -187,7 +151,7 @@ public partial class MainWindow
     private async Task StartFromTrayAsync()
     {
         await StartEngineAsync();
-        if (_engine == null) ShowFromTray(); // 没能开始：把窗口叫出来看提示卡
+        if (!_host.Running) ShowFromTray(); // 没能开始：把窗口叫出来看提示卡
     }
 
     private CancellationTokenSource? _checking;
@@ -207,7 +171,7 @@ public partial class MainWindow
         if (starting && fingerprint == _checkedFor && DateTime.UtcNow - _checkedAt < CheckValidFor) return true;
         var cts = new CancellationTokenSource();
         _checking = cts;
-        if (starting) HeroTitle.Text = T("正在检查 Key 和网络…");
+        if (starting) _homeVm.HeroTitle = T("正在检查 Key 和网络…");
         List<ServiceProblem> problems;
         try
         {
@@ -218,7 +182,7 @@ public partial class MainWindow
         finally
         {
             _checking = null;
-            UpdateHero();
+            _homeVm.Refresh();
         }
         if (problems.Count == 0)
         {
@@ -262,12 +226,10 @@ public partial class MainWindow
     // 试音
     // =====================================================================
 
-    private void SoundCheck_Click(object sender, RoutedEventArgs e) => OpenSoundCheck();
-
     private void OpenSoundCheck()
     {
-        if (_engine != null) { Toast(T("请先停止翻译，再试音")); return; }
-        ApplyFormToConfig();
+        if (_host.Running) { Toast(T("请先停止翻译，再试音")); return; }
+        _setupVm.Apply();
         // 设备都没装好、没选对时，先把这些处理好（没填 Key 不影响试音）
         var issues = EnvironmentCheck.Run(_cfg, hasApiKey: true);
         if (issues.Count > 0)
@@ -289,15 +251,7 @@ public partial class MainWindow
     private void GoToDevices()
     {
         NavSetup.IsChecked = true;
-        Dispatcher.BeginInvoke(() =>
-        {
-            DeviceCard.BringIntoView();
-            DeviceCard.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
-            {
-                KeyFrames = { new LinearDoubleKeyFrame(0.55, KeyTime.FromPercent(0.25)), new LinearDoubleKeyFrame(1, KeyTime.FromPercent(0.5)), new LinearDoubleKeyFrame(0.55, KeyTime.FromPercent(0.75)), new LinearDoubleKeyFrame(1, KeyTime.FromPercent(1)) },
-                Duration = TimeSpan.FromMilliseconds(900),
-            });
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+        PageSetup.ShowDevices();
     }
 
     /// <summary>提示卡是开始前检查时：配置有变化就重新检查，修好的项目去掉，全部修好显示“可以开始了”。</summary>
@@ -328,7 +282,7 @@ public partial class MainWindow
     {
         var list = SafeFile.TakeRecoveries();
         if (list.Count == 0) return;
-        ShowNotice("warn", T("有文件损坏，已自动处理"), T("可能是上次断电或电脑崩溃造成的。坏掉的原文件另存在同一个文件夹里。"), list.Select(r => new NoticeRow
+        ShowNotice("warn", T("有文件损坏，已自动处理"), T("可能由断电或崩溃导致，损坏文件已另存到同一文件夹。"), list.Select(r => new NoticeRow
         {
             Glyph = "\uE7BA",
             GlyphBrush = Res("B.Warn"),
@@ -419,9 +373,9 @@ public partial class MainWindow
     {
         _cfg.Budget.SessionBudgetYuan = yuan;
         _cfg.Save();
-        PopupBudget.Value = DiagBudget.Value = yuan;
+        PopupBudget.Value = PageSettings.DiagBudget.Value = yuan;
         UpdateBudgetTexts();
-        _engine?.ResumeIfBudgetAllows();
+        _host.Engine?.ResumeIfBudgetAllows();
         Toast(yuan <= 0 ? T("单次花费上限：不限") : T("单次花费上限：¥{0}", yuan.ToString("0.##")));
     }
 
@@ -429,7 +383,7 @@ public partial class MainWindow
     {
         var limit = BudgetPicker.Describe(_cfg.Budget.SessionBudgetYuan);
         SideBudget.Text = T("单次上限 {0}", limit);
-        DiagBudget.Value = _cfg.Budget.SessionBudgetYuan;
+        PageSettings.DiagBudget.Value = _cfg.Budget.SessionBudgetYuan;
         UpdateCostTexts();
     }
 
@@ -437,10 +391,10 @@ public partial class MainWindow
     private void UpdateCostTexts()
     {
         var today = _ledger.Today;
-        SideCost.Text = _engine == null ? T("今天 ¥{0}", Yuan(today.Total)) : T("本次 ¥{0} · 今天 ¥{1}", Yuan(_engine.Usage.CostYuan), Yuan(today.Total));
+        SideCost.Text = _host.Engine is { } e ? T("本次 ¥{0} · 今天 ¥{1}", Yuan(e.Usage.CostYuan), Yuan(today.Total)) : T("今天 ¥{0}", Yuan(today.Total));
         if (!BudgetPopup.IsOpen) return;
         var month = _ledger.ThisMonth;
-        PopupSession.Text = _engine == null ? "—" : "¥" + Yuan(_engine.Usage.CostYuan);
+        PopupSession.Text = _host.Engine is { } running ? "¥" + Yuan(running.Usage.CostYuan) : "—";
         PopupToday.Text = "¥" + Yuan(today.Total);
         PopupMonth.Text = "¥" + Yuan(month.Total);
         PopupDetail.Text = T("本月：识别 ¥{0} · 翻译 ¥{1} · 合成 ¥{2}", Yuan(month.Asr), Yuan(month.Translate), Yuan(month.Speech));
@@ -461,10 +415,10 @@ public partial class MainWindow
         {
             GetState = () =>
             {
-                var s = _engine?.GetStatus();
+                var s = _host.Engine?.GetStatus();
                 return new TrayIcon.MenuState
                 {
-                    Running = _engine != null,
+                    Running = _host.Running,
                     SendOn = s?.SendEnabled ?? _cfg.Send.Enabled,
                     ReceiveOn = s?.ReceiveEnabled ?? _cfg.Receive.Enabled,
                     OverlayOn = _overlay.IsVisible,
@@ -474,16 +428,16 @@ public partial class MainWindow
         _tray.OpenRequested += () => Dispatcher.BeginInvoke(ShowFromTray);
         _tray.PowerRequested += () => Dispatcher.BeginInvoke(() =>
         {
-            if (_engine != null) { StopEngine(); return; }
+            if (_host.Running) { StopEngine(); return; }
             _ = StartFromTrayAsync();
         });
-        _tray.SendToggleRequested += () => Dispatcher.BeginInvoke(() => _engine?.ToggleSend());
-        _tray.ReceiveToggleRequested += () => Dispatcher.BeginInvoke(() => _engine?.ToggleReceive());
+        _tray.SendToggleRequested += () => Dispatcher.BeginInvoke(() => _host.Engine?.ToggleSend());
+        _tray.ReceiveToggleRequested += () => Dispatcher.BeginInvoke(() => _host.Engine?.ToggleReceive());
         _tray.OverlayToggleRequested += () => Dispatcher.BeginInvoke(() =>
         {
             _cfg.Overlay.Visible = !_overlay.IsVisible;
             if (_cfg.Overlay.Visible) _overlay.Show(); else _overlay.Hide();
-            OverlayVisible.IsChecked = _cfg.Overlay.Visible;
+            _overlayVm.Sync();
             _cfg.Save();
         });
         _tray.ExitRequested += () => Dispatcher.BeginInvoke(ExitApp);
@@ -531,7 +485,7 @@ public partial class MainWindow
         {
             _cfg.General.CloseAction = action;
             _cfg.Save();
-            (action == CloseAction.Exit ? CloseExit : CloseTray).IsChecked = true;
+            _settingsVm.Sync();
         }
         HideCloseDialog();
         if (action == CloseAction.Exit) ExitApp(); else HideToTray();
@@ -544,12 +498,6 @@ public partial class MainWindow
         else if (e.Key == Key.Enter) { CloseConfirm_Click(this, new RoutedEventArgs()); e.Handled = true; }
     }
 
-    private void CloseAction_Click(object sender, RoutedEventArgs e)
-    {
-        _cfg.General.CloseAction = CloseTray.IsChecked == true ? CloseAction.MinimizeToTray : CloseExit.IsChecked == true ? CloseAction.Exit : CloseAction.Ask;
-        _cfg.Save();
-    }
-
     private void HideToTray()
     {
         if (_tray == null) { ExitApp(); return; }
@@ -557,7 +505,7 @@ public partial class MainWindow
         Hide();
         if (!_cfg.General.TrayHintShown)
         {
-            _tray.ShowHint(T("游戏双译仍在后台运行"), _engine != null ? T("翻译和快捷键照常工作。双击右下角的图标可以重新打开。") : T("双击右下角的图标可以重新打开，右键可以开始翻译或退出。"));
+            _tray.ShowHint(T("游戏双译仍在后台运行"), _host.Running ? T("翻译和快捷键照常工作。双击右下角的图标可以重新打开。") : T("双击右下角的图标可以重新打开，右键可以开始翻译或退出。"));
             _cfg.General.TrayHintShown = true;
             _cfg.Save();
         }
@@ -606,13 +554,13 @@ public partial class MainWindow
     {
         string P(string n) => System.IO.Path.Combine(dir, n + ".png");
         NavSetup.IsChecked = true;
-        UpdateKeyStatus(false);
-        UpdateEnvStatus(new EnvironmentCheck.DriverState(false, true));
+        _setupVm.RefreshKeyStatus(false);
+        _setupVm.UpdateEnvStatus(new EnvironmentCheck.DriverState(false, true));
         await Task.Delay(600);
         SavePng(this, P("setup-missing"));
-        SaveElementPng(TransCard, P("trans"));
-        UpdateKeyStatus();
-        LoadDevices();
+        SaveElementPng(PageSetup.TranslationCard, P("trans"));
+        _setupVm.RefreshKeyStatus();
+        _setupVm.LoadDevices();
 
         NavHome.IsChecked = true;
         var fakeCfg = new AppConfig();
@@ -654,7 +602,7 @@ public partial class MainWindow
         // 说明气泡：直接打开“队友原声”旁问号的气泡
         NavHome.IsChecked = true;
         await Task.Delay(300);
-        var tip = new ToolTip { Content = ListenTip.ToolTip, PlacementTarget = ListenTip };
+        var tip = new ToolTip { Content = PageHome.ListenTip.ToolTip, PlacementTarget = PageHome.ListenTip };
         tip.IsOpen = true;
         await Task.Delay(400);
         SaveElementPng(tip, P("tooltip"));
@@ -669,7 +617,7 @@ public partial class MainWindow
         using (var dc = dv.RenderOpen())
         {
             dc.DrawRectangle((Brush)Application.Current.FindResource("B.Bg"), null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
-            dc.DrawRectangle(new VisualBrush(el), null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+            dc.DrawRectangle(LayoutBrush(el), null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
         }
         bmp.Render(dv);
         var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();

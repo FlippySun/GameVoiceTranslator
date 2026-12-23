@@ -31,7 +31,7 @@ public sealed class SpeakerVoiceSlot(string labelKey, Brush color) : Observable
     public event Action<SpeakerVoiceSlot>? Changed;
 }
 
-/// <summary>声音页：英文 / 中文音色、说话风格、语速、自定义风格、设计音色、不同队友不同音色、用我的声音。</summary>
+/// <summary>声音页：英文 / 中文音色、说话风格、语速、自定义风格、设计音色、播报提醒、不同队友不同音色、个人音色。</summary>
 public sealed partial class VoiceViewModel : PageViewModel
 {
     private readonly Action _applied;
@@ -64,6 +64,10 @@ public sealed partial class VoiceViewModel : PageViewModel
     [ObservableProperty][NotifyPropertyChangedFor(nameof(DesignButtonText))] private bool _designing;
     [ObservableProperty] private bool _perSpeaker;
     [ObservableProperty] private bool _urgentTone;
+    [ObservableProperty] private bool _catchUp;
+    [ObservableProperty] private bool _askedAlert;
+    /// <summary>页面上的两个标签：队友听到的英文声音 / 我听到的中文声音。</summary>
+    [ObservableProperty] private bool _showChinese;
 
     public string SendRateText => $"{SendRate:F2}×";
     public string RecvRateText => $"{RecvRate:F2}×";
@@ -74,7 +78,8 @@ public sealed partial class VoiceViewModel : PageViewModel
     {
         Loading = true;
         var c = S.Config;
-        EnglishVoices = VoiceCatalog.EnglishAll.ToList();
+        if (VoiceCatalog.Find(c.Send.Voice)?.IsClone == true) c.Send.CloneVoice = c.Send.Voice; // 记住用的是个人音色的哪一版
+        EnglishVoices = VoiceCatalog.EnglishCards(c.Send).ToList();
         ChineseVoices = VoiceCatalog.Chinese.ToList();
         SendVoice = EnglishVoices.FirstOrDefault(v => v.Id == c.Send.Voice);
         RecvVoice = ChineseVoices.FirstOrDefault(v => v.Id == c.Receive.Voice);
@@ -85,6 +90,8 @@ public sealed partial class VoiceViewModel : PageViewModel
         SendInstruction = c.Send.CustomInstruction;
         PerSpeaker = c.Receive.PerSpeakerVoices;
         UrgentTone = c.Send.UrgentTone;
+        CatchUp = c.Receive.SpeedUpWhenBehind;
+        AskedAlert = c.Receive.AlertWhenAsked;
         var choices = VoiceCatalog.ChineseAll.Select(v => new VoiceChoice(v.Id, $"{v.DisplayName} · {v.DisplayDescription}")).ToList();
         for (int i = 0; i < Speakers.Count; i++)
         {
@@ -111,7 +118,14 @@ public sealed partial class VoiceViewModel : PageViewModel
         _applied();
     }
 
-    partial void OnSendVoiceChanged(VoiceInfo? value) { if (!Loading && value != null) { S.Config.Send.Voice = value.Id; Apply(); } }
+    partial void OnSendVoiceChanged(VoiceInfo? value)
+    {
+        if (Loading || value == null) return;
+        if (value.IsClone) S.Config.Send.CloneVoice = value.Id;
+        S.Config.Send.Voice = value.Id;
+        Apply();
+        Clone.Refresh(); // 下方“个人音色”板块的提示跟着当前声音走
+    }
     partial void OnRecvVoiceChanged(VoiceInfo? value) { if (!Loading && value != null) { S.Config.Receive.Voice = value.Id; Apply(); } }
     partial void OnSendStyleChanged(VoiceStyle value) { if (!Loading) { S.Config.Send.Style = value; Apply(); } }
     partial void OnRecvStyleChanged(VoiceStyle value) { if (!Loading) { S.Config.Receive.Style = value; Apply(); } }
@@ -122,6 +136,8 @@ public sealed partial class VoiceViewModel : PageViewModel
     partial void OnSendInstructionChanged(string value) { if (!Loading) { S.Config.Send.CustomInstruction = value.Trim(); Apply(); } }
 
     partial void OnUrgentToneChanged(bool value) { if (!Loading) { S.Config.Send.UrgentTone = value; Apply(); } }
+    partial void OnCatchUpChanged(bool value) { if (!Loading) { S.Config.Receive.SpeedUpWhenBehind = value; Apply(); } }
+    partial void OnAskedAlertChanged(bool value) { if (!Loading) { S.Config.Receive.AlertWhenAsked = value; Apply(); } }
 
     partial void OnPerSpeakerChanged(bool value)
     {
@@ -157,7 +173,10 @@ public sealed partial class VoiceViewModel : PageViewModel
         if (v == null) return;
         bool en = v.Language == "en";
         var tts = en ? EnglishTts(v.Id) : ChineseTts(v.Id);
-        S.Shell.Toast(T("试听 {0} · {1}", T(v.Name), tts.Instruction != null ? StyleName(en ? S.Config.Send.Style : S.Config.Receive.Style) : T("标准")));
+        // 个人音色不带说话风格，提示里带上是哪一版
+        S.Shell.Toast(v.IsClone
+            ? T("试听 {0}", VoiceCatalog.Find(v.Id)?.DisplayName ?? T(v.Name))
+            : T("试听 {0} · {1}", T(v.Name), tts.Instruction != null ? StyleName(en ? S.Config.Send.Style : S.Config.Receive.Style) : T("标准")));
         await PlayAsync(tts, en ? VoicePreview.EnglishSample : VoicePreview.ChineseSample);
     }
 
@@ -215,7 +234,7 @@ public sealed partial class VoiceViewModel : PageViewModel
     internal void RemovedCustomVoice(string voiceId, string fallback)
     {
         VoiceCatalog.LoadCustom(S.Config);
-        if (S.Config.Send.Voice == voiceId)
+        if (VoiceCatalog.PlatformId(S.Config.Send.Voice) == voiceId) // 包括它的“地道”选项
             S.Config.Send.Voice = string.IsNullOrWhiteSpace(fallback) ? new SendConfig().Voice : fallback;
         S.SaveConfig();
         Load();

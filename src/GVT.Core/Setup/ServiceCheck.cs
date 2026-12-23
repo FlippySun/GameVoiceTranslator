@@ -63,7 +63,7 @@ public static class ServiceCheck
         }
         foreach (var r in results.Where(r => r.Kind == FailureKind.Other))
             list.Add(new(r.What, r.Kind, T("“{0}”现在用不了", r.What),
-                T("可以换一个模型或音色再试；用的是“我的声音”的话，可能已经在阿里云上被删除，需要重新复刻。") + "\n" + Shorten(r.Message)));
+                T("请换一个模型或音色重试。个人音色可能已在阿里云删除，需重新录制。") + "\n" + Shorten(r.Message)));
         // 有整体问题时，其余环节的报错多半是它引起的
         if (list.Any(p => p.Blocking)) list.RemoveAll(p => !p.Blocking);
         return list.OrderByDescending(p => p.Blocking).ToList();

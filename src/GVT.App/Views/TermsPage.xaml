@@ -16,7 +16,7 @@
             <!-- 社区术语包、改进建议 -->
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Style="{StaticResource BtnGhost}" Command="{Binding OpenSuggestionsCommand}"
-                        ToolTip="{l:T '把你在对话记录里改正的词整理成建议，帮助改进软件自带的术语包'}">
+                        ToolTip="{l:T '将你改正的词条提交给开发者'}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE8F2;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
                         <TextBlock Text="{l:T '帮助改进内置术语包'}" Margin="6,0,0,0"/>
@@ -39,7 +39,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="{l:T '术语'}" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
-                <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="{l:T '按游戏切换术语包：游戏里的武器、物品、地点和黑话会按这里的说法翻译，常用的游戏词还会帮助识别。&#x0a;内置术语随软件更新；你改过的词保存在“我的术语”里，升级不会丢，同一个词以你的为准。&#x0a;翻译和识别热词立即生效；场景说明在下次点“开始”时生效。'}"/>
+                <ContentControl Style="{StaticResource HelpTip}" Margin="10,3,0,0" ToolTip="{l:T '按游戏使用对应术语包，翻译和识别更准确。&#x0a;你改过的词保存在“我的术语”，软件更新不会覆盖。'}"/>
             </StackPanel>
         </DockPanel>
 
@@ -61,7 +61,7 @@
                     </StackPanel>
                     <DockPanel Grid.Row="1">
                         <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Command="{Binding ExportCommand}"
-                                ToolTip="{l:T '把当前游戏的术语（含我的术语）导出成术语包文件，可以分享给别人'}">
+                                ToolTip="{l:T '导出当前游戏的术语（含我的术语）'}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xEDE1;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
                                 <TextBlock Text="{l:T '导出'}" Margin="6,0,0,0"/>
@@ -78,7 +78,7 @@
                     </DockPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,6">
                         <TextBlock Text="{l:T '队友情况（可选）'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '用英文简单描述队友，帮助识别口音，例如 Teammates are often Australian.&#x0a;从下一句开始生效。'}"/>
+                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '用英文描述队友以帮助识别口音，如 Teammates are often Australian.&#x0a;下一句起生效。'}"/>
                     </StackPanel>
                     <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding TeammateNote, UpdateSourceTrigger=LostFocus}"/>
                 </Grid>
@@ -86,7 +86,7 @@
                     <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding AutoSwitch}">
                         <TextBlock Text="{l:T '玩哪个游戏就自动换成哪个包'}" Foreground="{StaticResource B.Text}"/>
                     </CheckBox>
-                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '游戏窗口在最前面时自动换，翻译中也会换，从下一句开始用。&#x0a;换完之后你自己选了别的包，就用你选的，直到玩另一个游戏。'}"/>
+                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '根据前台游戏自动切换术语包。手动选择后保持不变，直到换玩另一款游戏。'}"/>
                 </StackPanel>
                 <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,10,0,0" Foreground="{StaticResource B.Warn}"
                            Text="{l:T '正在翻译：术语的修改从下一句开始生效。'}" Visibility="{Binding Running, Converter={StaticResource Vis}}"/>
@@ -159,7 +159,7 @@
                             <StackPanel Grid.Row="2" Grid.Column="4">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <TextBlock Text="{l:T '常被听成'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '识别经常把这个词听成的错误写法（中文或英文，用逗号分开），例如“扩建”“Patriot XML”。只用来纠正翻译，不会让识别往错的方向偏。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '常见的误识别写法，用逗号分隔，仅用于纠正翻译。'}"/>
                                 </StackPanel>
                                 <TextBox Text="{Binding EdMisheard, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
@@ -168,13 +168,13 @@
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdKeep}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{l:T '中文里保留英文原名'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '适合枪名、型号这类没有通行中文叫法的专名：队友说 Cardinal，中文播报里也说 Cardinal，而不是“枢机主教”。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '适用于枪名、型号等专名，中文播报时保留英文。'}"/>
                                 </StackPanel>
                             </CheckBox>
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdHotword}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{l:T '用来帮助识别'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '作为识别热词：发音相近时偏向这个写法，例如说“铁卫”不会再被识别成“铁位”。新加的术语默认打开；很常用的普通词建议关掉，否则可能把别的词改成它。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '识别时优先匹配此写法。常见普通词建议关闭，避免误改。'}"/>
                                 </StackPanel>
                             </CheckBox>
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdThisPack}">
@@ -232,9 +232,7 @@
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{Binding CategoryText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Style="{StaticResource Chip}" Padding="8,1" Margin="0,0,8,0" Background="{Binding SourceBrush}">
-                                        <TextBlock Text="{Binding SourceText}" FontSize="11" Foreground="{StaticResource B.Text2}"/>
-                                    </Border>
+                                    <TextBlock Text="{Binding SourceText}" FontSize="11.5" Foreground="{Binding SourceBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="{Binding EditText}" Visibility="{Binding CanEdit, Converter={StaticResource Vis}}"
                                             Command="{Binding DataContext.EditTermCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                     <Button Style="{StaticResource BtnGhost}" Padding="8,3" Content="{Binding RemoveText}" ToolTip="{Binding RemoveTip}"
@@ -253,7 +251,7 @@
                 <DockPanel MaxHeight="600">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                         <TextBlock Text="{l:T '我和队友'}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" FontFamily="{StaticResource F.Display}"/>
-                        <TextBlock Text="{l:T '翻译里保留游戏 ID，不会被翻成别的词。中文叫法（如“老王”）可不填；简称是队友怎么叫，多个用逗号分开。名字只存在本机，不会进反馈包和分享的术语包。'}"
+                        <TextBlock Text="{l:T '游戏 ID 在译文中保持原样，名字只保存在本机。简称可填多个，用逗号分隔。'}"
                                    Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
@@ -336,7 +334,7 @@
                 <DockPanel MaxHeight="600">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                         <TextBlock Text="{l:T '社区术语包'}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" FontFamily="{StaticResource F.Display}"/>
-                        <TextBlock Text="{l:T '其他玩家分享的术语包，下载后会出现在“游戏”下拉框里。索引放在 GitHub 上，连不上时自动换镜像。'}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock Text="{l:T '玩家分享的术语包，下载后可在“游戏”列表中选择。'}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
                         <TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"/>
@@ -387,14 +385,14 @@
                 <DockPanel MaxHeight="600">
                     <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                         <TextBlock Text="{l:T '帮助改进内置术语包'}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" FontFamily="{StaticResource F.Display}"/>
-                        <TextBlock Text="{l:T '下面是你的术语里和软件自带的不一样的词。勾选愿意分享的（默认勾选在对话记录里改正的），会整理成建议交给开发者。'}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <TextBlock Text="{l:T '以下是你与内置术语不同的词条，勾选后可提交给开发者。'}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                         <DockPanel Margin="0,0,0,12">
                             <CheckBox x:Name="ConsentBox" DockPanel.Dock="Left" Style="{StaticResource Toggle}" IsChecked="{Binding Consent}" VerticalAlignment="Top"/>
                             <TextBlock Foreground="{StaticResource B.Text}" TextWrapping="Wrap" Margin="4,0,0,0" Cursor="Hand"
                                        MouseLeftButtonUp="ConsentText_Click"
-                                       Text="{l:T '我同意分享勾选的词条（只有词条本身，不含录音、对话原文和 API Key）。会在浏览器里打开一个填好的 GitHub Issue，由我自己确认后提交。'}"/>
+                                       Text="{l:T '我同意分享勾选的词条（不含录音、对话和 API Key）。将打开预填好的 GitHub Issue，由我确认提交。'}"/>
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Command="{Binding CloseCommand}" IsCancel="True"/>
@@ -417,7 +415,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
-                        <TextBlock Text="{l:T '你的术语和自带的一样，暂时没有可以分享的建议。在对话记录里点“反馈”改正术语后再来看看。'}" Style="{StaticResource T.Caption}"
+                        <TextBlock Text="{l:T '暂无可分享的词条。在对话记录中改正术语后，可在此提交。'}" Style="{StaticResource T.Caption}"
                                    TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,24" Visibility="{Binding Empty, Converter={StaticResource Vis}}"/>
                     </Grid>
                 </DockPanel>

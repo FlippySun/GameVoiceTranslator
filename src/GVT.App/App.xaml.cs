@@ -45,6 +45,18 @@ public partial class App : Application
             }
         }
 
+        // 截图检查时把界面绑定错误记到输出目录：绑错名字编译不会报错，只会悄悄不显示
+        var shot = Array.IndexOf(e.Args, "--shot");
+        if (shot >= 0 && shot + 1 < e.Args.Length)
+        {
+            Directory.CreateDirectory(e.Args[shot + 1]);
+            System.Diagnostics.PresentationTraceSources.Refresh();
+            var bindings = System.Diagnostics.PresentationTraceSources.DataBindingSource;
+            bindings.Listeners.Add(new System.Diagnostics.TextWriterTraceListener(Path.Combine(e.Args[shot + 1], "binding-errors.txt")));
+            bindings.Switch.Level = System.Diagnostics.SourceLevels.Warning;
+            System.Diagnostics.Trace.AutoFlush = true;
+        }
+
         DispatcherUnhandledException += (_, ex) =>
         {
             Log.Error("未处理异常：" + ex.Exception);
@@ -67,7 +79,7 @@ public partial class App : Application
             // 打不开（被占用、没有权限、磁盘满）不等于坏了：不能拿默认设置覆盖，说清楚后退出
             Log.Error("设置文件打不开：" + ex);
             GVT.Core.Localization.Loc.Instance.SetLanguage(GVT.Core.Localization.Loc.SystemDefault());
-            MessageBox.Show(T("设置文件打不开：{0}\n\n可能正被别的程序占用，或者磁盘已满。处理后再打开软件，设置不会丢。", ex.Message), T("出错了"));
+            MessageBox.Show(T("无法打开设置文件：{0}\n\n文件可能被占用或磁盘已满。处理后重新打开即可，设置不会丢失。", ex.Message), T("出错了"));
             Shutdown();
             return;
         }

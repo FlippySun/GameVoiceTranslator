@@ -5,7 +5,7 @@
 #define AppName "游戏双译"
 #define AppExe "GameVoiceTranslator.exe"
 #ifndef AppVersion
-  #define AppVersion "1.0.8"
+  #define AppVersion "1.0.9"
 #endif
 
 [Setup]

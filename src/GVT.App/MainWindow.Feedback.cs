@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using GVT.App.Models;
+using GVT.App.Services;
+using GVT.Core.Aliyun;
 using GVT.Core.Config;
 using GVT.Core.Feedback;
 using GVT.Core.Maintenance;
@@ -13,80 +15,54 @@ using static GVT.Core.Localization.Loc;
 
 namespace GVT.App;
 
-/// <summary>对话卡片上的反馈、本局报告、导出反馈包。</summary>
+/// <summary>对话卡片上的反馈、停止翻译后的本局总结。</summary>
 public partial class MainWindow
 {
-    private FeedbackStore _feedback = null!;
-    private SessionReport? _report;
-    /// <summary>(局, 方向, 句子 id) → 这句的延迟记录（反馈里附上结果和耗时）。</summary>
-    private readonly Dictionary<(string, string, long), LatencyRecord> _latencyIndex = new();
-    /// <summary>停止翻译时留下的最近几句录音（停止后还能反馈并附上录音）。</summary>
-    private (string Session, Dictionary<(string Channel, long Id), float[]> Audio)? _lastAudio;
-    private readonly DispatcherTimer _reportTimer = new() { Interval = TimeSpan.FromSeconds(30) };
+    private readonly FeedbackStore _feedback;
     private TimelineItem? _fbItem;
     private FeedbackRecord? _fbExisting;
 
-    private void InitFeedback()
-    {
-        _feedback = new FeedbackStore(AppConfig.ConfigDirectory);
-        // 鼠标停在报告上时不收起
-        _reportTimer.Tick += (_, _) => { if (ReportBox.IsMouseOver) return; _reportTimer.Stop(); ReportBox.Visibility = Visibility.Collapsed; };
-        UpdateFeedbackCount();
-    }
+    private void InitFeedback() => _diagVm.RefreshFeedbackCount();
 
-    private void UpdateFeedbackCount()
-    {
-        int n = _feedback.LoadAll().Count;
-        FeedbackCountText.Text = n == 0 ? T("还没有反馈过") : T("共 {0} 条反馈", n);
-    }
+    // ---------- 一局结束 ----------
 
-    // ---------- 一局的开始与结束 ----------
-
-    /// <summary>点开始时调用：新的一局。</summary>
-    private void BeginSessionReport()
+    /// <summary>停止翻译后：弹出本局总结、把反馈转成回归语料。</summary>
+    private void OnSessionEnded(EndedSession ended)
     {
-        _report = new SessionReport(DateTime.Now);
-        _timeline.NewSession(_report.Session);
-    }
-
-    private void RecordLatency(LatencyRecord r)
-    {
-        _report?.Add(r);
-        if (_report != null) _latencyIndex[(_report.Session, r.Channel, r.Id)] = r;
-    }
-
-    /// <summary>停止翻译时调用（引擎还没释放）：留下录音、弹出本局报告、把反馈转成回归语料。</summary>
-    private void EndSessionReport(Engine engine)
-    {
-        if (_report == null) return;
-        _lastAudio = (_report.Session, engine.RecentAudioSnapshot());
-        _lastSession = (engine.LatencyCsvPath, _report.Start, _report.Session);
-        ReportReviewBtn.Visibility = _report.Stats("接收").Total + _report.Stats("发送").Total > 0 ? Visibility.Visible : Visibility.Collapsed;
-        int flagged = _feedback.LoadAll().Count(f => f.Session == _report.Session);
-        var text = _report.Build(DateTime.Now, engine.Usage.CostYuan, flagged);
-        Log.Info("本局报告：" + text.Replace("\n", "；"));
-        ShowReport(text);
+        Log.Info("本局报告：" + ended.Text.Replace("\n", "；"));
+        _sessionVm.Show(ended, (channel, id) => _timeline.Items
+            .FirstOrDefault(i => i.IsMate && i.Session == ended.Session && i.Id == id && i.Channel == channel)?.Who);
+        // 窗口收在托盘里：不抢游戏的焦点，气泡提示一下，打开窗口时总结还在
+        if (!IsVisible) _tray?.ShowHint(T("本局总结"), ended.Text);
         _ = RebuildCorpusAsync();
     }
 
-    private void ShowReport(string text)
+    /// <summary>截图检查（--shot）：本局总结，先是刚弹出的样子，再是生成了总结的样子。</summary>
+    private async Task ShootSessionSummaryAsync(string dir)
     {
-        if (!IsVisible && _tray != null)
-        {
-            _tray?.ShowHint(T("本局报告"), text);
-            return;
-        }
-        ReportText.Text = text;
-        ReportBox.Visibility = Visibility.Visible;
-        ReportBox.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
-        _reportTimer.Stop();
-        _reportTimer.Start();
+        var start = DateTime.Now.AddMinutes(-83);
+        var report = new SessionReport(start);
+        foreach (var (ch, outcome, ms) in new[] { ("接收", "done", 1100.0), ("接收", "done", 1200.0), ("接收", "backchannel", 0), ("接收", "already-target", 0), ("发送", "done", 1000.0) })
+            report.Add(new LatencyRecord { Channel = ch, Outcome = outcome, EndToPlayMs = outcome == "done" ? ms : null });
+        var ended = new EndedSession(report, report.Build(DateTime.Now, 1.84, 3), "", start, DateTime.Now, report.Session, 1.84, 3);
+        var lines = new List<TranscriptLine> { new(start, false, T("队友"), "Two on the roof.", "楼顶有两个人。", "") };
+        _sessionVm.Open(ended, lines);
+        await Task.Delay(500);
+        SavePng(this, Path.Combine(dir, "report.png"));
+        _sessionVm.Open(ended, lines, Loc.Instance.IsChinese
+            ? "本局经过\n在加油站一带交火，多次被楼顶的人压制，最后从北侧撤离。\n队友说了什么\n队友提醒楼顶有两个人，让你绕后；有一次要你过去扶他。\n可以记一下\nI'm cracked：我护甲碎了。\nPush them：压上去打。"
+            : "What happened\nFighting around the gas station, pinned from the roof a few times, then out through the north side.\nWhat teammates said\nTwo enemies on the roof, asked you to flank; once asked for a revive.\nWorth remembering\nI'm cracked: my armour is broken.");
+        await Task.Delay(500);
+        SavePng(this, Path.Combine(dir, "report-summary.png"));
+        _sessionVm.Close();
     }
 
-    private void ReportClose_Click(object sender, RoutedEventArgs e)
+    private async Task<(string Text, double CostYuan)> SummarizeSessionAsync(IReadOnlyList<TranscriptLine> lines, CancellationToken ct)
     {
-        _reportTimer.Stop();
-        ReportBox.Visibility = Visibility.Collapsed;
+        var key = SecretStore.GetApiKey() ?? throw new InvalidOperationException(T("请先保存 API Key"));
+        var (text, charge) = await SessionSummarizer.SummarizeAsync(_cfg.DashScope, key, lines, _terms.Current.GameEn, !Loc.Instance.IsChinese, ct);
+        UpdateBudgetTexts(); // 左下角的今日花费
+        return (text, Pricing.Cost(charge, _cfg.Budget));
     }
 
     private async Task RebuildCorpusAsync()
@@ -108,9 +84,9 @@ public partial class MainWindow
 
     // ---------- 反馈对话框 ----------
 
-    private void Feedback_Click(object sender, RoutedEventArgs e)
+    private void OpenFeedback(TimelineItem item)
     {
-        if ((sender as FrameworkElement)?.Tag is not TimelineItem item || item.IsSystem) return;
+        if (item.IsSystem) return;
         _fbItem = item;
         _fbExisting = string.IsNullOrEmpty(item.Session) ? null : _feedback.Find(item.Session, item.Channel, item.Id);
 
@@ -144,8 +120,7 @@ public partial class MainWindow
         FeedbackDialog.Visibility = Visibility.Visible;
     }
 
-    private LatencyRecord? LatencyFor(TimelineItem item)
-        => _latencyIndex.TryGetValue((item.Session, item.Channel, item.Id), out var r) ? r : null;
+    private LatencyRecord? LatencyFor(TimelineItem item) => _host.Sessions.Latency(item.Session, item.Channel, item.Id);
 
     private void FbTermToggle_Click(object sender, RoutedEventArgs e)
         => FbTermPanel.Visibility = FbTermToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -175,7 +150,7 @@ public partial class MainWindow
         if (_fbExisting != null) _feedback.Remove(_fbExisting);
         if (_fbItem != null) _fbItem.HasFeedback = false;
         FeedbackDialog.Visibility = Visibility.Collapsed;
-        UpdateFeedbackCount();
+        _diagVm.RefreshFeedbackCount();
         Toast(T("已撤销这条反馈"));
     }
 
@@ -236,24 +211,18 @@ public partial class MainWindow
         // 队友这句翻错了：本机快取里如果有这句，删掉，下次重新交给翻译模型
         if (!item.IsMe && types.Contains(FeedbackTypes.Mistranslated) && !string.IsNullOrWhiteSpace(item.Source))
         {
-            if (_engine?.Quick is { } quick) quick.Forget(item.Source);
+            if (_host.Engine?.Quick is { } quick) quick.Forget(item.Source);
             else TranslationCache.ForgetInFile(System.IO.Path.Combine(AppConfig.ConfigDirectory, "translation-cache.json"), QuickTranslations.Normalize(item.Source));
         }
 
         item.HasFeedback = true;
         FeedbackDialog.Visibility = Visibility.Collapsed;
-        UpdateFeedbackCount();
+        _diagVm.RefreshFeedbackCount();
         Toast(termDone.Length > 0 ? T("已记下，") + termDone : T("已记下这条反馈，停止翻译时会整理成回归语料"));
     }
 
     private float[]? FindAudio(TimelineItem item)
-    {
-        if (_engine != null && _report != null && item.Session == _report.Session)
-            return _engine.RecentAudio(item.Channel, item.Id);
-        if (_lastAudio is { } last && last.Session == item.Session && last.Audio.TryGetValue((item.Channel, item.Id), out var a))
-            return a;
-        return HistoryAudio(item);
-    }
+        => _host.Sessions.Audio(_host.Engine, item.Session, item.Channel, item.Id) ?? HistoryAudio(item);
 
     /// <summary>
     /// 把“这个词 → 应该翻成 / 被听成了”写进我的术语。已有这个词就在它的基础上改（保留别名等），没有就新建。
@@ -281,24 +250,5 @@ public partial class MainWindow
         _terms.UpsertMy(e);
         var to = me ? e.En : e.ZhTarget;
         return T("“{0}”以后翻成“{1}”", me ? e.Zh : e.En, to) + (misheard.Length > 0 ? T("，听成“{0}”时也按它翻", misheard) : "");
-    }
-
-    // ---------- 导出反馈包 ----------
-
-    private void ExportFeedback_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new Microsoft.Win32.SaveFileDialog
-        {
-            Filter = T("压缩包 (*.zip)|*.zip"),
-            FileName = $"GVT-feedback-{DateTime.Now:yyyyMMdd-HHmm}.zip",
-            Title = T("导出反馈包（日志里有你和队友说过的话，分享前请确认）"),
-        };
-        if (dlg.ShowDialog(this) != true) return;
-        try
-        {
-            int n = _feedback.ExportPackage(dlg.FileName, ExportAudioCheck.IsChecked == true, AppConfig.ConfigDirectory, UpdateChecker.CurrentVersion.ToString(3));
-            Toast(T("已导出 {0}（{1} 个文件，不含 API Key）", Path.GetFileName(dlg.FileName), n));
-        }
-        catch (Exception ex) { Toast(T("导出失败：") + ex.Message); }
     }
 }

@@ -40,7 +40,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <Border x:Name="Bd" CornerRadius="999" Padding="12,5" Background="{StaticResource B.Surface3}" BorderBrush="{StaticResource B.BorderStrong}" BorderThickness="1">
+                    <Border x:Name="Bd" CornerRadius="8" Padding="12,5" Background="{StaticResource B.Surface3}" BorderBrush="{StaticResource B.BorderStrong}" BorderThickness="1">
                         <TextBlock x:Name="T" Text="{TemplateBinding Content}" Foreground="{StaticResource B.Text2}" FontSize="12.5"/>
                     </Border>
                     <ControlTemplate.Triggers>

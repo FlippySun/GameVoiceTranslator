@@ -123,9 +123,9 @@ public sealed class Engine : IDisposable
         var micDev = DeviceCatalog.FindCapture(c.MicDevice);
         var outDev = DeviceCatalog.FindRender(c.OutputDevice);
         if (DeviceCatalog.LooksVirtualCable(micDev.FriendlyName))
-            Warn("setup-mic", T("“我的麦克风”是虚拟设备（{0}），请确认这不是游戏用的那条虚拟线，否则会回环。", micDev.FriendlyName));
+            Warn("setup-mic", T("“我的麦克风”是虚拟设备（{0}），请确认它不是游戏使用的虚拟线，以免回环。", micDev.FriendlyName));
         if (!DeviceCatalog.LooksVirtualCable(outDev.FriendlyName))
-            Warn("setup-out", T("译音输出设备“{0}”不像虚拟线。英文译音会直接从这个设备放出来。", outDev.FriendlyName));
+            Warn("setup-out", T("“{0}”不是虚拟声卡，英文译音会直接在该设备播放。", outDev.FriendlyName));
 
         _sendOut = new OutputMixer(outDev);
         var player = new SpeechQueuePlayer(_sendOut.SampleRate, _sendOut.Channels, _services.TtsSampleRate)
@@ -192,7 +192,7 @@ public sealed class Engine : IDisposable
         var srcDev = DeviceCatalog.FindCapture(c.SourceDevice);
         var hpDev = DeviceCatalog.FindRender(c.HeadphoneDevice);
         if (DeviceCatalog.LooksVirtualCable(hpDev.FriendlyName))
-            throw new InvalidOperationException(T("“我的耳机”解析成了虚拟设备 {0}。请在设置里指定真实耳机，否则会产生回环。", hpDev.FriendlyName));
+            throw new InvalidOperationException(T("“我的耳机”指向虚拟设备 {0}，请改为实际耳机，以免回环。", hpDev.FriendlyName));
         if (string.Equals(srcDev.FriendlyName, _mic?.DeviceName, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(T("“队友声音来源”和“我的麦克风”是同一个设备，会把自己的话当成队友的话翻译。"));
 
@@ -664,7 +664,7 @@ public sealed class Engine : IDisposable
         {
             BudgetPaused = true;
             ApplyEnabled();
-            Warn("budget", T("已达到本次预算 ¥{0}，两个方向都已暂停（原声照常）。可以点“再加 ¥5 继续”。", _usage.BudgetYuan.ToString("F2")));
+            Warn("budget", T("已达到本次上限 ¥{0}，翻译已暂停，原声不受影响。可点“再加 ¥5 继续”。", _usage.BudgetYuan.ToString("F2")));
         }
     }
 

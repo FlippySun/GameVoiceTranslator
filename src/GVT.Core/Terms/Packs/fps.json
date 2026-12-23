@@ -2,7 +2,7 @@
   "Id": "fps",
   "Name": "通用射击游戏",
   "Version": "2026.12.04",
-  "Description": "各类组队射击游戏通用的报点、方位、救援和战术说法。其他游戏的术语包可以在它的基础上叠加（Extends: \"fps\"）。",
+  "Description": "组队射击游戏通用术语：报点、方位、救援和战术。其他术语包可在此基础上叠加（Extends: \"fps\"）。",
   "GameZh": "多人射击游戏",
   "GameEn": "a multiplayer shooter game",
   "Entries": [

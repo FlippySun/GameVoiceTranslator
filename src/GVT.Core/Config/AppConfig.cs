@@ -20,7 +20,7 @@ public sealed class AppConfig
     public GeneralConfig General { get; set; } = new();
     /// <summary>设置升级到第几版（老配置文件没有这个字段 = 0）。见 Upgrade。</summary>
     public int SettingsRevision { get; set; }
-    public const int CurrentSettingsRevision = 2;
+    public const int CurrentSettingsRevision = 3;
     public TermsConfig Terms { get; set; } = new();
     public UpdateConfig Update { get; set; } = new();
     public SoundboardConfig Soundboard { get; set; } = new();
@@ -69,6 +69,7 @@ public sealed class AppConfig
             return cfg;
         }
         var created = new AppConfig { SettingsRevision = CurrentSettingsRevision };
+        created.Update.SeenVersion = GVT.Core.Maintenance.UpdateChecker.CurrentVersion.ToString(3); // 新装的用户不弹“新功能”
         created.Save(path);
         return created;
     }
@@ -151,6 +152,18 @@ public sealed class AppConfig
 
             static double Auto(double v, params double[] oldDefaults) => oldDefaults.Contains(v) ? 0 : v;
         }
+        if (SettingsRevision < 3)
+        {
+            // 1.0.9：个人音色默认用高保真版。录过高保真版、却还停在（或记着）经典版的换过去一次
+            var best = CustomVoices.FirstOrDefault(v => v.IsClone && v.SampleVersion >= 2 && !string.IsNullOrWhiteSpace(v.Id));
+            if (best != null)
+            {
+                if (IsClassic(Send.Voice)) Send.Voice = best.Id;
+                if (IsClassic(Send.CloneVoice)) Send.CloneVoice = best.Id;
+            }
+
+            bool IsClassic(string id) => CustomVoices.Any(v => v.IsClone && v.SampleVersion < 2 && string.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase));
+        }
         SettingsRevision = CurrentSettingsRevision;
     }
 
@@ -232,8 +245,10 @@ public sealed class CustomVoiceConfig
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     public string Language { get; set; } = "en";
-    /// <summary>design = 一句话描述设计的音色；clone = 用自己的录音复刻的（“我的声音”）。</summary>
+    /// <summary>design = 一句话描述设计的音色；clone = 用自己的录音复刻的（“个人音色”）。</summary>
     public string Kind { get; set; } = "design";
+    /// <summary>录音方式的版本：0 = 念一段话（1.0.9 之前），2 = 像聊天那样分段说。</summary>
+    public int SampleVersion { get; set; }
     /// <summary>复刻用的录音是什么语言（zh / en）。</summary>
     public string SampleLanguage { get; set; } = "";
     public DateTime? CreatedAt { get; set; }
@@ -294,6 +309,8 @@ public sealed class SendConfig
     /// </summary>
     public string PreviewAsrModel { get; set; } = "qwen-audio-3.1-asr-flash-message";
     public string Voice { get; set; } = "Andy_v3.1";
+    /// <summary>个人音色上次用的版本（音色 ID，母语发音版带后缀）。换成别的声音再点回“个人音色”时还是它。</summary>
+    public string CloneVoice { get; set; } = "";
     public VoiceStyle Style { get; set; } = VoiceStyle.Casual;
     /// <summary>自定义说话风格（自然语言），填写后覆盖 Style。</summary>
     public string CustomInstruction { get; set; } = "";
@@ -488,6 +505,8 @@ public sealed class UpdateConfig
     /// <summary>用户点了“跳过这个版本”的版本号。</summary>
     public string SkippedVersion { get; set; } = "";
     public DateTime LastCheckUtc { get; set; }
+    /// <summary>看过哪一版的“新功能”。空 = 1.0.8 及以前的老配置。</summary>
+    public string SeenVersion { get; set; } = "";
 }
 
 /// <summary>语音包：点一下就把一段音频放给队友听（经虚拟麦克风）。</summary>
