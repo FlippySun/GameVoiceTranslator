@@ -152,6 +152,28 @@ public class ReviewTests
         finally { Directory.Delete(dir, true); }
     }
 
+    /// <summary>离线一个词都没听到（一段杂音）：按空结果参与挑选，排在后面；整批都是杂音也不当成失败。</summary>
+    [Fact]
+    public async Task Recognize_NoWordsIsAnEmptyResult()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "gvt-nowords-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "20260101-200100-recv-1.wav");
+            using (var w = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(16000, 16, 1)))
+                w.Write(new byte[32000], 0, 32000);
+            var clip = new ReviewClip("s", "接收", 1, DateTime.Now, "Yeah, go.", "", "done", path, 1);
+            var results = await SessionReview.RecognizeAsync(new[] { clip }, (_, _, _) =>
+                    Task.FromException<string>(new GVT.Core.Aliyun.DashScopeException("识别失败 400: {\"code\":\"CLIENT_ERROR\",\"message\":\"ASR_RESPONSE_HAVE_NO_WORDS\"}")),
+                null, CancellationToken.None);
+            Assert.Equal("", results[path]);
+            var pick = Assert.Single(SessionReview.Pick(new[] { clip }, results, _ => false));
+            Assert.True(pick.Score <= 0.4);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Fact]
     public void FlagKey_StaysUnboundWhenAlreadyUsed()
     {

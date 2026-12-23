@@ -158,6 +158,12 @@ public static class SessionReview
                     {
                         await delay(TimeSpan.FromSeconds(3 << attempt), token).ConfigureAwait(false);
                     }
+                    catch (DashScopeException ex) when (ex.Message.Contains("ASR_RESPONSE_HAVE_NO_WORDS"))
+                    {
+                        // 离线一个词都没听到（多半是一段杂音）：当成空结果参与挑选，不算失败
+                        lock (results) results[clip.AudioPath] = "";
+                        break;
+                    }
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !token.IsCancellationRequested)
