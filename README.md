@@ -27,7 +27,10 @@
 - **说错了来得及撤回**：说话过程中浮窗显示识别到的中文（已确认的正常显示，还可能变的部分淡色显示）；松开后发现不对，快速双击按住说话键就能取消，英文默认等 0.5 秒才发出，浮窗有倒计时。
 - **玩哪个游戏就自动用哪个术语包**：认出你正在玩的游戏就自动换成对应的术语包，自己手动选过的听你的。内置使命召唤（DMZ / 多人）、三角洲行动、CS2、无畏契约、Apex 英雄、绝地求生、漫威争锋 7 个游戏的术语包（每个 145–250 个专有名词和黑话，枪名保留英文），“社区术语包”里可以下载守望先锋、彩虹六号：围攻。术语同时用于识别热词和翻译约束；“术语”页可以改写、屏蔽、添加自己的词，导入导出术语包；在对话记录里改正过的词，经你同意后可以一键提交给开发者改进内置术语包。
 - **更快听到队友**：队友一停顿就先翻译、先合成，说完和预想的一样就直接播；left、behind、one shot 这类短报点直接查表，不等大模型。
-- **语音包**：自带 38 段常用梗音频，点一下就放给队友听，也可以拖入自己的音频。
+- **队友叫你、问你时提醒**：队友叫你的名字、问你或请你帮忙时，播报前先响一声，这句在对话和浮窗里高亮。在“术语 → 我和队友”填上游戏 ID 和中文叫法，名字在翻译里保留原样。
+- **赛后复盘**：停止翻译后用更准的离线识别把这一局的录音重听一遍，挑出最可疑的约 10 句请你判对错，反复听错的词一键加进术语；游戏里按 F5 记下“刚才那句不对”。
+- **语气跟着你**：按住说话时喊得急，英文也读得急一点（语速和音量，音色不变）；队友连着说、播报排队时自动读快一点。
+- **语音包**：自带 38 段常用梗音频，点一下就放给队友听，也可以拖入自己的音频；设一个轮盘键，游戏里按住它滑动鼠标就能发，不用切窗口。
 - **区分不同队友（试验）**：在本机按声音特征把队友分成“队友 A / B / C”并用颜色标出，可以改名，也可以让不同队友用不同的中文音色。声纹只在内存里，不上传。
 - **对话记录里直接纠错**：鼠标移到某句话上点“反馈”，标记听错、翻错、不该跳过，或者直接改正这个词以后该怎么翻，下一句就生效。停止后弹出本局报告。
 - **断线自己接上**：耳机、麦克风拔掉再插回，或者断网又恢复，翻译自动继续，不用重新点开始。只等原来那个设备回来，绝不偷偷换成别的设备。
@@ -62,6 +65,10 @@
 | 声音 | 设置 | English 界面 |
 |---|---|---|
 | <img src="docs/images/voice.png" width="300"/> | <img src="docs/images/settings.png" width="300"/> | <img src="docs/images/home-en.png" width="300"/> |
+
+| 赛后复盘 | 语音包轮盘 | 我和队友 |
+|---|---|---|
+| <img src="docs/images/review.png" width="300"/> | <img src="docs/images/wheel.png" width="300"/> | <img src="docs/images/terms-players.png" width="300"/> |
 
 ## 🧭 工作原理
 
@@ -111,6 +118,8 @@
 | F9（按住） | 暂停中文播报，听队友原声 |
 | F10 | 在自己耳机里重播上一句中文 |
 | F11 | 停止 / 恢复中文播报 |
+| F5 | 刚才那句不对：记下刚出结果的那一句，停止后在复盘里处理 |
+| 语音包轮盘键（默认不设） | 按住弹出轮盘，滑动鼠标选一段、松手发给队友 |
 | F6 | 编辑浮窗：拖动、改大小、调样式；再按一次锁定 |
 
 ## 💰 费用
@@ -228,7 +237,7 @@ installer/        Inno Setup 安装包脚本
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs such as Overwatch and Rainbow Six Siege can be downloaded in the app) and switches to the right pack when you launch a game. It answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard, can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs such as Overwatch and Rainbow Six Siege can be downloaded in the app) and switches to the right pack when you launch a game. It answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard with a hold-to-open mouse wheel, chimes when a teammate calls your name or asks you something, speaks your English a bit faster and louder when you shout, lets you review a session afterwards with a more accurate offline recognizer, can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases.
 
 Before you start, it makes one tiny real request to each service, so a wrong key, an overdue account or a network problem shows up right away, and a three-step sound check confirms that your mic, the translated voice and your teammates' audio all get through. If a headset is unplugged or the network drops, translation picks up again once it is back, without ever switching to a different device. Spending is calculated from the usage the platform reports, with totals for today and this month and an adjustable per-session limit.
 
