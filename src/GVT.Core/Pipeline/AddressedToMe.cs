@@ -46,7 +46,7 @@ public static partial class AddressedToMe
         return false;
     }
 
-    /// <summary>识别结果里可能把游戏 ID 拆成几个词（FlippySun → flippy sun），连着的几个词拼起来比。</summary>
+    /// <summary>识别结果里可能把游戏 ID 拆成几个词（NightOwl → night owl），连着的几个词拼起来比。</summary>
     private static bool NameIn(string lowerText, IReadOnlyList<string> names)
     {
         var words = Words().Matches(lowerText).Select(m => m.Value.Replace("'", "")).ToList();
@@ -58,7 +58,7 @@ public static partial class AddressedToMe
             {
                 var joined = "";
                 for (int j = i; j < words.Count && joined.Length < key.Length; j++) joined += words[j];
-                // 名字后面带 's 也算（Flippy's down）
+                // 名字后面带 's 也算（Owl's down）
                 if (joined == key || joined == key + "s") return true;
             }
         }

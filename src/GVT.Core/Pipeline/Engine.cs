@@ -607,7 +607,7 @@ public sealed class Engine : IDisposable
         if (Receive != null) Receive.Options.CatchUp = on;
     }
 
-    private bool IsAddressedToMe(string english) => AddressedToMe.Check(english);
+    private bool IsAddressedToMe(string english) => AddressedToMe.Check(english, PlayerNames.Mine(_glossary.Entries));
 
     public void SetAskedAlert(bool on)
     {

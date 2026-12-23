@@ -157,7 +157,7 @@ static class AsrAb
             DisfluencyRemoval = v.Disfluency,
         };
         Charge used = default;
-        await using var s = DashScopeServices.StartAsr(dc, key, req, u => used = u);
+        var s = DashScopeServices.StartAsr(dc, key, req, u => used = u);
         const int chunk = 1600;
         for (int off = 0; off < c.Samples.Length; off += chunk)
         {

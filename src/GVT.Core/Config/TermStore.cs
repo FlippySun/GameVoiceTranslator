@@ -224,6 +224,15 @@ public sealed class TermStore
         SaveMy();
     }
 
+    /// <summary>整体替换“我和队友”的名字（所有术语包都生效）。</summary>
+    public void SetPlayers(IEnumerable<GlossaryEntry> players)
+    {
+        var list = players.Where(PlayerNames.IsPerson).ToList();
+        My.Entries.RemoveAll(PlayerNames.IsPerson);
+        My.Entries.AddRange(list);
+        SaveMy();
+    }
+
     // ---------- 导入 / 导出 ----------
 
     /// <summary>导入一个术语包文件。和内置包同 id 时改成“id-custom”，不覆盖内置包。返回导入后的包。</summary>
@@ -258,7 +267,8 @@ public sealed class TermStore
             GameZh = g.GameZh,
             GameEn = g.GameEn,
             Processes = Find(g.PackId)?.Processes?.ToList(),
-            Entries = g.Entries.Select(e => { var c = e.Clone(); c.Pack = null; c.Disabled = false; return c; }).ToList(),
+            // 导出的术语包是拿去分享的，不带队友和自己的名字
+            Entries = g.Entries.Where(e => !PlayerNames.IsPerson(e)).Select(e => { var c = e.Clone(); c.Pack = null; c.Disabled = false; return c; }).ToList(),
             Callouts = new Dictionary<string, string>(g.Callouts),
         };
         File.WriteAllText(file, JsonSerializer.Serialize(p, AppConfig.JsonOptions));

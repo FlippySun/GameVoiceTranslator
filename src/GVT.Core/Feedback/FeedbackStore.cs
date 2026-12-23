@@ -215,7 +215,13 @@ public sealed class FeedbackStore
         if (includeAudio && System.IO.Directory.Exists(AudioDirectory))
             foreach (var f in System.IO.Directory.EnumerateFiles(AudioDirectory, "*.wav"))
                 AddFile(f, "audio/" + Path.GetFileName(f));
-        AddFile(Path.Combine(configDir, "my-terms.json"), "my-terms.json");
+        // 我的术语里的队友和自己的名字不外传
+        var myTerms = SafeFile.ReadJson<MyTerms>(Path.Combine(configDir, "my-terms.json"), AppConfig.JsonOptions);
+        if (myTerms?.Entries != null)
+        {
+            myTerms.Entries.RemoveAll(PlayerNames.IsPerson);
+            AddText("my-terms.json", JsonSerializer.Serialize(myTerms, AppConfig.JsonOptions));
+        }
 
         var cfgPath = Path.Combine(configDir, "config.json");
         if (File.Exists(cfgPath))

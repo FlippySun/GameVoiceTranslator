@@ -31,9 +31,9 @@ public class AddressedToMeTests
     public void CalloutsAndRhetoricAreNot(string english) => Assert.False(AddressedToMe.Check(english));
 
     [Theory]
-    [InlineData("Flippy, on your left.", true)]
-    [InlineData("flippy sun is down.", true)]
-    [InlineData("The flipper is over there.", false)]
+    [InlineData("Owl, on your left.", true)]
+    [InlineData("night owl is down.", true)]
+    [InlineData("The owlet is over there.", false)]
     public void OwnNameIsAlwaysFlagged(string english, bool expected)
-        => Assert.Equal(expected, AddressedToMe.Check(english, ["FlippySun", "Flippy"]));
+        => Assert.Equal(expected, AddressedToMe.Check(english, ["NightOwl", "Owl"]));
 }

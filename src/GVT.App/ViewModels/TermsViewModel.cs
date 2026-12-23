@@ -72,6 +72,7 @@ public sealed partial class TermsViewModel : PageViewModel
     {
         Community = new CommunityPacksViewModel(services, this);
         Suggestions = new SuggestionsViewModel(services, feedback);
+        Players = new PlayerNamesViewModel(services);
         Loading = true;
         ReloadPacks();
         SelectedPack = S.Terms.Find(S.Terms.Current.PackId);
@@ -86,6 +87,7 @@ public sealed partial class TermsViewModel : PageViewModel
 
     public CommunityPacksViewModel Community { get; }
     public SuggestionsViewModel Suggestions { get; }
+    public PlayerNamesViewModel Players { get; }
 
     /// <summary>换了术语包（主窗口更新控制台上的术语包名字）。</summary>
     public event Action? ActivePackChanged;
@@ -195,7 +197,8 @@ public sealed partial class TermsViewModel : PageViewModel
         var builtIn = chain.SelectMany(id => S.Terms.Find(id)!.Entries).ToList();
 
         var rows = new List<TermRow>();
-        foreach (var e in g.Entries)
+        // 名字在“我和队友”里管理，不混进术语列表
+        foreach (var e in g.Entries.Where(e => !PlayerNames.IsPerson(e)))
         {
             var my = inScope.LastOrDefault(m => !m.Disabled && m.SameTerm(e));
             rows.Add(my == null
@@ -218,8 +221,8 @@ public sealed partial class TermsViewModel : PageViewModel
             rows = rows.Where(r => new[] { r.Entry.Zh, r.Entry.En, r.ZhExtra, r.EnExtra, r.Entry.Note }.Any(s => s?.Contains(q, StringComparison.OrdinalIgnoreCase) == true));
         var list = rows.OrderBy(r => r.Kind == TermRow.RowKind.BuiltIn ? 1 : 0).ThenBy(r => Array.IndexOf(Categories, r.Category) is var i && i < 0 ? 99 : i).ToList();
         Rows = list;
-        int total = S.Terms.Current.Entries.Count;
-        CountText = T("当前生效 {0} 个词 · 我的术语 {1} 条", total, S.Terms.My.Entries.Count) + (list.Count != total ? " · " + T("显示 {0} 条", list.Count) : "");
+        int total = S.Terms.Current.Entries.Count(e => !PlayerNames.IsPerson(e));
+        CountText = T("当前生效 {0} 个词 · 我的术语 {1} 条", total, S.Terms.My.Entries.Count(e => !PlayerNames.IsPerson(e))) + (list.Count != total ? " · " + T("显示 {0} 条", list.Count) : "");
     }
 
     public override void RefreshLanguage()
@@ -390,4 +393,7 @@ public sealed partial class TermsViewModel : PageViewModel
 
     [RelayCommand]
     private void OpenSuggestions() => Suggestions.Open();
+
+    [RelayCommand]
+    private void OpenPlayers() => Players.Open();
 }

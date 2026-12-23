@@ -29,6 +29,13 @@
                         <TextBlock Text="{l:T '社区术语包'}" Margin="6,0,0,0"/>
                     </StackPanel>
                 </Button>
+                <Button Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Command="{Binding OpenPlayersCommand}"
+                        ToolTip="{l:T '填上常一起玩的游戏 ID：翻译里保留原名，队友叫你时提醒'}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE716;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Text="{l:T '我和队友'}" Margin="6,0,0,0"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="{l:T '术语'}" Style="{StaticResource T.H1}" VerticalAlignment="Center"/>
@@ -239,6 +246,89 @@
                 </ListBox>
             </DockPanel>
         </Border>
+
+        <!-- ========== 我和队友 ========== -->
+        <Grid Grid.RowSpan="3" Background="#99000000" DataContext="{Binding Players}" Visibility="{Binding IsOpen, Converter={StaticResource Vis}}">
+            <Border Style="{StaticResource FloatCard}" Width="620" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <DockPanel MaxHeight="600">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="{l:T '我和队友'}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" FontFamily="{StaticResource F.Display}"/>
+                        <TextBlock Text="{l:T '翻译里保留游戏 ID，不会被翻成别的词。中文叫法（如“老王”）可不填；简称是队友怎么叫，多个用逗号分开。名字只存在本机，不会进反馈包和分享的术语包。'}"
+                                   Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Command="{Binding CloseCommand}" IsCancel="True"/>
+                                <Button Style="{StaticResource BtnPrimary}" Padding="14,0" Margin="8,0,0,0" Content="{l:T '保存'}" Command="{Binding SaveCommand}"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Error}" Foreground="{StaticResource B.Danger}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,6,0">
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="40"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{l:T '游戏 ID'}" Style="{StaticResource T.Label}"/>
+                                <TextBlock Grid.Column="2" Text="{l:T '中文叫法'}" Style="{StaticResource T.Label}"/>
+                                <TextBlock Grid.Column="4" Text="{l:T '简称'}" Style="{StaticResource T.Label}"/>
+                            </Grid>
+                            <TextBlock Text="{l:T '我自己（队友叫到时提醒）'}" Style="{StaticResource T.Caption}" Margin="0,0,0,4"/>
+                            <Grid DataContext="{Binding Me}" Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="40"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="MyIdBox" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Grid.Column="2" Text="{Binding ZhNames, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Grid.Column="4" Text="{Binding Aliases, UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
+                            <TextBlock Text="{l:T '常一起玩的队友'}" Style="{StaticResource T.Caption}" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding Mates}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="10"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="40"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Column="2" Text="{Binding ZhNames, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <TextBox Grid.Column="4" Text="{Binding Aliases, UpdateSourceTrigger=PropertyChanged}"/>
+                                            <Button Grid.Column="5" Style="{StaticResource BtnGhost}" Padding="6,2" Margin="6,0,0,0" ToolTip="{l:T '删掉这个人'}"
+                                                    Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <TextBlock Text="&#xE74D;" FontFamily="{StaticResource F.Icon}" FontSize="12"/>
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Style="{StaticResource BtnGhost}" HorizontalAlignment="Left" Command="{Binding AddCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{l:T '添加队友'}" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
 
         <!-- ========== 社区术语包 ========== -->
         <Grid Grid.RowSpan="3" Background="#99000000" DataContext="{Binding Community}" Visibility="{Binding IsOpen, Converter={StaticResource Vis}}">

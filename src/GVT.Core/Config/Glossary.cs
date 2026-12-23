@@ -159,8 +159,11 @@ public sealed class Glossary
         foreach (var e in Entries.Where(e => e.Hotword))
         {
             var words = direction == Direction.ZhToEn ? new[] { e.Zh }.Concat(e.ZhAliases) : new[] { e.En }.Concat(e.EnAliases);
-            // 中文热词只要含汉字的写法（保留英文原名的词条，Zh 可能就是英文）
-            foreach (var w in words.Select(w => w.Trim()).Where(w => w.Length >= 2 && (direction == Direction.EnToZh || HasCjk(w)))) d[w] = weight;
+            // 中文热词只要含汉字的写法（保留英文原名的词条，Zh 可能就是英文）；
+            // 队友名字例外：说中文时也常直接叫英文 ID
+            bool person = PlayerNames.IsPerson(e);
+            if (person && direction == Direction.ZhToEn) words = words.Append(e.En);
+            foreach (var w in words.Select(w => w.Trim()).Where(w => w.Length >= 2 && (person || direction == Direction.EnToZh || HasCjk(w)))) d[w] = weight;
         }
         return d;
     }
@@ -187,7 +190,7 @@ public sealed class Glossary
     {
         var srcWords = System.Text.RegularExpressions.Regex.Matches(source.ToLowerInvariant(), "[a-z]+").Select(m => m.Value).ToList();
         string? invented = null;
-        foreach (var e in Entries)
+        foreach (var e in Entries.Where(e => !PlayerNames.IsPerson(e)))
         {
             var zhForms = new[] { e.Zh }.Concat(e.ZhAliases)
                 .Where(z => !string.IsNullOrWhiteSpace(z) && (z.Length >= 3 || z == "撤离") && !z.Any(c => c is >= 'A' and <= 'z'));
@@ -218,9 +221,11 @@ public sealed class Glossary
         var head = direction == Direction.ZhToEn
             ? $"这是{GameZh}的组队语音，玩家用中文口语交流战术、报点和物资，句子通常很短。常用词有："
             : $"Team voice chat in {GameEn}. {(string.IsNullOrWhiteSpace(TeammateNote) ? "" : TeammateNote.Trim() + " ")}Teammates speak casual, short English about tactics, callouts and loot. Common words: ";
+        // 队友那一路不带名单：实测名字本来就认得出，带了反而让别的句子跟着变（docs/research/player-names.md）
+        var entries = direction == Direction.ZhToEn ? Entries : Entries.Where(e => !PlayerNames.IsPerson(e)).ToList();
         var words = direction == Direction.ZhToEn
-            ? Entries.Where(e => e.Hotword).Select(e => e.Zh).Concat(Entries.Select(e => e.Zh))
-            : Entries.Where(e => e.Hotword).Select(e => e.En).Concat(Entries.Select(e => e.En));
+            ? entries.Where(e => e.Hotword).Select(e => e.Zh).Concat(entries.Select(e => e.Zh))
+            : entries.Where(e => e.Hotword).Select(e => e.En).Concat(entries.Select(e => e.En));
         var sep = direction == Direction.ZhToEn ? "、" : ", ";
         var sb = new StringBuilder(head);
         int n = 0;
@@ -239,7 +244,7 @@ public sealed class Glossary
     {
         var words = direction == Direction.ZhToEn
             ? Entries.SelectMany(e => new[] { e.Zh }.Concat(e.ZhAliases)).Concat(Entries.Select(e => e.En))
-            : Entries.SelectMany(e => new[] { e.En }.Concat(e.EnAliases));
+            : Entries.Where(e => !PlayerNames.IsPerson(e)).SelectMany(e => new[] { e.En }.Concat(e.EnAliases));
         var sb = new StringBuilder();
         foreach (var w in words.Where(w => !string.IsNullOrWhiteSpace(w)).Distinct())
         {

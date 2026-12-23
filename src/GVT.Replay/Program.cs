@@ -152,6 +152,9 @@ try
         case "spk-eval" when args.Length > 1:
             return SpkEval.Run(args[1], Opt("--lab", "") is { Length: > 0 } lab ? lab : null, Opt("--utt", "") is { Length: > 0 } utt ? utt : null,
                 Opt("--session", "") is { Length: > 0 } ses ? ses : null, float.Parse(Opt("--threshold", "0.5"), System.Globalization.CultureInfo.InvariantCulture));
+        case "names":
+            return await NamesProbe.RunAsync(cfg, SecretStore.GetApiKey()!, Opt("--utt", Path.Combine(GVT.Core.Pipeline.Log.LogDirectory, "utterances")),
+                Opt("--names", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--others", "300")), Opt("--out", "names-probe.tsv"));
         case "asked":
             return AskedProbe.Run(Opt("--utt", Path.Combine(GVT.Core.Pipeline.Log.LogDirectory, "utterances")),
                 Opt("--names", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--sample", "100")));

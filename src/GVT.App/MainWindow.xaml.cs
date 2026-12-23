@@ -199,6 +199,14 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         await Task.Delay(600);
         SavePng(this, System.IO.Path.Combine(dir, "terms-suggestions.png"));
         _termsVm.Suggestions.IsOpen = false;
+        _termsVm.Players.Open();
+        _termsVm.Players.Me.Id = "NightOwl";
+        _termsVm.Players.Me.Aliases = "Owl";
+        _termsVm.Players.Mates[0] = new ViewModels.PlayerRow { Id = "Wang_Iron", ZhNames = "老王", Aliases = "Wang" };
+        _termsVm.Players.Mates.Add(new ViewModels.PlayerRow { Id = "Bluebird77", ZhNames = "蓝鸟" });
+        await Task.Delay(600);
+        SavePng(this, System.IO.Path.Combine(dir, "terms-players.png"));
+        _termsVm.Players.IsOpen = false;
         NavHome.IsChecked = true;
         ShowUpdateBanner(new GVT.Core.Maintenance.ReleaseInfo(new Version(1, 0, 4), "v1.0.4", "1.0.4",
             "## 新功能\n- **术语包**：按游戏切换\n- 对话记录里可以直接纠错", "", "GameVoiceTranslator-Setup-1.0.4.exe", "", 0, ""));

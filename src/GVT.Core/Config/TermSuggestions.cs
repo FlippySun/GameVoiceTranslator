@@ -51,7 +51,7 @@ public static class TermSuggestions
             .Where(f => !string.IsNullOrWhiteSpace(f.TermWord)).Select(f => f.TermWord.Trim()), StringComparer.OrdinalIgnoreCase);
         var current = store.Current.PackId;
         var list = new List<TermSuggestion>();
-        foreach (var e in store.My.Entries)
+        foreach (var e in store.My.Entries.Where(e => !PlayerNames.IsPerson(e)))
         {
             var pack = string.IsNullOrWhiteSpace(e.Pack) ? current : e.Pack!;
             var builtIn = store.Build(pack, "", includeMine: false).Entries.FirstOrDefault(b => b.SameTerm(e));
