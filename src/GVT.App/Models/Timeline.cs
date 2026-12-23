@@ -198,6 +198,10 @@ public sealed class TimelineItem : Observable
     public bool IsFaded => State is ItemState.Skipped;
     public bool IsError => State is ItemState.Error;
 
+    private bool _askedYou;
+    /// <summary>队友这句在找我（叫名字、问我、请我帮忙），卡片和浮窗高亮。</summary>
+    public bool AskedYou { get => _askedYou; set => Set(ref _askedYou, value); }
+
     private bool _hasFeedback;
     /// <summary>这句已经反馈过（卡片上一直显示“已反馈”）。</summary>
     public bool HasFeedback { get => _hasFeedback; set { if (Set(ref _hasFeedback, value)) Raise(nameof(FeedbackText)); } }
@@ -273,6 +277,7 @@ public sealed class TimelineStore
                 break;
             case SubtitleKind.Translation:
                 item.Translation = e.Text;
+                item.AskedYou = e.AskedYou;
                 // 设了“发出前等一下”：先显示“即将发出”，开始播了才算发给队友
                 item.State = e.HoldMs > 0 ? ItemState.Holding : ItemState.Done;
                 break;

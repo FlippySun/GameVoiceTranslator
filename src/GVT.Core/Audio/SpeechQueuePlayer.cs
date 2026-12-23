@@ -29,6 +29,10 @@ public sealed class SpeechSlot
 
     /// <summary>已经交给播放器的全部源音频（用于本地重播）。</summary>
     public List<float[]> History { get; } = new();
+
+    /// <summary>这句开头先放的提示音（源采样率）。第一段译音到了才一起进队列，不记进 History。</summary>
+    internal float[]? Intro;
+    public void SetIntro(float[] samples) => Intro = samples;
 }
 
 /// <summary>
@@ -99,7 +103,13 @@ public sealed class SpeechQueuePlayer : ISampleProvider
     public void Append(SpeechSlot slot, ReadOnlySpan<float> monoSource)
     {
         if (slot.Cancelled || monoSource.Length == 0) return;
+        if (Interlocked.Exchange(ref slot.Intro, null) is { } intro) Push(slot, intro);
         slot.History.Add(monoSource.ToArray());
+        Push(slot, monoSource);
+    }
+
+    private void Push(SpeechSlot slot, ReadOnlySpan<float> monoSource)
+    {
         slot.Resampler ??= new LinearResampler(_sourceRate, WaveFormat.SampleRate, 1);
         var data = slot.Resampler.Process(monoSource);
         if (data.Length == 0) return;

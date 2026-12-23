@@ -120,6 +120,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         SelectHold(_cfg.Send.HoldBeforeSendMs);
         (_cfg.Receive.ListenMode == ReceiveListenMode.Both ? ListenBoth : ListenFirst).IsChecked = true;
         CatchUpCheck.IsChecked = _cfg.Receive.SpeedUpWhenBehind;
+        AskedCheck.IsChecked = _cfg.Receive.AlertWhenAsked;
         // 每一步单独兜底：某一步出错（例如 1.0.4 的托盘图标）只记日志，不能连带跳过后面的快捷键、状态刷新
         Step("声音", InitVoices);
         Step("浮窗", LoadOverlaySettings);
@@ -641,6 +642,13 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         _cfg.Save();
     }
 
+    private void Asked_Click(object sender, RoutedEventArgs e)
+    {
+        _cfg.Receive.AlertWhenAsked = AskedCheck.IsChecked == true;
+        _engine?.SetAskedAlert(_cfg.Receive.AlertWhenAsked);
+        _cfg.Save();
+    }
+
     private async void PlayClip_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: TimelineItem item }) return;
@@ -966,6 +974,9 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         Say("接收", 1, "Copy that, I'm holding the stairs. One's cracked.", "收到，我守楼梯。有一个破甲了。");
         Say("接收", 2, "兄弟我在B点", "", "对方说的是中文，不播报");
         Say("发送", 2, "我们只做任务，不打人", "We're only doing contracts, not fighting.");
+        _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Source, "I'm down by the stairs, can you res me?", DateTime.Now));
+        _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Translation, "我倒在楼梯那儿了，能拉我一下吗？", DateTime.Now) { AskedYou = true });
+        _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Speaker, "B", DateTime.Now));
         _timeline.Apply(new SubtitleEvent("接收", 3, SubtitleKind.Partial, "where is the exfil", DateTime.Now));
         var tone = Enumerable.Range(0, 24000).Select(i => 0.1f * MathF.Sin(i * 0.05f)).ToArray();
         _timeline.AttachAudio("发送", 2, tone, 48000);

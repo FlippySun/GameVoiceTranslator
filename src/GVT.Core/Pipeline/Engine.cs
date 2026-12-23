@@ -229,6 +229,7 @@ public sealed class Engine : IDisposable
             Speakers = Speakers,
             VoiceForSpeaker = VoiceForSpeaker,
             CatchUp = c.SpeedUpWhenBehind,
+            AddressedToMe = c.AlertWhenAsked ? IsAddressedToMe : null,
             Speculate = c.SpeculativeTranslate,
             MaxSpeculations = c.MaxSpeculationsPerUtterance,
             Quick = Quick = c.QuickCallouts ? new QuickTranslations(_glossary, LoadTranslationCache()) : null,
@@ -604,6 +605,13 @@ public sealed class Engine : IDisposable
     public void SetCatchUp(bool on)
     {
         if (Receive != null) Receive.Options.CatchUp = on;
+    }
+
+    private bool IsAddressedToMe(string english) => AddressedToMe.Check(english);
+
+    public void SetAskedAlert(bool on)
+    {
+        if (Receive != null) Receive.Options.AddressedToMe = on ? IsAddressedToMe : null;
     }
 
     public void SetListenMode(ReceiveListenMode mode)

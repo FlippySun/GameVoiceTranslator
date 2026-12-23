@@ -163,6 +163,8 @@ public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKin
     /// 发出前还要等多久（毫秒）。Translation 上非 0 表示这句不会马上发出（先显示“即将发出”）；Holding 上是从此刻起的倒计时。
     /// </summary>
     public int HoldMs { get; init; }
+    /// <summary>Translation 上：队友这句在找我（叫名字、问我、请我帮忙）。</summary>
+    public bool AskedYou { get; init; }
 }
 
 public sealed class LatencyRecord

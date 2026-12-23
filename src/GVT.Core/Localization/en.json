@@ -902,5 +902,8 @@
   "大约要 {0} 分钟，不想等可以中途点“先看已经听完的”。": "This takes about {0} min. You can click \"Show what's done\" at any time.",
   "先看已经听完的": "Show what's done",
   "积压时读快一点": "Talk faster when behind",
+  "找你的话提醒": "Alert when it's for me",
+  "在找你": "For you",
+  "队友叫你的名字、问你或请你帮忙时，播报前先响一声，这句在对话和浮窗里高亮。按固定规则判断，偶尔会漏掉或多提醒。立即生效。": "When a teammate says your name, asks you something or asks for help, a chime plays before that line is read out, and the line is highlighted in the chat and the overlay. It follows fixed rules, so it may occasionally miss one or alert too often. Applies right away.",
   "队友连着说、中文播报排队超过约 1.5 秒时，后面的句子读快约四分之一，追上后恢复。旧的 Qwen3 音色不能调语速。立即生效。": "When teammates talk non-stop and more than about 1.5 s of speech is waiting to play, the following lines are read about 25% faster, then back to normal once caught up. Older Qwen3 voices can't change speed. Applies right away."
 }

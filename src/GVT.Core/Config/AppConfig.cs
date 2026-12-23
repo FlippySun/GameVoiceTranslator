@@ -336,6 +336,8 @@ public sealed class ReceiveConfig
     public bool SkipBackchannel { get; set; } = true;
     /// <summary>中文播报排队时，后面的句子读快一点，追上后恢复。</summary>
     public bool SpeedUpWhenBehind { get; set; } = true;
+    /// <summary>队友叫我、问我、请我帮忙时，播报前响一声，浮窗高亮。</summary>
+    public bool AlertWhenAsked { get; set; } = true;
     /// <summary>翻译模型没把握时在中文播报前加的提示。</summary>
     public string LowConfidencePrefix { get; set; } = "可能是，";
 

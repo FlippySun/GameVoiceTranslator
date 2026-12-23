@@ -118,6 +118,38 @@ public class ChannelTests
         Assert.Equal([1.0], svc.Voices.Select(v => Math.Round(v.Rate, 2)));
     }
 
+    /// <summary>队友找我的话：播报前先响提示音、字幕带标记；提示音不进重听记录。闲聊不响。</summary>
+    [Fact]
+    public async Task AskedYou_ChimesFirst_AndStaysOutOfReplay()
+    {
+        var (ch, player, svc, done) = Make(Direction.EnToZh);
+        ch.Options.AddressedToMe = s => AddressedToMe.Check(s);
+        var marks = new List<bool>();
+        ch.Subtitle += e => { if (e.Kind == SubtitleKind.Translation) lock (marks) marks.Add(e.AskedYou); };
+        var replay = new List<float[]>();
+        ch.AudioReady += (_, pcm) => { lock (replay) replay.Add(pcm); };
+
+        async Task<List<float>> Say(string english, int count)
+        {
+            svc.AsrResults.Enqueue(() => Task.FromResult(english));
+            svc.TtsValues.Enqueue(0.3f);
+            ch.BeginUtterance(new float[160]);
+            ch.EndUtterance();
+            var played = await DrainAsync(player, 5000);
+            await WaitFor(() => done.Count == count, player);
+            return played;
+        }
+
+        var asked = await Say("Can you res me?", 1);
+        Assert.True(asked.FindIndex(v => Math.Abs(v - 0.3f) < 0.001f) > 1000); // 前面是提示音
+        await WaitFor(() => replay.Count == 1, player);
+        Assert.All(replay[0], v => Assert.Equal(0.3f, v, 3));
+
+        var chatter = await Say("They are pushing the bridge.", 2);
+        Assert.All(chatter, v => Assert.Equal(0.3f, v, 3));
+        Assert.Equal([true, false], marks);
+    }
+
     private static (TranslationChannel ch, SpeechQueuePlayer player, FakeServices svc, List<LatencyRecord> done) Make(
         Direction dir = Direction.ZhToEn, bool skipIfTarget = false, int backupMs = 1200, bool englishCheck = false)
     {

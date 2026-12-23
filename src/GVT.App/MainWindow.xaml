@@ -106,6 +106,8 @@
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Text="{Binding Route}" Style="{StaticResource T.Label}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="AskedMark" Text="{l:T '在找你'}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource B.Warn}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
                                 <Ellipse x:Name="BusyDot" Style="{StaticResource PulseDot}" Width="6" Height="6" Margin="10,0,4,0"
                                          Fill="{StaticResource B.Mate}" Tag="{Binding IsBusy}"
                                          Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"/>
@@ -158,6 +160,10 @@
                     <Setter TargetName="PlayGlyph" Property="Text" Value="&#xE71A;"/>
                     <Setter TargetName="PlayGlyph" Property="Margin" Value="0"/>
                     <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource B.BorderStrong}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AskedYou}" Value="True">
+                    <Setter TargetName="AskedMark" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource B.Warn}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSystem}" Value="True">
                     <Setter TargetName="Card" Property="Visibility" Value="Collapsed"/>
@@ -399,6 +405,12 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{l:T '积压时读快一点'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
                                         <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '队友连着说、中文播报排队超过约 1.5 秒时，后面的句子读快约四分之一，追上后恢复。旧的 Qwen3 音色不能调语速。立即生效。'}"/>
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="AskedCheck" Style="{StaticResource Toggle}" Margin="0,12,0,0" Click="Asked_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{l:T '找你的话提醒'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
+                                        <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '队友叫你的名字、问你或请你帮忙时，播报前先响一声，这句在对话和浮窗里高亮。按固定规则判断，偶尔会漏掉或多提醒。立即生效。'}"/>
                                     </StackPanel>
                                 </CheckBox>
                                 <StackPanel Orientation="Horizontal" Margin="0,16,0,6">

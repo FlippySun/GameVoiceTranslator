@@ -16,6 +16,8 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
+                <!-- 队友这句在找你：整行垫一层黄色 -->
+                <Border x:Name="Hit" Grid.ColumnSpan="2" CornerRadius="6" Background="Transparent"/>
                 <Border x:Name="Bar" Width="3" CornerRadius="2" Margin="0,3,10,3" Background="{StaticResource B.MateGradient}"/>
                 <StackPanel Grid.Column="1">
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,1">
@@ -26,6 +28,8 @@
                                 <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="{Binding Who}"/><Setter Property="Foreground" Value="{Binding WhoBrush}"/></Style></TextBlock.Style>
                             </TextBlock>
                         </Border>
+                        <TextBlock x:Name="AskedMark" Text="{l:T '在找你'}" FontSize="11" FontWeight="Bold" Foreground="#FFFFD23F" Margin="7,0,0,0"
+                                   VerticalAlignment="Center" Visibility="Collapsed"/>
                         <TextBlock x:Name="StateLine" Text="{Binding StateText}" FontSize="11" Foreground="#99FFFFFF" Margin="7,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                     <!-- 识别中还没确认的尾巴淡色显示在后面（可能还会变） -->
@@ -45,6 +49,11 @@
                     <Setter TargetName="TagText" Property="Text" Value="{l:T '我'}"/>
                     <Setter TargetName="TagText" Property="Foreground" Value="{StaticResource B.Me}"/>
                     <Setter TargetName="Primary" Property="Foreground" Value="{Binding DataContext.MeBrush, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AskedYou}" Value="True">
+                    <Setter TargetName="AskedMark" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Hit" Property="Background" Value="#38FFD23F"/>
+                    <Setter TargetName="Bar" Property="Background" Value="#FFFFD23F"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsSystem}" Value="True">
                     <Setter TargetName="Bar" Property="Background" Value="#66FFFFFF"/>

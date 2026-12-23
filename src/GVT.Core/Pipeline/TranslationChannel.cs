@@ -61,6 +61,8 @@ public sealed class ChannelOptions
     public Func<string?, TtsVoice>? VoiceForSpeaker { get; set; }
     /// <summary>播报积压时后面的句子读快一点（接收方向）。可在运行中改，下一句生效。</summary>
     public bool CatchUp { get; set; }
+    /// <summary>队友这句（英文原文）是不是在找我；是的话播报前响一声。null = 不提醒。可在运行中改。</summary>
+    public Func<string, bool>? AddressedToMe { get; set; }
     /// <summary>推测翻译：停顿时（SpeechPaused）先用识别中间结果翻译，最终结果相同就直接用。</summary>
     public bool Speculate { get; init; }
     /// <summary>一句话最多推测几次。</summary>
@@ -709,8 +711,12 @@ public sealed class TranslationChannel
 
         slot.Text = spoken;
         if (_opt.FollowPan && u.EnergySum > 1e-6f) slot.Pan = Math.Clamp(u.PanSum / u.EnergySum, -0.8f, 0.8f);
-        Emit(u.Id, SubtitleKind.Translation, spoken, holdMs: _opt.HoldBeforeSendMs);
+        bool asked = _opt.AddressedToMe?.Invoke(source) == true;
+        Emit(u.Id, SubtitleKind.Translation, spoken, holdMs: _opt.HoldBeforeSendMs, askedYou: asked);
         Translated?.Invoke(tr.Text);
+        // 提示音接在这句前面放（排队时也对得上是哪一句）；后面空一小段再开口
+        if (asked)
+            slot.SetIntro([.. CueProvider.Make(Cue.AskedYou, _services.TtsSampleRate), .. new float[_services.TtsSampleRate / 12]]);
 
         if (_opt.LeadInMs > 0) _player.Append(slot, LeadIn(_services.TtsSampleRate));
 
@@ -1357,8 +1363,8 @@ public sealed class TranslationChannel
         return buf;
     }
 
-    private void Emit(long id, SubtitleKind kind, string text, string tail = "", int holdMs = 0)
-        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now) { Tail = tail, HoldMs = holdMs });
+    private void Emit(long id, SubtitleKind kind, string text, string tail = "", int holdMs = 0, bool askedYou = false)
+        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now) { Tail = tail, HoldMs = holdMs, AskedYou = askedYou });
 
     private void SetStage(ChannelStage s)
     {
