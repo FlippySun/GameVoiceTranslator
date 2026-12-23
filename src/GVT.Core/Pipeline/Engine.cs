@@ -228,6 +228,7 @@ public sealed class Engine : IDisposable
             KeepSingleWords = KeepSingleWordsForReceive(),
             Speakers = Speakers,
             VoiceForSpeaker = VoiceForSpeaker,
+            CatchUp = c.SpeedUpWhenBehind,
             Speculate = c.SpeculativeTranslate,
             MaxSpeculations = c.MaxSpeculationsPerUtterance,
             Quick = Quick = c.QuickCallouts ? new QuickTranslations(_glossary, LoadTranslationCache()) : null,
@@ -598,6 +599,11 @@ public sealed class Engine : IDisposable
     {
         if (Send != null) Send.Options.Tts = _cfg.Send.ToTts(_cfg.DashScope.TtsModel);
         if (Receive != null) Receive.Options.Tts = _cfg.Receive.ToTts(_cfg.DashScope.TtsModel);
+    }
+
+    public void SetCatchUp(bool on)
+    {
+        if (Receive != null) Receive.Options.CatchUp = on;
     }
 
     public void SetListenMode(ReceiveListenMode mode)

@@ -68,7 +68,54 @@ public class ChannelTests
             Asrs.Add(a);
             return a;
         }
-        public ITtsSession PrepareTts(GVT.Core.Config.TtsVoice v) => TtsSessions.TryDequeue(out var t) ? t : new FakeTts(TtsValues.TryDequeue(out var x) ? x : 0f, 3, TtsByText);
+        /// <summary>每次建合成连接用的声音参数。</summary>
+        public readonly List<TtsVoice> Voices = new();
+        public ITtsSession PrepareTts(GVT.Core.Config.TtsVoice v)
+        {
+            lock (Voices) Voices.Add(v);
+            return TtsSessions.TryDequeue(out var t) ? t : new FakeTts(TtsValues.TryDequeue(out var x) ? x : 0f, 3, TtsByText);
+        }
+    }
+
+    /// <summary>永远不出声的合成（模拟卡住）。</summary>
+    private sealed class SilentTts : ITtsSession
+    {
+        public int SampleRate => 16000;
+        public async Task<int> SpeakAsync(string text, Action<float[]> onAudio, CancellationToken ct) { await Task.Delay(Timeout.Infinite, ct); return 0; }
+        public Task CancelAsync() => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    /// <summary>前面还排着很多没播完的中文时，后面的句子读快一点，追上了恢复原速；备用合成用这一句的声音。</summary>
+    [Fact]
+    public async Task Backlog_SpeaksFaster_ThenRecovers()
+    {
+        var (ch, player, svc, done) = Make(Direction.EnToZh, backupMs: 200);
+        ch.Options.CatchUp = true;
+        ch.Options.Tts = new TtsVoice("cosyvoice-x", "v", 1.0, null, null);
+        var queued = player.Enqueue(999, ch.Epoch);
+        player.Append(queued, new float[16000 * 3].Select(_ => 0.1f).ToArray());
+        player.Complete(queued);
+
+        // 积压时：预热的连接是原速，合成时换成快的；快的那条卡住，备用也得是快的
+        svc.TtsSessions.Enqueue(new FakeTts(0f, 0));
+        svc.TtsSessions.Enqueue(new SilentTts());
+        svc.AsrResults.Enqueue(() => Task.FromResult("Two on the left side."));
+        ch.BeginUtterance(new float[160]);
+        ch.EndUtterance();
+        await DrainAsync(player, 5000);
+        await WaitFor(() => done.Count == 1, player);
+        Assert.Equal("done", done[0].Outcome);
+        Assert.Equal([1.0, 1.25, 1.25], svc.Voices.Select(v => Math.Round(v.Rate, 2)));
+
+        // 追上了：原速
+        svc.Voices.Clear();
+        svc.AsrResults.Enqueue(() => Task.FromResult("Push the bridge now."));
+        ch.BeginUtterance(new float[160]);
+        ch.EndUtterance();
+        await DrainAsync(player, 5000);
+        await WaitFor(() => done.Count == 2, player);
+        Assert.Equal([1.0], svc.Voices.Select(v => Math.Round(v.Rate, 2)));
     }
 
     private static (TranslationChannel ch, SpeechQueuePlayer player, FakeServices svc, List<LatencyRecord> done) Make(

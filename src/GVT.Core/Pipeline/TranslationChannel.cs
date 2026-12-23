@@ -59,6 +59,8 @@ public sealed class ChannelOptions
     public SpeakerTracker? Speakers { get; init; }
     /// <summary>某个队友（标签，判断不了为 null）用哪个音色；空 = 都用 Tts。每句调用，设置改了下一句生效。</summary>
     public Func<string?, TtsVoice>? VoiceForSpeaker { get; set; }
+    /// <summary>播报积压时后面的句子读快一点（接收方向）。可在运行中改，下一句生效。</summary>
+    public bool CatchUp { get; set; }
     /// <summary>推测翻译：停顿时（SpeechPaused）先用识别中间结果翻译，最终结果相同就直接用。</summary>
     public bool Speculate { get; init; }
     /// <summary>一句话最多推测几次。</summary>
@@ -715,13 +717,17 @@ public sealed class TranslationChannel
         // 前一句卡住太久时播放器会先跳过它、播后面的；已经跳过就不必再合成
         if (slot.Cancelled) { Drop(slot, rec, slot.EndReason ?? "cancelled"); return; }
 
+        // 前面排着的中文还没播完：这句读快一点（反正要排队，这时换一条合成连接不耽误什么）
+        var warmed = u.Voice ?? _opt.Tts;
+        var voice = u.Voice = Paced(warmed);
+
         // 快查的短句：这一局合成过同样的话（同一个音色）就直接播上次的声音
-        var clipKey = rec.Quick != "" && _opt.ClipCache != null && u.Voice != null && SpeechClipCache.Cacheable(spoken)
-            ? SpeechClipCache.Key(u.Voice, spoken) : null;
+        var clipKey = rec.Quick != "" && _opt.ClipCache != null && SpeechClipCache.Cacheable(spoken)
+            ? SpeechClipCache.Key(voice, spoken) : null;
         Speculation? ready;
         lock (_lock) { ready = u.Ready; u.Ready = null; }
         bool played = false;
-        if (ready?.Audio != null && ready.Spoken == spoken && Equals(ready.Voice, u.Voice))
+        if (ready?.Audio != null && ready.Spoken == spoken && ready.Voice != null && FastEnough(ready.Voice, voice))
         {
             // 停顿时已经按同样的译文、同样的音色合成了（可能还在合成）：边取边播
             bool first = true;
@@ -744,7 +750,10 @@ public sealed class TranslationChannel
         else
         {
             int before = slot.History.Count;
-            await SpeakAsync(tts, spoken, u, slot, rec).ConfigureAwait(false);
+            // 预热好的连接语速是定好的，要读快就另开一条
+            var faster = voice == warmed ? null : _services.PrepareTts(voice);
+            try { await SpeakAsync(faster ?? tts, spoken, u, slot, rec).ConfigureAwait(false); }
+            finally { if (faster != null) _ = faster.DisposeAsync().AsTask(); }
             Succeeded?.Invoke();
             if (clipKey != null && !IsStale(u) && !slot.Cancelled) _opt.ClipCache!.Put(clipKey, slot.History.Skip(before).ToList());
         }
@@ -752,6 +761,21 @@ public sealed class TranslationChannel
         if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
         _player.Complete(slot);
     }
+
+    // ---------- 积压时读快一点 ----------
+
+    /// <summary>前面排着超过这么多秒还没播完，后面的句子读快约四分之一；追上后恢复。</summary>
+    internal const double CatchUpBacklogSeconds = 1.5;
+    private const double CatchUpFactor = 1.25;
+
+    /// <summary>按当前积压决定这句用多快的声音。Qwen3 的音色不支持调语速。</summary>
+    private TtsVoice Paced(TtsVoice voice)
+        => _opt.CatchUp && _player.BacklogSeconds > CatchUpBacklogSeconds && !Qwen3TtsSession.Handles(voice.Model)
+            ? voice with { Rate = Math.Min(2.0, voice.Rate * CatchUpFactor) }
+            : voice;
+
+    /// <summary>提前合成好的能不能用：音色、风格一样，语速不比现在需要的慢（已经追上时，快一点的照样能播）。</summary>
+    private static bool FastEnough(TtsVoice have, TtsVoice want) => have with { Rate = want.Rate } == want && have.Rate >= want.Rate - 0.001;
 
     // ---------- 边说边翻 ----------
 
@@ -863,7 +887,7 @@ public sealed class TranslationChannel
         if (firstAudio.Task.IsCompleted || t1.IsCompletedSuccessfully) return await t1.ConfigureAwait(false);
 
         Log.Warn($"{_opt.Name}#{u.Id} 合成{(t1.IsFaulted ? "失败：" + t1.Exception!.InnerException?.Message : $" {wait.TotalMilliseconds:F0} ms 没出声")}，用新连接再合成一次");
-        var backup = _services.PrepareTts(_opt.Tts);
+        var backup = _services.PrepareTts(u.Voice ?? _opt.Tts);
         try
         {
             var t2 = Attempt(2, backup);
@@ -1011,7 +1035,7 @@ public sealed class TranslationChannel
     private void StartSpeculativeSpeech(Utterance u, Speculation spec, string spoken)
     {
         if (spec.Token.IsCancellationRequested || IsStale(u)) return;
-        var voice = _opt.VoiceForSpeaker?.Invoke(null) ?? _opt.Tts;
+        var voice = Paced(_opt.VoiceForSpeaker?.Invoke(null) ?? _opt.Tts);
         if (_opt.ClipCache != null && SpeechClipCache.Cacheable(spoken) && _opt.ClipCache.TryGet(SpeechClipCache.Key(voice, spoken), out _)) return;
         var buffer = new SpeechBuffer();
         (spec.Spoken, spec.Voice, spec.Audio) = (spoken, voice, buffer);

@@ -119,6 +119,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         DoubleTapCheck.Unchecked += (_, _) => DoubleTapChanged();
         SelectHold(_cfg.Send.HoldBeforeSendMs);
         (_cfg.Receive.ListenMode == ReceiveListenMode.Both ? ListenBoth : ListenFirst).IsChecked = true;
+        CatchUpCheck.IsChecked = _cfg.Receive.SpeedUpWhenBehind;
         // 每一步单独兜底：某一步出错（例如 1.0.4 的托盘图标）只记日志，不能连带跳过后面的快捷键、状态刷新
         Step("声音", InitVoices);
         Step("浮窗", LoadOverlaySettings);
@@ -630,6 +631,13 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         var mode = ListenBoth.IsChecked == true ? ReceiveListenMode.Both : ReceiveListenMode.TranslationFirst;
         _cfg.Receive.ListenMode = mode;
         _engine?.SetListenMode(mode);
+        _cfg.Save();
+    }
+
+    private void CatchUp_Click(object sender, RoutedEventArgs e)
+    {
+        _cfg.Receive.SpeedUpWhenBehind = CatchUpCheck.IsChecked == true;
+        _engine?.SetCatchUp(_cfg.Receive.SpeedUpWhenBehind);
         _cfg.Save();
     }
 

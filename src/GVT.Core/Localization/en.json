@@ -900,5 +900,7 @@
   "刚才那句不对": "Flag last line",
   "记下刚出结果的那一句和它的录音，耳机里响一声；停止翻译后在复盘里处理": "Saves the line that just finished, with its audio, and beeps in your headphones; handle it in the review after you stop",
   "大约要 {0} 分钟，不想等可以中途点“先看已经听完的”。": "This takes about {0} min. You can click \"Show what's done\" at any time.",
-  "先看已经听完的": "Show what's done"
+  "先看已经听完的": "Show what's done",
+  "积压时读快一点": "Talk faster when behind",
+  "队友连着说、中文播报排队超过约 1.5 秒时，后面的句子读快约四分之一，追上后恢复。旧的 Qwen3 音色不能调语速。立即生效。": "When teammates talk non-stop and more than about 1.5 s of speech is waiting to play, the following lines are read about 25% faster, then back to normal once caught up. Older Qwen3 voices can't change speed. Applies right away."
 }

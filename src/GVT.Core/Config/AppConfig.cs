@@ -334,6 +334,8 @@ public sealed class ReceiveConfig
     public ReceiveListenMode ListenMode { get; set; } = ReceiveListenMode.TranslationFirst;
     /// <summary>yeah / okay / yep 这类附和语气词和不成句的单个词只显示字幕，不播报。</summary>
     public bool SkipBackchannel { get; set; } = true;
+    /// <summary>中文播报排队时，后面的句子读快一点，追上后恢复。</summary>
+    public bool SpeedUpWhenBehind { get; set; } = true;
     /// <summary>翻译模型没把握时在中文播报前加的提示。</summary>
     public string LowConfidencePrefix { get; set; } = "可能是，";
 
