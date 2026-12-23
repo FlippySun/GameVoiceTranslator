@@ -160,6 +160,8 @@ try
                 Opt("--names", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--sample", "100")));
         case "urgency":
             return UrgencyProbe.Run(args);
+        case "release":
+            return await ReleaseProbe.RunAsync(args, cfg, () => TermStore.LoadActive(cfg).HotwordsFor(Direction.ZhToEn), () => SecretStore.GetApiKey()!);
         case "tone":
             return await ToneProbe.RunAsync(cfg, Opt("--out", "samples/tone"));
         case "review":
