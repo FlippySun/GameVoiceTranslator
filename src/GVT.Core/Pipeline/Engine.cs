@@ -158,6 +158,8 @@ public sealed class Engine : IDisposable
             TtsBackupAfterMs = _cfg.DashScope.TtsBackupAfterMs,
             // 边说边翻：只在按住说话、并且用 fun-asr（能在按着键时给出分句终稿）时生效
             StreamSentences = c.StreamWhileHolding && c.Gate == GateMode.PushToTalk && SupportsStreamWhileHolding(c.AsrModel),
+            Urgency = new UrgencyMeter(),
+            MatchTone = c.UrgentTone,
         }, _services, player, _usage) { Enabled = c.Enabled };
         _sendWanted = c.Enabled;
         Wire(Send);
@@ -598,7 +600,11 @@ public sealed class Engine : IDisposable
     /// <summary>音色、风格、语速改动后调用，下一句开始生效。</summary>
     public void ApplyVoiceSettings()
     {
-        if (Send != null) Send.Options.Tts = _cfg.Send.ToTts(_cfg.DashScope.TtsModel);
+        if (Send != null)
+        {
+            Send.Options.Tts = _cfg.Send.ToTts(_cfg.DashScope.TtsModel);
+            Send.Options.MatchTone = _cfg.Send.UrgentTone;
+        }
         if (Receive != null) Receive.Options.Tts = _cfg.Receive.ToTts(_cfg.DashScope.TtsModel);
     }
 

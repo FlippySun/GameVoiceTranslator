@@ -222,7 +222,7 @@ public sealed class SpeechClipCache(int capacity = 200)
     private readonly Dictionary<string, (List<float[]> Pcm, long Used)> _clips = new(StringComparer.Ordinal);
     private long _clock;
 
-    public static string Key(TtsVoice voice, string text) => $"{voice.Model}|{voice.Voice}|{voice.Rate:F2}|{voice.Instruction}|{text}";
+    public static string Key(TtsVoice voice, string text) => $"{voice.Model}|{voice.Voice}|{voice.Rate:F2}|{voice.Instruction}|{text}" + (voice.Volume == 50 ? "" : $"|v{voice.Volume}");
 
     public bool TryGet(string key, out List<float[]> pcm)
     {

@@ -298,6 +298,8 @@ public sealed class SendConfig
     /// <summary>自定义说话风格（自然语言），填写后覆盖 Style。</summary>
     public string CustomInstruction { get; set; } = "";
     public double TtsRate { get; set; } = 1.05;
+    /// <summary>语气跟着你走：按住说话时喊得急（比你平时响很多，或又响又快），这句英文读得快一点、响一点。音色和内容不变。</summary>
+    public bool UrgentTone { get; set; } = true;
     public TtsVoice ToTts(string fallbackModel) => VoiceCatalog.Resolve(Voice, TtsRate, Style, CustomInstruction, fallbackModel, "en");
     public float OutputVolume { get; set; } = 1.0f;
     /// <summary>按住说原声时原声的音量。</summary>

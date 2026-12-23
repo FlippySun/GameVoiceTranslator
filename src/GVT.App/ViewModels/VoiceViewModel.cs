@@ -63,6 +63,7 @@ public sealed partial class VoiceViewModel : PageViewModel
     [ObservableProperty] private string _designPrompt = "";
     [ObservableProperty][NotifyPropertyChangedFor(nameof(DesignButtonText))] private bool _designing;
     [ObservableProperty] private bool _perSpeaker;
+    [ObservableProperty] private bool _urgentTone;
 
     public string SendRateText => $"{SendRate:F2}×";
     public string RecvRateText => $"{RecvRate:F2}×";
@@ -83,6 +84,7 @@ public sealed partial class VoiceViewModel : PageViewModel
         RecvRate = c.Receive.TtsRate;
         SendInstruction = c.Send.CustomInstruction;
         PerSpeaker = c.Receive.PerSpeakerVoices;
+        UrgentTone = c.Send.UrgentTone;
         var choices = VoiceCatalog.ChineseAll.Select(v => new VoiceChoice(v.Id, $"{v.DisplayName} · {v.DisplayDescription}")).ToList();
         for (int i = 0; i < Speakers.Count; i++)
         {
@@ -118,6 +120,8 @@ public sealed partial class VoiceViewModel : PageViewModel
 
     /// <summary>自定义风格：输入框失去焦点时提交。</summary>
     partial void OnSendInstructionChanged(string value) { if (!Loading) { S.Config.Send.CustomInstruction = value.Trim(); Apply(); } }
+
+    partial void OnUrgentToneChanged(bool value) { if (!Loading) { S.Config.Send.UrgentTone = value; Apply(); } }
 
     partial void OnPerSpeakerChanged(bool value)
     {

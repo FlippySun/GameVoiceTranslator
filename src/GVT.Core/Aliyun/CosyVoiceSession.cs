@@ -66,7 +66,7 @@ public sealed class CosyVoiceSession : ITtsSession
                 ["voice"] = v.Voice,
                 ["format"] = "pcm",
                 ["sample_rate"] = _cfg.TtsSampleRate,
-                ["volume"] = 50,
+                ["volume"] = Math.Clamp(v.Volume, 0, 100),
                 ["rate"] = Math.Clamp(v.Rate, 0.5, 2.0),
                 ["pitch"] = 1.0,
             };

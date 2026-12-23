@@ -61,6 +61,10 @@ public sealed class ChannelOptions
     public Func<string?, TtsVoice>? VoiceForSpeaker { get; set; }
     /// <summary>播报积压时后面的句子读快一点（接收方向）。可在运行中改，下一句生效。</summary>
     public bool CatchUp { get; set; }
+    /// <summary>语气跟着你走（发送方向）：记着你平时说话多响多快；null = 不判断。</summary>
+    public UrgencyMeter? Urgency { get; init; }
+    /// <summary>喊得急的这句，英文读快一点、响一点。可在运行中改，下一句生效。</summary>
+    public bool MatchTone { get; set; }
     /// <summary>队友这句（英文原文）是不是在找我；是的话播报前响一声。null = 不提醒。可在运行中改。</summary>
     public Func<string, bool>? AddressedToMe { get; set; }
     /// <summary>推测翻译：停顿时（SpeechPaused）先用识别中间结果翻译，最终结果相同就直接用。</summary>
@@ -390,6 +394,7 @@ public sealed class TranslationChannel
         u.EndTicks = Stopwatch.GetTimestamp();
         if (u.PauseTicks == 0) u.PauseTicks = u.EndTicks;
         RememberAudio(u.Id, u.Recorded);
+        u.Urgent = IsUrgent(u.Recorded, u.LastPartial);
         // 在句末就占好播放顺序，后面的句子即使先翻译完也要排在它后面
         u.Slot = _player.Enqueue(u.Id, u.Epoch);
         var rec = new LatencyRecord { Channel = _opt.Name, Id = u.Id };
@@ -583,6 +588,7 @@ public sealed class TranslationChannel
             (source, language) = (r.Text, r.Language);
         }
         if (u.Recorded != null && _opt.SaveAudioDir != null) SaveRecording(u, consumedText + source);
+        if (u.Recorded != null && !IsNoise(source)) _opt.Urgency?.Learn(UrgencyMeter.Measure(u.Recorded, consumedText + source));
         await TranslateAndSpeakAsync(u, rec, source, language, tts).ConfigureAwait(false);
     });
 
@@ -602,6 +608,11 @@ public sealed class TranslationChannel
         {
             // 合成连接与识别收尾、翻译并行预热
             u.Voice = voice != null ? await voice.ConfigureAwait(false) : _opt.Tts;
+            if (u.Urgent)
+            {
+                u.Voice = UrgencyMeter.Urgent(u.Voice);
+                Log.Info($"{_opt.Name}#{u.Id} 听出你喊得急，英文读快一点、响一点");
+            }
             tts = _services.PrepareTts(u.Voice);
             await body(tts).ConfigureAwait(false);
         }
@@ -768,6 +779,12 @@ public sealed class TranslationChannel
         _player.Complete(slot);
     }
 
+    // ---------- 语气跟着你走 ----------
+
+    /// <summary>这段话和你平时比喊得急不急（开关关着时一律不急）。</summary>
+    private bool IsUrgent(IReadOnlyList<float>? audio, string text)
+        => _opt.MatchTone && _opt.Urgency is { } meter && audio is { Count: > 0 } && meter.IsUrgent(UrgencyMeter.Measure(audio, text));
+
     // ---------- 积压时读快一点 ----------
 
     /// <summary>前面排着超过这么多秒还没播完，后面的句子读快约四分之一；追上后恢复。</summary>
@@ -814,6 +831,7 @@ public sealed class TranslationChannel
                 EnergySum = u.EnergySum,
             };
             seg.Slot = _player.Enqueue(segId, seg.Epoch);
+            seg.Urgent = IsUrgent(u.Recorded, u.ConsumedText);
             var rec = new LatencyRecord { Channel = _opt.Name, Id = segId };
             _inFlight[segId] = (seg, rec);
             Interlocked.Increment(ref _processing);
@@ -1414,5 +1432,7 @@ public sealed class TranslationChannel
         public int SpecCount { get; set; }
         /// <summary>这句实际用的合成音色。</summary>
         public TtsVoice? Voice { get; set; }
+        /// <summary>说话时比平时急（语气跟着你走）。</summary>
+        public bool Urgent { get; set; }
     }
 }

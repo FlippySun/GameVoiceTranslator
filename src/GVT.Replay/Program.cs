@@ -158,6 +158,10 @@ try
         case "asked":
             return AskedProbe.Run(Opt("--utt", Path.Combine(GVT.Core.Pipeline.Log.LogDirectory, "utterances")),
                 Opt("--names", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--sample", "100")));
+        case "urgency":
+            return UrgencyProbe.Run(args);
+        case "tone":
+            return await ToneProbe.RunAsync(cfg, Opt("--out", "samples/tone"));
         case "review":
             return await ReviewProbe.RunAsync(cfg, Services().Item2, Opt("--session", "") is { Length: > 0 } csv ? csv : null, int.Parse(Opt("--sample", "0")),
                 Opt("--model", GVT.Core.Feedback.SessionReview.Model), Opt("--out", "") is { Length: > 0 } outPath ? outPath : null);

@@ -1,7 +1,7 @@
 namespace GVT.Core.Config;
 
 /// <summary>一次合成所需的全部参数。</summary>
-public sealed record TtsVoice(string Model, string Voice, double Rate, string? LanguageHint, string? Instruction);
+public sealed record TtsVoice(string Model, string Voice, double Rate, string? LanguageHint, string? Instruction, int Volume = 50);
 
 public enum VoiceStyle
 {

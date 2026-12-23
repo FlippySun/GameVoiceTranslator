@@ -118,6 +118,37 @@ public class ChannelTests
         Assert.Equal([1.0], svc.Voices.Select(v => Math.Round(v.Rate, 2)));
     }
 
+    /// <summary>喊得比平时响很多的那句：英文读快一点、响一点；平常说话、或关掉开关时不变。</summary>
+    [Fact]
+    public async Task Shouting_SpeaksFasterAndLouder()
+    {
+        var meter = new UrgencyMeter();
+        for (int i = 0; i < 6; i++) meter.Learn(new SpeechEnergy(-30, 1.0, 5));
+        var (ch, player, svc, done) = Make(urgency: meter);
+        ch.Options.Tts = new TtsVoice("cosyvoice-x", "v", 1.0, null, null);
+
+        async Task Say(float level)
+        {
+            svc.Voices.Clear();
+            int before = done.Count;
+            svc.AsrResults.Enqueue(() => Task.FromResult("快跑快跑"));
+            svc.TtsValues.Enqueue(0.3f);
+            ch.BeginUtterance(new float[160]);
+            ch.PushAudio(Enumerable.Repeat(level, 16000).ToArray());
+            ch.EndUtterance();
+            await DrainAsync(player, 5000);
+            await WaitFor(() => done.Count == before + 1, player);
+        }
+
+        await Say(0.2f); // -14 dB，比平时响 16 分贝
+        Assert.Equal([(1.15, 70)], svc.Voices.Select(v => (Math.Round(v.Rate, 2), v.Volume)));
+        await Say(0.03f); // -30 dB，平常音量
+        Assert.Equal([(1.0, 50)], svc.Voices.Select(v => (Math.Round(v.Rate, 2), v.Volume)));
+        ch.Options.MatchTone = false;
+        await Say(0.2f);
+        Assert.Equal([(1.0, 50)], svc.Voices.Select(v => (Math.Round(v.Rate, 2), v.Volume)));
+    }
+
     /// <summary>队友找我的话：播报前先响提示音、字幕带标记；提示音不进重听记录。闲聊不响。</summary>
     [Fact]
     public async Task AskedYou_ChimesFirst_AndStaysOutOfReplay()
@@ -151,7 +182,7 @@ public class ChannelTests
     }
 
     private static (TranslationChannel ch, SpeechQueuePlayer player, FakeServices svc, List<LatencyRecord> done) Make(
-        Direction dir = Direction.ZhToEn, bool skipIfTarget = false, int backupMs = 1200, bool englishCheck = false)
+        Direction dir = Direction.ZhToEn, bool skipIfTarget = false, int backupMs = 1200, bool englishCheck = false, UrgencyMeter? urgency = null)
     {
         var svc = new FakeServices();
         var player = new SpeechQueuePlayer(16000, 1, 16000) { SynchronousEvents = true };
@@ -159,7 +190,7 @@ public class ChannelTests
             {
                 Name = "t", Direction = dir, SkipIfAlreadyTarget = skipIfTarget,
                 AsrBackupAfterMs = backupMs, MtBackupAfterMs = backupMs, TtsBackupAfterMs = backupMs,
-                AsrEnglishCheck = englishCheck,
+                AsrEnglishCheck = englishCheck, Urgency = urgency, MatchTone = urgency != null,
             },
             svc, player, new UsageMeter(new BudgetConfig()));
         var done = new List<LatencyRecord>();

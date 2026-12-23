@@ -934,5 +934,8 @@
   "语音轮盘：设一个按键，游戏里按住它、滑动鼠标就能选语音，不用切窗口。": "Sound wheel: set a key, then hold it in game and move the mouse to pick a clip — no need to switch windows.",
   "改按键": "Change key",
   "设置按键": "Set a key",
-  "轮盘最多放 8 段，先拿下一段": "The wheel holds up to 8 clips; remove one first"
+  "轮盘最多放 8 段，先拿下一段": "The wheel holds up to 8 clips; remove one first",
+  "我喊得急，英文也读得急一点": "Sound urgent in English when I shout",
+  "这句说得比你平时响很多，或者又响又快时，英文读得快约 15%、再响一点，音色和内容不变。判断在本机做，不多花钱；每次点“开始”后的前几句用来认你平时的音量。旧的 Qwen3 音色不能调。立即生效。": "When a sentence is much louder than your usual, or louder and faster, the English is read about 15% faster and a bit louder. Voice and wording stay the same. Judged on your PC at no extra cost; the first few sentences after you press Start are used to learn your normal volume. Older Qwen3 voices cannot be adjusted. Takes effect immediately.",
+  "听出你喊得急，英文读快一点、响一点": "You sound urgent; reading the English faster and louder"
 }
