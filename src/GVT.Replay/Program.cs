@@ -160,6 +160,15 @@ try
                 Opt("--names", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--sample", "100")));
         case "urgency":
             return UrgencyProbe.Run(args);
+        case "denoise" when Opt("--score", "") is { Length: > 0 } scored:
+            DenoiseProbe.Score(scored);
+            return 0;
+        case "denoise":
+            return await DenoiseProbe.RunAsync(cfg, SecretStore.GetApiKey()!, Opt("--model", "gtcrn_simple.onnx"),
+                int.Parse(Opt("--count", "200")), Opt("--out", "denoise.tsv"));
+        case "live":
+            return await LiveProbe.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, Opt("--dir", "live-clips"),
+                Opt("--model", "qwen3.8-livetranslate-flash-realtime"), Opt("--out", "live.tsv"));
         case "release":
             return await ReleaseProbe.RunAsync(args, cfg, () => TermStore.LoadActive(cfg).HotwordsFor(Direction.ZhToEn), () => SecretStore.GetApiKey()!);
         case "tone":
