@@ -168,7 +168,7 @@ try
                 int.Parse(Opt("--count", "200")), Opt("--out", "denoise.tsv"));
         case "live":
             return await LiveProbe.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, Opt("--dir", "live-clips"),
-                Opt("--model", "qwen3.8-livetranslate-flash-realtime"), Opt("--out", "live.tsv"));
+                Opt("--model", "qwen3.8-livetranslate-flash-realtime"), Opt("--out", "live.tsv"), !Flag("--no-terms"));
         case "release":
             return await ReleaseProbe.RunAsync(args, cfg, () => TermStore.LoadActive(cfg).HotwordsFor(Direction.ZhToEn), () => SecretStore.GetApiKey()!);
         case "tone":

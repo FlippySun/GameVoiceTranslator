@@ -8,17 +8,17 @@ using NAudio.Wave;
 
 /// <summary>
 /// 百炼实时同传模型（qwen3.8-livetranslate-flash-realtime）和现有流程比：按真实语速回放队友录音，量“说完 → 出第一声中文”。
-///   GVT.Replay live --dir <wav目录> [--model m] [--out live.tsv]
+///   GVT.Replay live --dir <wav目录> [--model m] [--out live.tsv] [--no-terms 不带术语表]
 /// 现有流程用同一目录跑：GVT.Replay run <目录> --dir en2zh --vad。
 /// </summary>
 internal static class LiveProbe
 {
-    public static async Task<int> RunAsync(AppConfig cfg, Glossary glossary, string key, string dir, string model, string outPath)
+    public static async Task<int> RunAsync(AppConfig cfg, Glossary glossary, string key, string dir, string model, string outPath, bool terms)
     {
         var root = AppContext.BaseDirectory;
         while (root != null && !File.Exists(Path.Combine(root, "GameVoiceTranslator.sln"))) root = Path.GetDirectoryName(root);
         using var vad = VoiceDetectorFactory.Create(cfg.Vad, root ?? AppContext.BaseDirectory, Console.WriteLine);
-        var phrases = glossary.TermsFor(Direction.EnToZh).GroupBy(t => t.Source, StringComparer.OrdinalIgnoreCase)
+        var phrases = glossary.TermsFor(Direction.EnToZh).Where(_ => terms).GroupBy(t => t.Source, StringComparer.OrdinalIgnoreCase)
             .Take(1000).ToDictionary(g => g.Key, g => g.First().Target);
         Console.WriteLine($"模型 {model}，术语 {phrases.Count} 条，语音检测 {vad.Name}");
 
