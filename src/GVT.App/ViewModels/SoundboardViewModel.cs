@@ -25,7 +25,22 @@ public sealed class SoundItem : Observable
     public string DeleteTip => Clip.BuiltIn ? T("隐藏这段自带语音（可以“恢复默认”）") : T("从语音包里删掉（原文件不受影响）");
     public bool IsPlaying { get => _isPlaying; set => Set(ref _isPlaying, value); }
 
-    public void RefreshLanguage() { Raise(nameof(DurationText)); Raise(nameof(Tip)); Raise(nameof(DeleteTip)); }
+    private int _wheelSlot;
+    /// <summary>在轮盘第几格（从 1 数）；0 = 不在轮盘上。</summary>
+    public int WheelSlot
+    {
+        get => _wheelSlot;
+        set { if (Set(ref _wheelSlot, value)) { Raise(nameof(OnWheel)); Raise(nameof(WheelText)); Raise(nameof(WheelTip)); } }
+    }
+    public bool OnWheel => WheelSlot > 0;
+    public string WheelText => OnWheel ? T("轮盘 {0}", WheelSlot) : T("＋轮盘");
+    public string WheelTip => OnWheel ? T("在轮盘第 {0} 格（正上方是第 1 格，顺时针数），点一下拿下来", WheelSlot) : T("放到语音轮盘上（最多 8 段）");
+
+    public void RefreshLanguage()
+    {
+        Raise(nameof(DurationText)); Raise(nameof(Tip)); Raise(nameof(DeleteTip));
+        Raise(nameof(WheelText)); Raise(nameof(WheelTip));
+    }
 }
 
 /// <summary>语音包页面：点一下就把一段音频放给队友听。</summary>
@@ -61,6 +76,45 @@ public sealed partial class SoundboardViewModel : PageViewModel
     public bool CanRestore => HiddenCount > 0;
     public string RestoreText => T("恢复默认（{0} 段）", HiddenCount);
 
+    // ---------- 语音轮盘 ----------
+
+    private bool HasWheelKey => !string.IsNullOrEmpty(S.Config.Hotkeys.SoundWheel);
+    public string WheelHint => HasWheelKey
+        ? T("语音轮盘：游戏里按住 {0}，滑向想放的那段，松手就发。", MainWindow.KeyName(S.Config.Hotkeys.SoundWheel))
+        : T("语音轮盘：设一个按键，游戏里按住它、滑动鼠标就能选语音，不用切窗口。");
+    public string WheelKeyText => HasWheelKey ? T("改按键") : T("设置按键");
+
+    [RelayCommand]
+    private void SetWheelKey() => S.Shell.Navigate("overlay");
+
+    [RelayCommand]
+    private void ToggleWheel(SoundItem? item)
+    {
+        if (item == null) return;
+        var ids = WheelSelector.Pick(Store.Clips, S.Config.Soundboard.WheelIds).Select(c => c.Id).ToList();
+        if (!ids.Remove(item.Clip.Id))
+        {
+            if (ids.Count >= WheelSelector.MaxSlots) { S.Shell.Toast(T("轮盘最多放 8 段，先拿下一段")); return; }
+            ids.Add(item.Clip.Id);
+        }
+        S.Config.Soundboard.WheelIds = ids;
+        S.SaveConfig();
+        MarkWheelSlots();
+    }
+
+    private void MarkWheelSlots()
+    {
+        var slots = WheelSelector.Pick(Store.Clips, S.Config.Soundboard.WheelIds).Select((c, i) => (c.Id, Slot: i + 1)).ToDictionary(x => x.Id, x => x.Slot);
+        foreach (var s in Sounds) s.WheelSlot = slots.GetValueOrDefault(s.Clip.Id);
+    }
+
+    /// <summary>轮盘按键改了。</summary>
+    public void RefreshWheel()
+    {
+        OnPropertyChanged(nameof(WheelHint));
+        OnPropertyChanged(nameof(WheelKeyText));
+    }
+
     partial void OnVolumeChanged(double value)
     {
         if (Loading) return;
@@ -79,6 +133,7 @@ public sealed partial class SoundboardViewModel : PageViewModel
     {
         Sounds.Clear();
         foreach (var c in Store.Clips) Sounds.Add(new SoundItem(c) { IsPlaying = c.Id == SoundboardPlayer.PlayingId });
+        MarkWheelSlots();
         OnPropertyChanged(nameof(HasSounds));
         OnPropertyChanged(nameof(HiddenCount));
         OnPropertyChanged(nameof(CanRestore));
@@ -147,5 +202,6 @@ public sealed partial class SoundboardViewModel : PageViewModel
         foreach (var s in Sounds) s.RefreshLanguage();
         OnPropertyChanged(nameof(VolumeText));
         OnPropertyChanged(nameof(RestoreText));
+        RefreshWheel();
     }
 }

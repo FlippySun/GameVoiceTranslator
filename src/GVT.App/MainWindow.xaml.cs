@@ -176,6 +176,13 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
             await Task.Delay(900);
             SavePng(this, System.IO.Path.Combine(dir, name + ".png"));
         }
+        // 语音轮盘：选中右上那一格
+        _wheel ??= new WheelWindow();
+        _wheel.Open(GVT.Core.Soundboard.WheelSelector.Pick(_soundboardVm.Store.Clips, null), null);
+        _wheel.MoveMouse(150, -150);
+        await Task.Delay(400);
+        SavePng(_wheel, System.IO.Path.Combine(dir, "wheel.png"));
+        _wheel.Dismiss();
         NavVoice.IsChecked = true;
         await Task.Delay(600);
         PageVoice.ScrollToEnd();
@@ -592,6 +599,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         StopWatchdog();
         _hotkeys?.Dispose();
         _overlay.Close();
+        _wheel?.Close(); // 不关掉的话程序不会退出
         DisposeTray();
         _cfg.Save();
     }
@@ -766,6 +774,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         Row(nameof(HotkeyConfig.ReplayLast), T("重播上一句中文"), T("只在自己耳机里重播，不会发给队友"));
         Row(nameof(HotkeyConfig.ToggleReceive), T("停止 / 恢复中文播报"), T("队友原声照常能听到"));
         Row(nameof(HotkeyConfig.FlagLast), T("刚才那句不对"), T("记下刚出结果的那一句和它的录音，耳机里响一声；停止翻译后在复盘里处理"));
+        Row(nameof(HotkeyConfig.SoundWheel), T("语音包轮盘"), T("按住弹出轮盘，滑动鼠标选一段、松手发给队友；停在中间松手是取消（正在放时是停止）。游戏视角会跟着动一点"));
         Row(nameof(HotkeyConfig.OverlayEdit),T("编辑浮窗"), T("进入后可拖动、调整大小，并调背景透明度、字号、文字颜色；再按一次锁定"));
         foreach (var r in _hotkeyRows) r.Display = KeyName(GetHotkey(r.Key));
         HotkeyList.ItemsSource = null;
@@ -775,7 +784,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
     private string GetHotkey(string prop) => (string)typeof(HotkeyConfig).GetProperty(prop)!.GetValue(_cfg.Hotkeys)!;
     private void SetHotkey(string prop, string value) => typeof(HotkeyConfig).GetProperty(prop)!.SetValue(_cfg.Hotkeys, value);
 
-    private static string KeyName(string key) => key switch
+    internal static string KeyName(string key) => key switch
     {
         "XButton1" => T("鼠标后侧键"),
         "XButton2" => T("鼠标前侧键"),
@@ -799,6 +808,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         LoadHotkeys();
         LoadOverlaySettings();
         UpdateHero();
+        _soundboardVm.RefreshWheel();
         Toast(T("快捷键已恢复默认"));
     }
 
@@ -820,6 +830,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
             _cfg.Save();
             UpdateHero();
             LoadOverlaySettings();
+            _soundboardVm.RefreshWheel();
             return;
         }
 
@@ -833,6 +844,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
             }
             return;
         }
+        if (HandleWheelKey(name, down)) return; // 语音轮盘：翻译没开也能用
         var engine = _engine;
         // 诊断：按住说话 / 说原声键每次按下松开都记一笔，连同当时的前台程序（排查“游戏里按键没反应”）
         if (RawInputHotkeys.Matches(h.PushToTalk, name) || RawInputHotkeys.Matches(h.HoldRawVoice, name))

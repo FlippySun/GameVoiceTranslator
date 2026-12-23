@@ -50,6 +50,12 @@
                             <TextBlock Text="{l:T '自己耳机里也播一遍'}" Foreground="{StaticResource B.Text}"/>
                         </CheckBox>
                     </Grid>
+                    <Border Style="{StaticResource Inset}" Padding="14,10" Margin="0,14,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Content="{Binding WheelKeyText}" Command="{Binding SetWheelKeyCommand}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding WheelHint}" Foreground="{StaticResource B.Text2}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
@@ -57,7 +63,7 @@
                 <Grid>
                     <ItemsControl x:Name="SoundList" ItemsSource="{Binding Sounds}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><c:AdaptiveGrid MinItemWidth="220" Spacing="10"/></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><c:AdaptiveGrid MinItemWidth="250" Spacing="10"/></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -68,6 +74,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <Border x:Name="Disc" Width="34" Height="34" CornerRadius="17" Background="{StaticResource B.Surface3}" VerticalAlignment="Center">
                                             <TextBlock x:Name="Icon" Text="&#xE768;" FontFamily="{StaticResource F.Icon}" FontSize="13" Foreground="{StaticResource B.Me}"
@@ -77,7 +84,11 @@
                                             <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" TextTrimming="CharacterEllipsis"/>
                                             <TextBlock x:Name="Sub" Text="{Binding DurationText}" Style="{StaticResource T.Caption}" Margin="0,2,0,0"/>
                                         </StackPanel>
-                                        <Button Grid.Column="2" Style="{StaticResource BtnGhost}" Padding="8,6" VerticalAlignment="Center" Foreground="{StaticResource B.Text3}"
+                                        <Button Grid.Column="2" Style="{StaticResource BtnGhost}" Padding="7,4" VerticalAlignment="Center" ToolTip="{Binding WheelTip}"
+                                                Command="{Binding DataContext.ToggleWheelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                            <TextBlock x:Name="Wheel" Text="{Binding WheelText}" FontSize="11.5" Foreground="{StaticResource B.Text3}"/>
+                                        </Button>
+                                        <Button Grid.Column="3" Style="{StaticResource BtnGhost}" Padding="8,6" VerticalAlignment="Center" Foreground="{StaticResource B.Text3}"
                                                 ToolTip="{Binding DeleteTip}"
                                                 Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
                                             <TextBlock Text="&#xE74D;" FontFamily="{StaticResource F.Icon}" FontSize="12"/>
@@ -85,6 +96,10 @@
                                     </Grid>
                                 </Button>
                                 <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding OnWheel}" Value="True">
+                                        <Setter TargetName="Wheel" Property="Foreground" Value="{StaticResource B.Me}"/>
+                                        <Setter TargetName="Wheel" Property="FontWeight" Value="SemiBold"/>
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding IsPlaying}" Value="True">
                                         <Setter TargetName="Icon" Property="Text" Value="&#xE71A;"/>
                                         <Setter TargetName="Icon" Property="Foreground" Value="#0B0C10"/>

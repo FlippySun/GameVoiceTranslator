@@ -917,5 +917,22 @@
   "名字已保存。翻译立即生效，识别几秒后生效": "Names saved. Translation uses them right away, recognition in a few seconds",
   "在找你": "For you",
   "队友叫你的名字、问你或请你帮忙时，播报前先响一声，这句在对话和浮窗里高亮。按固定规则判断，偶尔会漏掉或多提醒。立即生效。": "When a teammate says your name, asks you something or asks for help, a chime plays before that line is read out, and the line is highlighted in the chat and the overlay. It follows fixed rules, so it may occasionally miss one or alert too often. Applies right away.",
-  "队友连着说、中文播报排队超过约 1.5 秒时，后面的句子读快约四分之一，追上后恢复。旧的 Qwen3 音色不能调语速。立即生效。": "When teammates talk non-stop and more than about 1.5 s of speech is waiting to play, the following lines are read about 25% faster, then back to normal once caught up. Older Qwen3 voices can't change speed. Applies right away."
+  "队友连着说、中文播报排队超过约 1.5 秒时，后面的句子读快约四分之一，追上后恢复。旧的 Qwen3 音色不能调语速。立即生效。": "When teammates talk non-stop and more than about 1.5 s of speech is waiting to play, the following lines are read about 25% faster, then back to normal once caught up. Older Qwen3 voices can't change speed. Applies right away.",
+  "游戏双译 · 语音轮盘": "Game Voice Translator · Sound wheel",
+  "松手发给队友": "Release to send",
+  "停止播放": "Stop playing",
+  "滑向另一段换着放": "Slide to play another",
+  "滑动鼠标选一段": "Move the mouse to pick",
+  "轮盘上还没有语音，到“语音包”页面选几段": "The wheel is empty — pick some clips on the Soundboard page",
+  "语音包轮盘": "Sound wheel",
+  "按住弹出轮盘，滑动鼠标选一段、松手发给队友；停在中间松手是取消（正在放时是停止）。游戏视角会跟着动一点": "Hold to open the wheel, move the mouse to a clip and release to send it; release in the middle to cancel (or stop what's playing). The game camera will move a little",
+  "轮盘 {0}": "Wheel {0}",
+  "＋轮盘": "+ Wheel",
+  "在轮盘第 {0} 格（正上方是第 1 格，顺时针数），点一下拿下来": "Slot {0} on the wheel (slot 1 is at the top, counting clockwise). Click to remove",
+  "放到语音轮盘上（最多 8 段）": "Put on the sound wheel (up to 8)",
+  "语音轮盘：游戏里按住 {0}，滑向想放的那段，松手就发。": "Sound wheel: in game, hold {0}, slide to a clip and release to send it.",
+  "语音轮盘：设一个按键，游戏里按住它、滑动鼠标就能选语音，不用切窗口。": "Sound wheel: set a key, then hold it in game and move the mouse to pick a clip — no need to switch windows.",
+  "改按键": "Change key",
+  "设置按键": "Set a key",
+  "轮盘最多放 8 段，先拿下一段": "The wheel holds up to 8 clips; remove one first"
 }

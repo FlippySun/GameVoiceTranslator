@@ -21,6 +21,10 @@ public sealed class RawInputHotkeys : IDisposable
     /// <summary>(按键名, 是否按下)。在 UI 线程上触发。</summary>
     public event Action<string, bool>? KeyChanged;
 
+    /// <summary>鼠标移动量（右、下为正，原始计数）。语音轮盘用：游戏里光标锁在中间，只能看移动量。</summary>
+    public event Action<int, int>? MouseMoved;
+    private (int X, int Y)? _absolute;
+
     public RawInputHotkeys()
     {
         var p = new HwndSourceParameters("GVT.RawInput") { Width = 0, Height = 0, WindowStyle = unchecked((int)0x80000000) /* WS_POPUP */ };
@@ -68,6 +72,7 @@ public sealed class RawInputHotkeys : IDisposable
             }
             else if (header.Type == RIM_TYPEMOUSE)
             {
+                if (MouseMoved != null) ReportMove(body);
                 ushort b = (ushort)Marshal.ReadInt16(body, 4); // usButtonFlags
                 if ((b & 0x0010) != 0) Report("MiddleButton", true);
                 if ((b & 0x0020) != 0) Report("MiddleButton", false);
@@ -82,6 +87,19 @@ public sealed class RawInputHotkeys : IDisposable
             Marshal.FreeHGlobal(buffer);
         }
         return IntPtr.Zero;
+    }
+
+    private void ReportMove(IntPtr body)
+    {
+        ushort flags = (ushort)Marshal.ReadInt16(body, 0);
+        int x = Marshal.ReadInt32(body, 12), y = Marshal.ReadInt32(body, 16);
+        if ((flags & 0x01) != 0) // MOUSE_MOVE_ABSOLUTE（远程桌面、手写板）：和上一次的位置相减
+        {
+            var last = _absolute ?? (x, y);
+            _absolute = (x, y);
+            (x, y) = ((x - last.X) / 32, (y - last.Y) / 32);
+        }
+        if (x != 0 || y != 0) MouseMoved?.Invoke(x, y);
     }
 
     private void Report(string name, bool down)

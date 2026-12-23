@@ -386,6 +386,8 @@ public sealed class HotkeyConfig
     public string HoldRawVoice { get; set; } = "XButton1";
     /// <summary>刚才那句不对：记下最近一句（和它的录音），停止后在复盘里处理。</summary>
     public string FlagLast { get; set; } = "F5";
+    /// <summary>按住打开语音轮盘，滑动鼠标选一段、松手发送。默认不绑：游戏键位各不相同。</summary>
+    public string SoundWheel { get; set; } = "";
 
     /// <summary>新加的快捷键默认值如果已经被别的动作占用（老用户自己绑过），新动作就先不绑，避免一个键触发两件事。</summary>
     public void ResolveNewDefaults()
@@ -493,6 +495,8 @@ public sealed class SoundboardConfig
     public float Volume { get; set; } = 1.0f;
     /// <summary>同时在自己耳机里播一遍，知道放了什么。</summary>
     public bool MonitorInHeadphones { get; set; } = true;
+    /// <summary>放在轮盘上的语音（按格子顺序，最多 8 段）；null = 还没选过，用列表最前面的几段。</summary>
+    public List<string>? WheelIds { get; set; }
 }
 
 /// <summary>试验功能开关。1.0.6 起“用我的声音”（声音复刻）直接显示，旧配置里的 VoiceClone 读取时忽略。</summary>
