@@ -57,6 +57,7 @@ public partial class MainWindow
             _ = CleanLogsAsync(silent: true);
             foreach (var item in _timeline.Items) item.RefreshLanguage();
             RefreshSoundboardLanguage();
+            _review.RefreshLanguage();
             UpdateHero();
             RefreshStatus();
         }

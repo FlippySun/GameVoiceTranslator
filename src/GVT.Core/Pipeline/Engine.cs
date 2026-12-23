@@ -41,6 +41,8 @@ public sealed class Engine : IDisposable
     /// <summary>按住说原声：麦克风原声直接混进虚拟麦克风。</summary>
     private PassthroughProvider? _rawVoice;
     private volatile bool _rawDown;
+    /// <summary>耳机里的短提示音。</summary>
+    private CueProvider? _cue;
     private Timer? _duckTimer;
     private Timer? _warmTimer;
     private volatile bool _pttDown;
@@ -199,7 +201,8 @@ public sealed class Engine : IDisposable
             Volume = c.TranslationVolume,
             MaxSlotAgeSeconds = _cfg.Budget.MaxSlotAgeSeconds,
         };
-        void WireHp(OutputMixer m) { m.AddInput(_passthrough); m.AddInput(player); }
+        _cue = new CueProvider(_hpOut.SampleRate, _hpOut.Channels);
+        void WireHp(OutputMixer m) { m.AddInput(_passthrough); m.AddInput(player); m.AddInput(_cue); }
         WireHp(_hpOut);
         Watch(_hpOut, "我的耳机", isSend: false, () => _hpOut, m => _hpOut = m, WireHp);
 
@@ -467,6 +470,9 @@ public sealed class Engine : IDisposable
     }
 
     // ---------- 快捷键动作 ----------
+
+    /// <summary>在耳机里放一个短提示音（不会发给队友）。</summary>
+    public void PlayCue(Cue cue) => _cue?.Play(cue);
 
     public void PushToTalk(bool down)
     {

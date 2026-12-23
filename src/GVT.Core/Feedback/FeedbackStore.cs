@@ -16,6 +16,8 @@ public static class FeedbackTypes
     public const string ShouldNotPlay = "不该播报";
     public const string TooSlow = "太慢了";
     public const string Other = "其他";
+    /// <summary>游戏里按“刚才那句不对”记下的：具体哪里不对，停止后在复盘里听一遍再填。</summary>
+    public const string Marked = "游戏里标记";
     public static readonly string[] All = { Misheard, Mistranslated, ShouldNotSkip, ShouldNotPlay, TooSlow, Other };
 }
 

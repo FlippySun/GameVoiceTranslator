@@ -127,6 +127,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         Step("术语包名称", UpdatePackLabel);
         Step("更新检查", InitMaintenance);
         Step("反馈", InitFeedback);
+        Step("赛后复盘", InitReview);
         Step("语音包", InitSoundboard);
         Step("界面语言", InitLanguage);
         Step("托盘和提示", InitShell);
@@ -221,6 +222,14 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         await Task.Delay(500);
         SavePng(this, System.IO.Path.Combine(dir, "report.png"));
         ReportBox.Visibility = Visibility.Collapsed;
+        ShowReviewDemo();
+        await Task.Delay(600);
+        SavePng(this, System.IO.Path.Combine(dir, "review.png"));
+        _review.CloseCommand.Execute(null);
+        _review.OpenSample();
+        await Task.Delay(400);
+        SavePng(this, System.IO.Path.Combine(dir, "review-sample.png"));
+        _review.CloseCommand.Execute(null);
         await Task.Delay(300);
         if (args_EditOverlay()) { _overlay.SetEditMode(true); await Task.Delay(400); }
         SavePng(_overlay, System.IO.Path.Combine(dir, "float.png"));
@@ -233,7 +242,8 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         SavePng(this, System.IO.Path.Combine(dir, "history.png"));
         if (HistoryList.Children.Count > 0)
         {
-            HistorySession_Click(HistoryList.Children.OfType<Button>().MaxBy(b => ((HistorySession)b.Tag).Total)!, new RoutedEventArgs());
+            var rows = HistoryList.Children.OfType<DockPanel>().Select(p => p.Children.OfType<Button>().Last());
+            HistorySession_Click(rows.MaxBy(b => ((HistorySession)b.Tag).Total)!, new RoutedEventArgs());
             await Task.Delay(3000); // 八百多句要排版两秒左右
             SavePng(this, System.IO.Path.Combine(dir, "history-loaded.png"));
         }
@@ -731,7 +741,8 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         Row(nameof(HotkeyConfig.HoldOriginal), T("按住听原声"), T("暂停中文播报，队友原声恢复正常音量"));
         Row(nameof(HotkeyConfig.ReplayLast), T("重播上一句中文"), T("只在自己耳机里重播，不会发给队友"));
         Row(nameof(HotkeyConfig.ToggleReceive), T("停止 / 恢复中文播报"), T("队友原声照常能听到"));
-        Row(nameof(HotkeyConfig.OverlayEdit), T("编辑浮窗"), T("进入后可拖动、调整大小，并调背景透明度、字号、文字颜色；再按一次锁定"));
+        Row(nameof(HotkeyConfig.FlagLast), T("刚才那句不对"), T("记下刚出结果的那一句和它的录音，耳机里响一声；停止翻译后在复盘里处理"));
+        Row(nameof(HotkeyConfig.OverlayEdit),T("编辑浮窗"), T("进入后可拖动、调整大小，并调背景透明度、字号、文字颜色；再按一次锁定"));
         foreach (var r in _hotkeyRows) r.Display = KeyName(GetHotkey(r.Key));
         HotkeyList.ItemsSource = null;
         HotkeyList.ItemsSource = _hotkeyRows;
@@ -811,6 +822,7 @@ public partial class MainWindow : Window, GVT.App.Services.IShell
         else if (RawInputHotkeys.Matches(h.ToggleSend, name)) engine.ToggleSend();
         else if (RawInputHotkeys.Matches(h.ReplayLast, name)) engine.ReplayLast();
         else if (RawInputHotkeys.Matches(h.ToggleReceive, name)) engine.ToggleReceive();
+        else if (RawInputHotkeys.Matches(h.FlagLast, name)) FlagLast();
     }
 
     // =====================================================================

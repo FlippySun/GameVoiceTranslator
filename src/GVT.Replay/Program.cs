@@ -152,6 +152,9 @@ try
         case "spk-eval" when args.Length > 1:
             return SpkEval.Run(args[1], Opt("--lab", "") is { Length: > 0 } lab ? lab : null, Opt("--utt", "") is { Length: > 0 } utt ? utt : null,
                 Opt("--session", "") is { Length: > 0 } ses ? ses : null, float.Parse(Opt("--threshold", "0.5"), System.Globalization.CultureInfo.InvariantCulture));
+        case "review":
+            return await ReviewProbe.RunAsync(cfg, Services().Item2, Opt("--session", "") is { Length: > 0 } csv ? csv : null, int.Parse(Opt("--sample", "0")),
+                Opt("--model", GVT.Core.Feedback.SessionReview.Model), Opt("--out", "") is { Length: > 0 } outPath ? outPath : null);
         case "asr-ab" when args.Length > 1:
             return await AsrAb.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1],
                 Opt("--variants", "").Split(',', StringSplitOptions.RemoveEmptyEntries), int.Parse(Opt("--limit", "100000")),

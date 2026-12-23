@@ -52,7 +52,18 @@ public partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center,
             });
             btn.Content = panel;
-            HistoryList.Children.Add(btn);
+            var review = new Button
+            {
+                Style = (Style)FindResource("BtnBase"), Content = T("复盘"), Tag = s,
+                Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(8, 0, 0, 8),
+                ToolTip = T("把这一局的录音重听一遍，挑出最可能听错的几句"),
+            };
+            review.Click += HistoryReview_Click;
+            DockPanel.SetDock(review, Dock.Right);
+            var line = new DockPanel();
+            line.Children.Add(review);
+            line.Children.Add(btn);
+            HistoryList.Children.Add(line);
         }
         HistoryEmpty.Visibility = sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         HistoryDialog.Visibility = Visibility.Visible;
@@ -72,13 +83,11 @@ public partial class MainWindow
     private void LoadHistory(HistorySession s)
     {
         var rows = HistoryLog.Load(s.FilePath);
-        // 当时反馈过的句子用的是点“开始”那一刻的局标识，比延迟表的文件名早一两秒：沿用它，已反馈的句子才对得上
         var feedback = _feedback.LoadAll();
-        var session = feedback.Select(f => f.Session).Distinct()
-            .FirstOrDefault(x => HistoryLog.ParseStamp(x) is { } t && Math.Abs((t - s.Start).TotalSeconds) <= 10) ?? s.Session;
+        var session = FeedbackSession(s, feedback);
         var flagged = feedback.Where(f => f.Session == session).Select(f => (f.Channel, f.Id)).ToHashSet();
 
-        var recordings = new HistoryLog.RecordingIndex(Path.Combine(Log.LogDirectory, "utterances"));
+        var recordings = new HistoryLog.RecordingIndex(UtteranceDir);
         var items = new List<TimelineItem>(rows.Count);
         foreach (var (time, r) in rows)
         {

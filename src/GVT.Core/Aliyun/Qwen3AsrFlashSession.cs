@@ -7,12 +7,13 @@ using GVT.Core.Config;
 namespace GVT.Core.Aliyun;
 
 /// <summary>
-/// qwen3-asr-flash（非实时）：说完后把整句录音一次性发过去识别。没有中间结果，句末要多等一次上传 + 识别；
-/// 好处是模型能看到整句，并能用一段文字上下文（系统消息）提示场景和术语。
+/// qwen3-asr-flash / qwen-audio-3.x-asr-flash（非实时）：说完后把整句录音一次性发过去识别。没有中间结果，句末要多等一次上传 + 识别；
+/// 好处是模型能看到整句。两个系列是同一个接口地址，请求和返回的格式不同。
 /// </summary>
 public sealed class Qwen3AsrFlashSession : IAsrSession
 {
     public const string ModelPrefix = "qwen3-asr-flash";
+    private bool QwenAudio => Model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase);
 
     private static readonly HttpClient Http = new(new SocketsHttpHandler
     {
@@ -32,9 +33,10 @@ public sealed class Qwen3AsrFlashSession : IAsrSession
     public string Model { get; }
     public string? Language { get; private set; }
 
-    /// <summary>非实时版（不含 -realtime）。</summary>
-    public static bool Handles(string? model) => model != null && model.StartsWith(ModelPrefix, StringComparison.OrdinalIgnoreCase)
-                                                 && !model.Contains("realtime", StringComparison.OrdinalIgnoreCase);
+    /// <summary>非实时版（不含 -realtime；qwen-audio 的 -message / -streaming 也是实时版）。</summary>
+    public static bool Handles(string? model) => model != null
+        && (model.StartsWith(ModelPrefix, StringComparison.OrdinalIgnoreCase) && !model.Contains("realtime", StringComparison.OrdinalIgnoreCase)
+            || model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase) && model.EndsWith("-asr-flash", StringComparison.OrdinalIgnoreCase));
 
     private readonly Action<Charge>? _onCharge;
 
@@ -58,19 +60,7 @@ public sealed class Qwen3AsrFlashSession : IAsrSession
         lock (_pcm) pcm = _pcm.ToArray();
         if (pcm.Length < 1600) return "";
 
-        var messages = new List<object>();
-        if (!string.IsNullOrWhiteSpace(_req.Context))
-            messages.Add(new { role = "system", content = new[] { new { text = _req.Context } } });
-        messages.Add(new { role = "user", content = new[] { new { audio = "data:audio/wav;base64," + Convert.ToBase64String(Wav(pcm)) } } });
-        var asrOptions = new Dictionary<string, object> { ["enable_itn"] = false };
-        if (!string.IsNullOrWhiteSpace(_req.LanguageHint)) asrOptions["language"] = _req.LanguageHint!;
-
-        var body = JsonSerializer.Serialize(new
-        {
-            model = Model,
-            input = new { messages },
-            parameters = new { asr_options = asrOptions },
-        });
+        var body = QwenAudio ? QwenAudioBody(pcm) : Qwen3Body(pcm);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _cts.Token);
         cts.CancelAfter(_cfg.AsrFinishTimeoutMs + 2000);
         using var req = new HttpRequestMessage(HttpMethod.Post, _cfg.ApiBaseUrl + "/services/aigc/multimodal-generation/generation")
@@ -82,23 +72,66 @@ public sealed class Qwen3AsrFlashSession : IAsrSession
         var json = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode) throw new DashScopeException($"识别失败 {(int)resp.StatusCode}: {json}");
 
-        Charge.Report(new Charge(ServiceKind.Asr, Model, Seconds: pcm.Length / 16000.0), _onCharge);
         using var doc = JsonDocument.Parse(json);
+        ReportCharge(doc.RootElement, pcm.Length / 16000.0);
         var sb = new StringBuilder();
-        if (doc.RootElement.TryGetProperty("output", out var o) && o.TryGetProperty("choices", out var ch))
-            foreach (var c in ch.EnumerateArray())
+        if (doc.RootElement.TryGetProperty("output", out var o))
+        {
+            if (QwenAudio)
             {
-                if (!c.TryGetProperty("message", out var m)) continue;
-                if (m.TryGetProperty("annotations", out var an) && an.ValueKind == JsonValueKind.Array)
-                    foreach (var a in an.EnumerateArray())
-                        if (a.TryGetProperty("language", out var l)) Language = l.GetString();
-                if (m.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array)
-                    foreach (var part in content.EnumerateArray())
-                        if (part.TryGetProperty("text", out var t)) sb.Append(t.GetString());
+                if (o.TryGetProperty("text", out var whole)) sb.Append(whole.GetString());
             }
+            else if (o.TryGetProperty("choices", out var ch))
+                foreach (var c in ch.EnumerateArray())
+                {
+                    if (!c.TryGetProperty("message", out var m)) continue;
+                    if (m.TryGetProperty("annotations", out var an) && an.ValueKind == JsonValueKind.Array)
+                        foreach (var a in an.EnumerateArray())
+                            if (a.TryGetProperty("language", out var l)) Language = l.GetString();
+                    if (m.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array)
+                        foreach (var part in content.EnumerateArray())
+                            if (part.TryGetProperty("text", out var t)) sb.Append(t.GetString());
+                }
+        }
         var text = sb.ToString().Trim();
         Partial?.Invoke(text);
         return text;
+    }
+
+    private string Qwen3Body(float[] pcm)
+    {
+        var messages = new List<object>();
+        if (!string.IsNullOrWhiteSpace(_req.Context))
+            messages.Add(new { role = "system", content = new[] { new { text = _req.Context } } });
+        messages.Add(new { role = "user", content = new[] { new { audio = DataUri(pcm) } } });
+        var asrOptions = new Dictionary<string, object> { ["enable_itn"] = false };
+        if (!string.IsNullOrWhiteSpace(_req.LanguageHint)) asrOptions["language"] = _req.LanguageHint!;
+        return JsonSerializer.Serialize(new { model = Model, input = new { messages }, parameters = new { asr_options = asrOptions } });
+    }
+
+    private string QwenAudioBody(float[] pcm)
+    {
+        var parameters = new Dictionary<string, object> { ["format"] = "wav", ["sample_rate"] = "16000" };
+        if (!string.IsNullOrWhiteSpace(_req.LanguageHint)) parameters["language_hints"] = new[] { _req.LanguageHint! };
+        if (_req.Hotwords is { Count: > 0 }) parameters["vocabulary"] = _req.Hotwords;
+        var messages = new[] { new { role = "user", content = new[] { new { type = "input_audio", input_audio = new { data = DataUri(pcm) } } } } };
+        return JsonSerializer.Serialize(new { model = Model, input = new { messages }, parameters });
+    }
+
+    private static string DataUri(float[] pcm) => "data:audio/wav;base64," + Convert.ToBase64String(Wav(pcm));
+
+    /// <summary>qwen3-asr-flash 鎸夌鏀惰垂锛泀wen-audio 鎸?token锛屽钩鍙版病杩斿洖鐢ㄩ噺鏃舵寜瀹炴祴鐨勬瘡绉掔害 12 涓緭鍏ャ€? 涓緭鍑轰及銆?/summary>
+    private void ReportCharge(JsonElement root, double seconds)
+    {
+        if (!QwenAudio) { Charge.Report(new Charge(ServiceKind.Asr, Model, Seconds: seconds), _onCharge); return; }
+        long input = 0, output = 0;
+        if (root.TryGetProperty("usage", out var u))
+        {
+            if (u.TryGetProperty("input_tokens", out var i)) input = i.GetInt64();
+            if (u.TryGetProperty("output_tokens", out var p)) output = p.GetInt64();
+        }
+        if (input == 0 && output == 0) { input = (long)Math.Ceiling(seconds * 12); output = (long)Math.Ceiling(seconds * 3); }
+        Charge.Report(new Charge(ServiceKind.Asr, Model, InputTokens: input, OutputTokens: output), _onCharge);
     }
 
     public void Abort() => _cts.Cancel();

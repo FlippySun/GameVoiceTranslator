@@ -380,12 +380,16 @@ public sealed class HotkeyConfig
     public string OverlayEdit { get; set; } = "F6";
     /// <summary>按住说原声：麦克风原声直接发给队友，不识别、不翻译。</summary>
     public string HoldRawVoice { get; set; } = "XButton1";
+    /// <summary>刚才那句不对：记下最近一句（和它的录音），停止后在复盘里处理。</summary>
+    public string FlagLast { get; set; } = "F5";
 
     /// <summary>新加的快捷键默认值如果已经被别的动作占用（老用户自己绑过），新动作就先不绑，避免一个键触发两件事。</summary>
     public void ResolveNewDefaults()
     {
-        var others = new[] { PushToTalk, CancelSentence, ToggleSend, HoldOriginal, ReplayLast, ToggleReceive, OverlayEdit };
+        var others = new List<string> { PushToTalk, CancelSentence, ToggleSend, HoldOriginal, ReplayLast, ToggleReceive, OverlayEdit };
         if (!string.IsNullOrEmpty(HoldRawVoice) && others.Contains(HoldRawVoice, StringComparer.OrdinalIgnoreCase)) HoldRawVoice = "";
+        others.Add(HoldRawVoice);
+        if (!string.IsNullOrEmpty(FlagLast) && others.Contains(FlagLast, StringComparer.OrdinalIgnoreCase)) FlagLast = "";
     }
 }
 

@@ -22,14 +22,15 @@ public partial class MainWindow
     private readonly Dictionary<(string, string, long), LatencyRecord> _latencyIndex = new();
     /// <summary>停止翻译时留下的最近几句录音（停止后还能反馈并附上录音）。</summary>
     private (string Session, Dictionary<(string Channel, long Id), float[]> Audio)? _lastAudio;
-    private readonly DispatcherTimer _reportTimer = new() { Interval = TimeSpan.FromSeconds(10) };
+    private readonly DispatcherTimer _reportTimer = new() { Interval = TimeSpan.FromSeconds(30) };
     private TimelineItem? _fbItem;
     private FeedbackRecord? _fbExisting;
 
     private void InitFeedback()
     {
         _feedback = new FeedbackStore(AppConfig.ConfigDirectory);
-        _reportTimer.Tick += (_, _) => { _reportTimer.Stop(); ReportBox.Visibility = Visibility.Collapsed; };
+        // 鼠标停在报告上时不收起
+        _reportTimer.Tick += (_, _) => { if (ReportBox.IsMouseOver) return; _reportTimer.Stop(); ReportBox.Visibility = Visibility.Collapsed; };
         UpdateFeedbackCount();
     }
 
@@ -59,6 +60,8 @@ public partial class MainWindow
     {
         if (_report == null) return;
         _lastAudio = (_report.Session, engine.RecentAudioSnapshot());
+        _lastSession = (engine.LatencyCsvPath, _report.Start, _report.Session);
+        ReportReviewBtn.Visibility = _report.Stats("接收").Total + _report.Stats("发送").Total > 0 ? Visibility.Visible : Visibility.Collapsed;
         int flagged = _feedback.LoadAll().Count(f => f.Session == _report.Session);
         var text = _report.Build(DateTime.Now, engine.Usage.CostYuan, flagged);
         Log.Info("本局报告：" + text.Replace("\n", "；"));

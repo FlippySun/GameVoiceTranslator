@@ -1049,7 +1049,7 @@
         <v:SoundCheckDialog x:Name="SoundCheckView" Grid.ColumnSpan="2"/>
 
         <!-- 关闭方式对话框 -->
-        <!-- 本局报告：停止翻译后弹出，约 10 秒后自动收起，点 × 关闭 -->
+        <!-- 本局报告：停止翻译后弹出，约 30 秒后自动收起（鼠标停在上面不收），点 × 关闭 -->
         <Border x:Name="ReportBox" Grid.Column="1" Style="{StaticResource FloatCard}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                 Margin="0,0,0,26" Padding="18,14" MaxWidth="620" Visibility="Collapsed">
             <DockPanel>
@@ -1057,7 +1057,11 @@
                     <TextBlock Text="&#xE711;" FontFamily="{StaticResource F.Icon}" FontSize="11"/>
                 </Button>
                 <TextBlock DockPanel.Dock="Left" Text="&#xE9D9;" FontFamily="{StaticResource F.Icon}" FontSize="16" Foreground="{StaticResource B.Me}" VerticalAlignment="Top" Margin="0,2,12,0"/>
-                <TextBlock x:Name="ReportText" Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="22"/>
+                <StackPanel>
+                    <TextBlock x:Name="ReportText" Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="22"/>
+                    <Button x:Name="ReportReviewBtn" Style="{StaticResource BtnBase}" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,6"
+                            Content="{l:T '复盘这一局'}" ToolTip="{l:T '把这一局的录音重听一遍，挑出最可能听错的几句'}" Click="ReportReview_Click"/>
+                </StackPanel>
             </DockPanel>
         </Border>
 
@@ -1180,9 +1184,10 @@
                         <TextBlock Text="{l:T '历史记录'}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource B.Text}" FontFamily="{StaticResource F.Display}"/>
                         <TextBlock Text="{l:T '选一局，它的翻译记录会放进对话里，可以逐句反馈、改正术语。'}" Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                        <Button Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Click="HistoryCancel_Click" IsCancel="True"/>
-                    </StackPanel>
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+                        <Button DockPanel.Dock="Left" Style="{StaticResource BtnGhost}" Content="{l:T '随机抽查历史录音'}" ToolTip="{l:T '从以前保存的队友录音里随机抽几句，听一听识别得对不对'}" Click="ReviewSample_Click"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Content="{l:T '取消'}" Click="HistoryCancel_Click" IsCancel="True"/>
+                    </DockPanel>
                     <Grid>
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel x:Name="HistoryList"/>
@@ -1192,6 +1197,9 @@
                 </DockPanel>
             </Border>
         </Grid>
+
+        <!-- 赛后复盘 / 随机抽查录音 -->
+        <v:ReviewDialog x:Name="ReviewView" Grid.ColumnSpan="2"/>
 
         <Grid x:Name="CloseDialog" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#99000000">
             <Border x:Name="CloseCard" Style="{StaticResource FloatCard}" Width="440" Padding="22" HorizontalAlignment="Center" VerticalAlignment="Center">
