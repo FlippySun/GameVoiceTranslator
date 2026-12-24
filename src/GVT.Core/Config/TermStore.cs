@@ -30,6 +30,12 @@ public sealed class TermPack
     /// 例：“left” → “左边”，“one shot” → “他残血了”。继承的包先合并，后面的包同名覆盖；中文留空表示取消继承来的这一条。
     /// </summary>
     public Dictionary<string, string> Callouts { get; set; } = new();
+    /// <summary>
+    /// 报点表里中英以外语言的说法（可选），按英文原话归类：{ "left": { "ja": "左", "ko": "왼쪽" } }。
+    /// 合并规则同 <see cref="Callouts"/>；某种语言留空表示取消继承来的这一条。
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, Dictionary<string, string>>? CalloutNames { get; set; }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool BuiltIn { get; set; }
@@ -153,6 +159,22 @@ public sealed class TermStore
                 if (string.IsNullOrWhiteSpace(zh)) callouts.Remove(key); else callouts[key] = zh.Trim();
             }
 
+        var calloutNames = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in chain)
+        {
+            // 这个包取消了某条中文报点：继承来的其他语言说法也一起取消
+            foreach (var (en, zh) in p.Callouts)
+                if (string.IsNullOrWhiteSpace(zh)) calloutNames.Remove(QuickTranslations.Normalize(en));
+            foreach (var (en, names) in p.CalloutNames ?? new())
+            {
+                var key = QuickTranslations.Normalize(en);
+                if (key.Length == 0) continue;
+                if (!calloutNames.TryGetValue(key, out var mine)) calloutNames[key] = mine = new();
+                foreach (var (lang, text) in names)
+                    if (string.IsNullOrWhiteSpace(text)) mine.Remove(lang); else mine[lang] = text.Trim();
+            }
+        }
+
         var game = chain.LastOrDefault(p => !string.IsNullOrWhiteSpace(p.GameEn));
         return new Glossary
         {
@@ -163,12 +185,15 @@ public sealed class TermStore
             TeammateNote = teammateNote?.Trim() ?? "",
             Entries = merged,
             Callouts = callouts,
+            CalloutNames = calloutNames,
         };
 
         static void Overlay(List<GlossaryEntry> list, GlossaryEntry e)
         {
             int i = list.FindIndex(m => m.SameTerm(e));
-            if (i >= 0) list[i] = e; else list.Add(e);
+            if (i < 0) { list.Add(e); return; }
+            e.InheritNames(list[i]);
+            list[i] = e;
         }
     }
 
@@ -270,6 +295,7 @@ public sealed class TermStore
             // 导出的术语包是拿去分享的，不带队友和自己的名字
             Entries = g.Entries.Where(e => !PlayerNames.IsPerson(e)).Select(e => { var c = e.Clone(); c.Pack = null; c.Disabled = false; return c; }).ToList(),
             Callouts = new Dictionary<string, string>(g.Callouts),
+            CalloutNames = g.CalloutNames.Count == 0 ? null : g.CalloutNames.ToDictionary(p => p.Key, p => new Dictionary<string, string>(p.Value)),
         };
         File.WriteAllText(file, JsonSerializer.Serialize(p, AppConfig.JsonOptions));
     }

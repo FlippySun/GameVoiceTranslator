@@ -62,8 +62,23 @@
     </LinearGradientBrush>
 
     <!-- ============ 字体 ============ -->
-    <FontFamily x:Key="F.Ui">Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI</FontFamily>
-    <FontFamily x:Key="F.Display">Segoe UI Variable Display, Microsoft YaHei UI, Segoe UI</FontFamily>
+    <!-- 组合字体：假名、谚文总是用日文、韩文字体；汉字和全角标点只在日语界面换成日文字体（窗口的 xml:lang 见 UiCulture） -->
+    <FontFamily x:Key="F.Ui" LineSpacing="1.33" Baseline="1.079">
+        <FontFamily.FamilyMaps>
+            <FontFamilyMap Unicode="3040-30ff, 31f0-31ff, ff66-ff9f" Target="Yu Gothic UI, Meiryo, Microsoft YaHei UI"/>
+            <FontFamilyMap Unicode="1100-11ff, 3130-318f, ac00-d7af" Target="Malgun Gothic"/>
+            <FontFamilyMap Unicode="3000-303f, 3400-4dbf, 4e00-9fff, ff00-ff65" Language="ja" Target="Yu Gothic UI, Meiryo, Microsoft YaHei UI"/>
+            <FontFamilyMap Target="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI"/>
+        </FontFamily.FamilyMaps>
+    </FontFamily>
+    <FontFamily x:Key="F.Display" LineSpacing="1.33" Baseline="1.079">
+        <FontFamily.FamilyMaps>
+            <FontFamilyMap Unicode="3040-30ff, 31f0-31ff, ff66-ff9f" Target="Yu Gothic UI, Meiryo, Microsoft YaHei UI"/>
+            <FontFamilyMap Unicode="1100-11ff, 3130-318f, ac00-d7af" Target="Malgun Gothic"/>
+            <FontFamilyMap Unicode="3000-303f, 3400-4dbf, 4e00-9fff, ff00-ff65" Language="ja" Target="Yu Gothic UI, Meiryo, Microsoft YaHei UI"/>
+            <FontFamilyMap Target="Segoe UI Variable Display, Microsoft YaHei UI, Segoe UI"/>
+        </FontFamily.FamilyMaps>
+    </FontFamily>
     <FontFamily x:Key="F.Icon">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="F.Mono">Cascadia Mono, Consolas, Microsoft YaHei UI</FontFamily>
 
@@ -128,7 +143,7 @@
         <Style.Triggers>
             <Trigger Property="Tag" Value="{StaticResource True}">
                 <Trigger.EnterActions>
-                    <BeginStoryboard x:Name="Pulse">
+                    <BeginStoryboard>
                         <Storyboard RepeatBehavior="Forever" AutoReverse="True">
                             <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.35" Duration="0:0:0.7"/>
                             <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" From="1" To="1.35" Duration="0:0:0.7"/>
@@ -137,7 +152,14 @@
                     </BeginStoryboard>
                 </Trigger.EnterActions>
                 <Trigger.ExitActions>
-                    <StopStoryboard BeginStoryboardName="Pulse"/>
+                    <!-- 不能按名字 StopStoryboard：BasedOn 派生出的样式找不到基础样式里的名字，会弹错。改用回到原状的动画顶掉呼吸 -->
+                    <BeginStoryboard>
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.15"/>
+                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.15"/>
+                        </Storyboard>
+                    </BeginStoryboard>
                 </Trigger.ExitActions>
             </Trigger>
         </Style.Triggers>

@@ -138,6 +138,18 @@ public sealed class MonoDownmixer
     }
 }
 
+/// <summary>音量放大后接近满幅的部分圆滑压住，不硬削：0.7 以下原样，往上逐渐靠近 0.98。</summary>
+public static class SoftClip
+{
+    private const float Knee = 0.7f, Room = 0.28f;
+
+    public static float Apply(float v)
+    {
+        float a = MathF.Abs(v);
+        return a <= Knee ? v : MathF.CopySign(Knee + Room * MathF.Tanh((a - Knee) / Room), v);
+    }
+}
+
 public static class PcmConvert
 {
     public static byte[] FloatToPcm16(ReadOnlySpan<float> samples)

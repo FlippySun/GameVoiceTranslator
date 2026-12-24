@@ -85,12 +85,15 @@ public partial class MainWindow
             {
                 Session = session,
                 Time = time,
-                Source = r.Source,
+                IsRaw = r.Outcome == "raw",
+                IsHeard = r.Outcome == "original",
+                Languages = r.Languages != "" ? r.Languages : r.Channel == "发送" ? "zh>en" : "en>zh",
+                Source = r.Outcome == "raw" && r.Source.Length == 0 ? T("原声 {0} 秒", r.AudioSeconds.ToString("0.0")) : r.Source,
                 Translation = r.Outcome == "done" ? r.Translation : "",
                 IsHistory = true,
                 RecordingPath = recordings.Find(s.Start, r.Channel, r.Id, time),
             };
-            if (r.Outcome == "done") item.State = ItemState.Done;
+            if (r.Outcome is "done" or "raw" or "original") item.State = ItemState.Done;
             else
             {
                 item.Note = SessionReport.OutcomeName(r.Outcome);

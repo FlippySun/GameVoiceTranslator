@@ -18,6 +18,15 @@ public static class WhatsNew
 
     private static IReadOnlyList<VersionHighlights> All => new VersionHighlights[]
     {
+        new(new Version(1, 1, 0), new Highlight[]
+        {
+            new("\uE774", T("中英日韩互相翻译"), T("在控制台上分别选：你说什么、队友听什么、队友说什么、你听什么")),
+            new("\uE771", T("界面支持日语和韩语"), T("第一次打开跟随系统语言，之后以你选的为准")),
+            new("\uE82D", T("术语补齐日语和韩语"), T("内置游戏术语包里的地图、角色、武器和常用报点")),
+            new("\uE720", T("按住说原声更清楚"), T("音量对齐译音，长句后半句变轻时自动提起来，记录里看得到")),
+            new("\uE767", T("音量滑块"), T("队友听到的和你听到的音量，都能在控制台上调")),
+            new("\uE90F", T("问题修复"), T("说中文队友被误翻、术语误判、排队译音被丢、错误弹框")),
+        }),
         new(new Version(1, 0, 9), new Highlight[]
         {
             new("\uE9D9", T("本局总结"), T("停止翻译后查看本局统计，可以导出对话记录、生成 AI 总结")),

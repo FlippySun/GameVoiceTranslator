@@ -110,6 +110,7 @@ public partial class App : Application
         terms.Activate(cfg.Terms.ActivePack, cfg.Terms.TeammateNote);
 
         Log.Info($"配置目录：{AppConfig.ConfigDirectory}");
+        UiCulture.Follow();
         var window = new MainWindow(cfg, terms);
         if (!debugShot) window.ListenForShowRequests(ShowEventName);
         window.Show();

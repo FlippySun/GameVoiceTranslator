@@ -135,7 +135,7 @@ public class FeedbackTests : IDisposable
         var text = rep.Build(start.AddMinutes(83), 1.844, 2);
         Assert.Contains("1 小时 23 分", text);
         Assert.Contains("¥1.84", text);
-        Assert.Contains("队友 6 句：播报 3，过滤 3（语气词 2 / 说中文 1）", text);
+        Assert.Contains("队友 6 句：播报 3，过滤 3（语气词 2 / 无需翻译 1）", text);
         Assert.Contains("中位延迟 1.2 秒", text);
         Assert.Contains("我 1 句：发出 1", text);
         Assert.Contains("标记问题 2 句", text);

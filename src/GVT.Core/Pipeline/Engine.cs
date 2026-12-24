@@ -1,6 +1,7 @@
-﻿using GVT.Core.Aliyun;
+using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
+using GVT.Core.Language;
 
 using static GVT.Core.Localization.Loc;
 
@@ -15,10 +16,11 @@ public sealed record EngineStatus(
 /// <summary>
 /// 把设备、两条翻译通道、混音和快捷键动作组装在一起。
 ///
-/// 发送：真实麦克风 → (按键/VAD) → 中文识别 → 英文 → 英文合成 → 虚拟线 A（游戏里选它当麦克风）
-/// 接收：虚拟线 B（游戏语音输出） → VAD → 英文识别 → 中文 → 中文合成 ┐
+/// 发送：真实麦克风 → (按键/VAD) → 识别（我说的语言） → 翻译 → 合成（发给队友的语言） → 虚拟线 A（游戏里选它当麦克风）
+/// 接收：虚拟线 B（游戏语音输出） → VAD → 识别 → 翻译（我听的语言） → 合成 ┐
 ///                              └→ 原声（可压低 / 临时放大） ──────────┴→ 耳机
-/// 发送侧故障时永远保持静音，不会把中文原声放出去。
+/// 两边语种相同时不翻译：发送方向按键时原声直通队友，只记录识别出的文字。
+/// 翻译出问题时发送侧保持静音，不会把原声放出去。
 /// </summary>
 public sealed class Engine : IDisposable
 {
@@ -41,6 +43,13 @@ public sealed class Engine : IDisposable
     /// <summary>按住说原声：麦克风原声直接混进虚拟麦克风。</summary>
     private PassthroughProvider? _rawVoice;
     private volatile bool _rawDown;
+    /// <summary>原声直通的两个来源：“说原声”键，和“说的和发给队友的是同一种语言”时的按住说话键。</summary>
+    private bool _rawByKey, _rawByTalk;
+    /// <summary>语音激活模式下原声直通时，正在记录的这一段（16 kHz）。</summary>
+    private List<float>? _originalSegment;
+    private LanguageConfig Languages => _cfg.Languages;
+    /// <summary>语音激活 + 原声直通：麦克风一直直接发给队友。</summary>
+    private bool OriginalAlwaysOn => _sendVad != null && Languages.SendsOriginalVoice;
     /// <summary>耳机里的短提示音。</summary>
     private CueProvider? _cue;
     private Timer? _duckTimer;
@@ -125,31 +134,33 @@ public sealed class Engine : IDisposable
         if (DeviceCatalog.LooksVirtualCable(micDev.FriendlyName))
             Warn("setup-mic", T("“我的麦克风”是虚拟设备（{0}），请确认它不是游戏使用的虚拟线，以免回环。", micDev.FriendlyName));
         if (!DeviceCatalog.LooksVirtualCable(outDev.FriendlyName))
-            Warn("setup-out", T("“{0}”不是虚拟声卡，英文译音会直接在该设备播放。", outDev.FriendlyName));
+            Warn("setup-out", T("“{0}”不是虚拟声卡，翻译后的语音会直接在该设备播放。", outDev.FriendlyName));
 
         _sendOut = new OutputMixer(outDev);
         var player = new SpeechQueuePlayer(_sendOut.SampleRate, _sendOut.Channels, _services.TtsSampleRate)
         {
             Volume = c.OutputVolume,
             MaxSlotAgeSeconds = _cfg.Budget.MaxSlotAgeSeconds,
+            KeepQueuedWhilePaused = true, // 按住说原声时暂停的译音，松开后一定发出去
         };
         // 原声通路：平时音量为 0，只有按住“说原声”键时才有声音
-        _rawVoice = new PassthroughProvider(_sendOut.SampleRate, _sendOut.Channels, initialGain: 0f);
+        _rawVoice = new PassthroughProvider(_sendOut.SampleRate, _sendOut.Channels, initialGain: 0f) { SoftLimit = true };
         void WireOut(OutputMixer m) { m.AddInput(player); m.AddInput(_rawVoice); }
         WireOut(_sendOut);
         Watch(_sendOut, "译音输出设备", isSend: true, () => _sendOut, m => _sendOut = m, WireOut);
 
+        var outgoing = Languages.Outgoing;
         Send = new TranslationChannel(new ChannelOptions
         {
             Name = "发送",
-            Direction = Direction.ZhToEn,
+            Direction = outgoing,
             AsrModel = c.AsrModel,
-            AsrLanguageHint = c.AsrLanguageHint,
-            AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(Direction.ZhToEn) : null,
+            AsrLanguageHint = Languages.Speak,
+            AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(outgoing) : null,
             PreviewAsrModel = c.PreviewAsrModel,
             HoldBeforeSendMs = Math.Clamp(c.HoldBeforeSendMs, 0, 3000),
-            PreviewHotwords = _cfg.DashScope.UseAsrHotwords ? _glossary.HotwordsFor(Direction.ZhToEn) : null,
-            Tts = c.ToTts(_cfg.DashScope.TtsModel),
+            PreviewHotwords = _cfg.DashScope.UseAsrHotwords ? _glossary.HotwordsFor(outgoing) : null,
+            Tts = c.ToTts(_cfg.DashScope.TtsModel, Languages.Send),
             LeadInMs = c.LeadInMs,
             LeadInLevel = c.LeadInLevel,
             SaveAudioDir = _cfg.Debug.SaveUtteranceAudio ? Path.Combine(Log.LogDirectory, "utterances") : null,
@@ -163,7 +174,7 @@ public sealed class Engine : IDisposable
         }, _services, player, _usage) { Enabled = c.Enabled };
         _sendWanted = c.Enabled;
         Wire(Send);
-        AttachVocabulary(Send, Direction.ZhToEn, "zh", c.AsrModel);
+        AttachVocabulary(Send, outgoing, c.AsrModel);
         Send.Translated += _echo.AddOutgoing;
 
         _mic = new CaptureSource(micDev);
@@ -172,15 +183,29 @@ public sealed class Engine : IDisposable
         {
             var vad = Track(VoiceDetectorFactory.Create(_cfg.Vad, _baseDir, Log.Warn));
             _sendVad = new VadSegmenter(vad, _cfg.Vad);
-            _sendVad.SpeechStart += pre => Send.BeginUtterance(pre);
-            _sendVad.SpeechAudio += a => Send.PushAudio(a);
-            _sendVad.SpeechEnd += () => Send.EndUtterance();
+            _sendVad.SpeechStart += pre =>
+            {
+                // 原声直通时只分段记录，不翻译
+                if (Languages.SendsOriginalVoice) _originalSegment = new List<float>(pre);
+                else Send.BeginUtterance(pre);
+            };
+            _sendVad.SpeechAudio += a =>
+            {
+                if (_originalSegment is { } segment) { if (segment.Count < 16000 * 120) segment.AddRange(a); }
+                else Send.PushAudio(a);
+            };
+            _sendVad.SpeechEnd += () =>
+            {
+                if (Interlocked.Exchange(ref _originalSegment, null) is { } segment) RecordOriginalSegment(segment.ToArray());
+                else Send.EndUtterance();
+            };
             Log.Info($"发送侧使用语音激活（{vad.Name}）");
         }
         void WireMic(CaptureSource s) { _micDown = new MonoDownmixer(s.SampleRate, s.Channels); s.Data += d => OnMicData(s, d); }
         WireMic(_mic);
         Watch(_mic, "我的麦克风", isSend: true, () => _mic, s => _mic = s, WireMic);
 
+        if (OriginalAlwaysOn) _rawVoice.TargetGain = c.RawVoiceVolume;
         _sendOut.Start();
         _mic.Start();
         Log.Info($"发送：{micDev.FriendlyName} → {outDev.FriendlyName}（{_sendOut.SampleRate} Hz/{_sendOut.Channels}ch）");
@@ -197,7 +222,7 @@ public sealed class Engine : IDisposable
             throw new InvalidOperationException(T("“队友声音来源”和“我的麦克风”是同一个设备，会把自己的话当成队友的话翻译。"));
 
         _hpOut = new OutputMixer(hpDev);
-        _passthrough = new PassthroughProvider(_hpOut.SampleRate, _hpOut.Channels) { TargetGain = OriginalGain(false) };
+        _passthrough = new PassthroughProvider(_hpOut.SampleRate, _hpOut.Channels, initialGain: OriginalGain(false));
         var player = new SpeechQueuePlayer(_hpOut.SampleRate, _hpOut.Channels, _services.TtsSampleRate)
         {
             Volume = c.TranslationVolume,
@@ -209,21 +234,23 @@ public sealed class Engine : IDisposable
         Watch(_hpOut, "我的耳机", isSend: false, () => _hpOut, m => _hpOut = m, WireHp);
 
         Speakers = c.SpeakerId ? CreateSpeakerTracker(c) : null;
+        var incoming = Languages.Incoming;
         Receive = new TranslationChannel(new ChannelOptions
         {
             Name = "接收",
-            Direction = Direction.EnToZh,
+            Incoming = true,
+            Direction = incoming,
             AsrModel = c.AsrModel,
-            // qwen3-asr 不指定语种：让它自己判断，队友说中文时原样识别成中文
-            AsrLanguageHint = Qwen3AsrRealtimeSession.Handles(c.AsrModel) || Qwen3AsrFlashSession.Handles(c.AsrModel) ? null : c.AsrLanguageHint,
-            AsrEnglishCheck = c.AsrEnglishCheck && (Qwen3AsrRealtimeSession.Handles(c.AsrModel) || Qwen3AsrFlashSession.Handles(c.AsrModel)),
-            AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(Direction.EnToZh) : null,
-            Tts = c.ToTts(_cfg.DashScope.TtsModel),
+            // qwen3-asr 不指定语种：让它自己判断，队友里有人说别的语言时原样识别出来
+            AsrLanguageHint = DetectsLanguage(c.AsrModel) ? null : Languages.Mate,
+            CheckMainLanguage = c.AsrEnglishCheck && DetectsLanguage(c.AsrModel),
+            AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(incoming) : null,
+            Tts = c.ToTts(_cfg.DashScope.TtsModel, Languages.Hear),
             FollowPan = c.FollowSourcePan,
             SkipIfAlreadyTarget = true,
             FilterBackchannel = c.SkipBackchannel,
             SaveAudioDir = _cfg.Debug.SaveUtteranceAudio ? Path.Combine(Log.LogDirectory, "utterances") : null,
-            LowConfidencePrefix = c.LowConfidencePrefix,
+            LowConfidencePrefix = c.PrefixFor(Languages.Hear),
             AsrBackupAfterMs = _cfg.DashScope.AsrBackupAfterMs,
             MtBackupAfterMs = _cfg.DashScope.MtBackupAfterMs,
             TtsBackupAfterMs = _cfg.DashScope.TtsBackupAfterMs,
@@ -234,12 +261,12 @@ public sealed class Engine : IDisposable
             AddressedToMe = c.AlertWhenAsked ? IsAddressedToMe : null,
             Speculate = c.SpeculativeTranslate,
             MaxSpeculations = c.MaxSpeculationsPerUtterance,
-            Quick = Quick = c.QuickCallouts ? new QuickTranslations(_glossary, LoadTranslationCache()) : null,
+            Quick = Quick = c.QuickCallouts ? new QuickTranslations(_glossary, LoadTranslationCache()) { Direction = incoming } : null,
             ClipCache = c.QuickCallouts ? new SpeechClipCache() : null,
         }, _services, player, _usage) { Enabled = c.Enabled };
         _recvWanted = c.Enabled;
         Wire(Receive);
-        AttachVocabulary(Receive, Direction.EnToZh, "en", c.AsrModel);
+        AttachVocabulary(Receive, incoming, c.AsrModel);
         Receive.ShouldDropSource = _echo.IsEcho;
 
         var vad = Track(VoiceDetectorFactory.Create(_cfg.Vad, _baseDir, Log.Warn));
@@ -322,7 +349,7 @@ public sealed class Engine : IDisposable
     private void OnDeviceLost(DeviceRecovery.Slot s)
         => Warn("device-" + s.Name, T("{0}断开了，", T(s.Name)) + (s.IsSend
             ? T("发送已暂停。接回来会自动继续，不会改用别的设备。")
-            : T("中文播报已暂停。接回来会自动继续，不会改用别的设备。")));
+            : T("播报已暂停。接回来会自动继续，不会改用别的设备。")));
 
     private void OnDeviceRecovered(DeviceRecovery.Slot s, bool announced)
     {
@@ -386,10 +413,12 @@ public sealed class Engine : IDisposable
     private TtsVoice VoiceForSpeaker(string? speaker)
     {
         var r = _cfg.Receive;
-        var fallback = Receive?.Options.Tts ?? r.ToTts(_cfg.DashScope.TtsModel);
-        if (speaker == null || !r.PerSpeakerVoices || r.SpeakerVoices.Count == 0) return fallback;
-        var id = r.SpeakerVoices[GVT.Core.Speakers.SpeakerTracker.IndexOf(speaker) % r.SpeakerVoices.Count];
-        return string.IsNullOrWhiteSpace(id) ? fallback : VoiceCatalog.Resolve(id, r.TtsRate, r.Style, r.CustomInstruction, _cfg.DashScope.TtsModel, "zh");
+        var hear = Languages.Hear;
+        var fallback = Receive?.Options.Tts ?? r.ToTts(_cfg.DashScope.TtsModel, hear);
+        var voices = r.SpeakerVoicesFor(hear);
+        if (speaker == null || !r.PerSpeakerVoices || voices.Count == 0) return fallback;
+        var id = voices[GVT.Core.Speakers.SpeakerTracker.IndexOf(speaker) % voices.Count];
+        return string.IsNullOrWhiteSpace(id) ? fallback : VoiceCatalog.Resolve(id, r.TtsRate, r.Style, r.CustomInstruction, _cfg.DashScope.TtsModel, hear);
     }
 
     /// <summary>
@@ -402,32 +431,71 @@ public sealed class Engine : IDisposable
         if (Receive is { } rc) rc.Options.KeepSingleWords = KeepSingleWordsForReceive();
         if (_cfg.DashScope.UseGlossaryAsAsrContext)
         {
-            if (Send is { } sc) sc.Options.AsrContext = _glossary.AsrContextFor(Direction.ZhToEn);
-            if (Receive is { } rr) rr.Options.AsrContext = _glossary.AsrContextFor(Direction.EnToZh);
+            if (Send is { } sc) sc.Options.AsrContext = _glossary.AsrContextFor(Languages.Outgoing);
+            if (Receive is { } rr) rr.Options.AsrContext = _glossary.AsrContextFor(Languages.Incoming);
         }
         if (!_cfg.DashScope.UseAsrHotwords) return;
         if (Send is { } s)
         {
-            s.Options.PreviewHotwords = _glossary.HotwordsFor(Direction.ZhToEn);
-            AttachVocabulary(s, Direction.ZhToEn, "zh", _cfg.Send.AsrModel);
+            s.Options.PreviewHotwords = _glossary.HotwordsFor(Languages.Outgoing);
+            AttachVocabulary(s, Languages.Outgoing, _cfg.Send.AsrModel);
         }
-        if (Receive is { } r) AttachVocabulary(r, Direction.EnToZh, "en", _cfg.Receive.AsrModel);
+        if (Receive is { } r) AttachVocabulary(r, Languages.Incoming, _cfg.Receive.AsrModel);
     }
 
-    /// <summary>后台准备识别热词表，建好后从下一句开始生效；失败就不用热词。</summary>
-    /// <summary>预编译热词表只给 fun-asr 用（qwen3-asr 不支持热词表）。</summary>
-    private void AttachVocabulary(TranslationChannel ch, Direction dir, string lang, string? model)
+    /// <summary>后台准备识别热词表（按原话语种），建好后从下一句开始生效；失败就不用热词。只给 fun-asr 用（qwen3-asr 不支持热词表）。</summary>
+    private void AttachVocabulary(TranslationChannel ch, Direction dir, string? model)
     {
+        ch.Options.AsrVocabularyId = null;
         if (!_cfg.DashScope.UseAsrHotwords) return;
         if (!string.IsNullOrWhiteSpace(model) && !model.StartsWith("fun-asr", StringComparison.OrdinalIgnoreCase)) return;
         var words = _glossary.HotwordsFor(dir);
-        if (words.Count == 0) { ch.Options.AsrVocabularyId = null; return; }
+        if (words.Count == 0) return;
         _ = Task.Run(async () =>
         {
-            var id = await _services.EnsureVocabularyAsync(words, lang).ConfigureAwait(false);
-            // 等的时候又换了包：这份是旧的，别盖掉新的
-            if (id != null && SameWords(words, _glossary.HotwordsFor(dir))) ch.Options.AsrVocabularyId = id;
+            var id = await _services.EnsureVocabularyAsync(words, dir.From).ConfigureAwait(false);
+            // 等的时候又换了包或语种：这份是旧的，别盖掉新的
+            if (id != null && ch.Options.Direction == dir && SameWords(words, _glossary.HotwordsFor(dir))) ch.Options.AsrVocabularyId = id;
         });
+    }
+
+    private static bool DetectsLanguage(string? asrModel) => Qwen3AsrRealtimeSession.Handles(asrModel) || Qwen3AsrFlashSession.Handles(asrModel);
+
+    /// <summary>设置里的语种改了：丢掉正在处理的句子，两个方向按新语种重新设置，下一句生效。</summary>
+    public void ApplyLanguages()
+    {
+        if (!Running) return;
+        lock (_pttLock) _pttDown = false;
+        SetRawVoice(talk: false);
+        _sendVad?.ForceEnd();
+        _recvVad?.ForceEnd();
+        Send?.Cancel("切换语种", quietIfIdle: true);
+        Receive?.Cancel("切换语种", quietIfIdle: true);
+        if (Send is { } s)
+        {
+            var dir = Languages.Outgoing;
+            s.Options.Direction = dir;
+            s.Options.AsrLanguageHint = dir.From;
+            s.Options.AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(dir) : null;
+            s.Options.PreviewHotwords = _cfg.DashScope.UseAsrHotwords ? _glossary.HotwordsFor(dir) : null;
+            AttachVocabulary(s, dir, _cfg.Send.AsrModel);
+        }
+        if (Receive is { } r)
+        {
+            var c = _cfg.Receive;
+            var dir = Languages.Incoming;
+            r.Options.Direction = dir;
+            r.Options.AsrLanguageHint = DetectsLanguage(c.AsrModel) ? null : dir.From;
+            r.Options.AsrContext = _cfg.DashScope.UseGlossaryAsAsrContext ? _glossary.AsrContextFor(dir) : null;
+            r.Options.LowConfidencePrefix = c.PrefixFor(dir.To);
+            r.Options.KeepSingleWords = KeepSingleWordsForReceive();
+            r.Options.Quick = Quick = Quick == null ? null : new QuickTranslations(_glossary, Quick.Cache) { Direction = dir };
+            AttachVocabulary(r, dir, c.AsrModel);
+        }
+        ApplyVoiceSettings();
+        if (_rawVoice != null && OriginalAlwaysOn) _rawVoice.TargetGain = _cfg.Send.RawVoiceVolume;
+        Log.Info($"语种：我说 {Languages.Speak} → 队友听 {Languages.Send}；队友说 {Languages.Mate} → 我听 {Languages.Hear}");
+        StatusChanged?.Invoke();
     }
 
     private static bool SameWords(Dictionary<string, int> a, Dictionary<string, int> b)
@@ -452,9 +520,20 @@ public sealed class Engine : IDisposable
         // 按住说原声：原声直接进虚拟麦克风，这段不送去识别翻译
         if (_rawDown)
         {
-            _rawVoice?.Write(samples, mic.Channels, mic.SampleRate);
+            SendRawVoice(mic, samples);
             return;
         }
+        // 语音激活 + 原声直通：麦克风一直发给队友（停止发送时除外），另外分段记录识别出的文字
+        if (OriginalAlwaysOn)
+        {
+            if (!SendWanted) return;
+            SendRawVoice(mic, samples);
+            var mono = _micDown!.Process(samples, out _);
+            if (mono.Length > 0) _sendVad!.Push(mono);
+            return;
+        }
+        // 麦克风音量只从明确在说话的时段里量（语音激活模式没有按键，靠音量门限筛）
+        if (_pttDown || _sendVad != null) _micLevel.Push(samples, mic.Channels, mic.SampleRate);
         var m = _micDown!.Process(samples, out _);
         if (m.Length == 0) return;
         if (_sendVad != null) { _sendVad.Push(m); return; }
@@ -481,6 +560,12 @@ public sealed class Engine : IDisposable
     public void PushToTalk(bool down)
     {
         if (Send == null || _sendVad != null) return;
+        // 说的和发给队友的是同一种语言：按住就是原声直通（停止发送时不通）
+        if (Languages.SendsOriginalVoice || _rawByTalk)
+        {
+            SetRawVoice(talk: down && SendWanted && Languages.SendsOriginalVoice);
+            return;
+        }
         var release = PushToTalkRelease.Speech;
         lock (_pttLock)
         {
@@ -508,18 +593,107 @@ public sealed class Engine : IDisposable
         StatusChanged?.Invoke();
     }
 
+    private readonly SpeechLevel _micLevel = new(-26);
+    private readonly VoiceLeveler _leveler = new();
+    private readonly object _rawLock = new();
+    private List<float>? _rawSent; // 这次按住实际发出去的原声（单声道，最多 120 秒），松开后记一笔
+    private long _rawFrames;
+
+    /// <summary>采集线程：平衡音量后写进虚拟麦克风。</summary>
+    private void SendRawVoice(CaptureSource mic, float[] samples)
+    {
+        _micLevel.Push(samples, mic.Channels, mic.SampleRate);
+        var player = Send?.Player;
+        float match = player == null ? 1f : RawMatch(player.Level.Rms, _micLevel.Rms, player.Volume);
+        lock (_rawLock)
+        {
+            var voice = _leveler.Process(samples, mic.Channels, mic.SampleRate, _micLevel.Rms, match);
+            _rawVoice?.Write(voice, mic.Channels, mic.SampleRate);
+            _rawFrames += voice.Length / mic.Channels;
+            if (_rawSent == null || _rawSent.Count >= mic.SampleRate * 120) return;
+            for (int i = 0; i < voice.Length; i += mic.Channels) _rawSent.Add(voice[i]);
+        }
+    }
+
     /// <summary>
-    /// 按住说原声：按住期间麦克风原声直接发给队友（不识别、不翻译、不花钱），还没播完的英文译音先暂停、松开后接着播。
+    /// 原声要乘多少倍才和译音一样响：比较两边说话部分的音量（耳麦录音通常比合成的译音轻不少），再乘“队友听到的音量”。
+    /// 音量放在范围限制外面，调到多少原声都跟译音一起变。
+    /// </summary>
+    internal static float RawMatch(float ttsRms, float micRms, float volume) => Math.Clamp(ttsRms / micRms, 0.5f, 10f) * volume;
+
+    /// <summary>把刚发出的原声交给发送通道记一笔（识别文字在后台做，不挡按键）。</summary>
+    private void RecordRawVoice(TranslationChannel send, float[] sent, int rate)
+    {
+        bool recognize = !BudgetPaused;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var audio16k = new MonoDownmixer(rate, 1).Process(sent, out _);
+                var playback = new LinearResampler(MonoDownmixer.TargetRate, TtsSampleRate, 1).Process(audio16k);
+                return send.RecordRawVoice(audio16k, playback, recognize);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("记录原声失败：" + ex.Message);
+                return Task.CompletedTask;
+            }
+        });
+    }
+
+    /// <summary>
+    /// 按住说原声：按住期间麦克风原声直接发给队友（不翻译），还没播完的译音先暂停、松开后接着播。松开后把这段识别成文字记一笔。
     /// 和“按住说话”同时按着时原声优先，这段声音不送去翻译。发送用 F8 停止时照样有效（这是用户明确的主动操作）。
     /// </summary>
-    public void HoldRawVoice(bool down)
+    public void HoldRawVoice(bool down) => SetRawVoice(key: down);
+
+    private bool SendWanted { get { lock (_stateLock) return _sendWanted; } }
+
+    /// <summary>两个原声来源任一按着就直通；都松开时结束这一段。</summary>
+    private void SetRawVoice(bool? key = null, bool? talk = null)
     {
-        if (!Running || _rawVoice == null || _rawDown == down) return;
-        _rawDown = down;
-        _rawVoice.TargetGain = down ? _cfg.Send.RawVoiceVolume : 0f;
+        if (!Running || _rawVoice == null) return;
+        _rawByKey = key ?? _rawByKey;
+        _rawByTalk = talk ?? _rawByTalk;
+        bool down = _rawByKey || _rawByTalk;
+        if (_rawDown == down) return;
+        float[]? sent = null;
+        double seconds = 0;
+        int rate = _mic?.SampleRate ?? 48000;
+        lock (_rawLock)
+        {
+            if (down)
+            {
+                _leveler.Reset();
+                _rawFrames = 0;
+                _rawSent = new List<float>();
+                // 松开后不把音量归零：缓冲里还有几十毫秒没放完，归零会吃掉最后一个字；之后没有数据写入，本来就没声音
+                _rawVoice.TargetGain = _cfg.Send.RawVoiceVolume;
+            }
+            else
+            {
+                (sent, _rawSent) = (_rawSent?.ToArray(), null);
+                seconds = _rawFrames / (double)rate;
+            }
+            _rawDown = down;
+        }
         if (Send != null) Send.Player.Paused = down;
-        Log.Info(down ? "按住说原声：原声直通队友" : "说原声结束，继续播译音");
+        if (sent is { Length: > 0 } && seconds >= 0.5 && Send is { } send) RecordRawVoice(send, sent, rate); // 不到半秒当误触
+        Log.Info(down ? "原声直通队友"
+            : $"原声结束（送出 {seconds:F1} 秒；麦克风 {20 * Math.Log10(_micLevel.Rms):F0} dBFS，译音 {20 * Math.Log10(Send?.Player.Level.Rms ?? 1):F0} dBFS）");
         StatusChanged?.Invoke();
+    }
+
+    /// <summary>语音激活 + 原声直通时分出的一段：识别成文字记一笔。</summary>
+    private void RecordOriginalSegment(float[] audio16k)
+    {
+        if (Send is not { } send || !SendWanted || audio16k.Length < 16000 / 2) return;
+        bool recognize = !BudgetPaused;
+        _ = Task.Run(() =>
+        {
+            var playback = new LinearResampler(MonoDownmixer.TargetRate, TtsSampleRate, 1).Process(audio16k);
+            return send.RecordRawVoice(audio16k, playback, recognize);
+        });
     }
 
     /// <summary>取消本句：丢弃正在录的和尚未发完的英文译音。已经播出去的无法撤回。</summary>
@@ -533,8 +707,10 @@ public sealed class Engine : IDisposable
     /// <summary>停止发送 / 恢复发送。停止时立即静音虚拟麦克风并丢弃所有待发内容。</summary>
     public void ToggleSend()
     {
-        if (Send == null || BlockedByBudget()) return;
+        // 原声直通不花钱，到花费上限时也能开关
+        if (Send == null || !Languages.SendsOriginalVoice && BlockedByBudget()) return;
         lock (_pttLock) _pttDown = false;
+        SetRawVoice(talk: false);
         bool on;
         lock (_stateLock) on = _sendWanted = !_sendWanted;
         ApplyEnabled();
@@ -550,9 +726,9 @@ public sealed class Engine : IDisposable
         lock (_stateLock) on = _recvWanted = !_recvWanted;
         ApplyEnabled();
         _recvVad?.ForceEnd();
-        Log.Info(on ? "中文播报已恢复" : "中文播报已停止（原声照常）");
+        Log.Info(on ? "播报已恢复" : "播报已停止（原声照常）");
         if (_recovery?.IsDown(isSend: false) == true)
-            Info(on ? T("设备还没接回来，接回后会自动继续播报") : T("已停止中文播报，设备接回后也不会自动继续"));
+            Info(on ? T("设备还没接回来，接回后会自动继续播报") : T("已停止播报，设备接回后也不会自动继续"));
     }
 
     /// <summary>用户有没有开着发送 / 播报（设备断开时通道暂时停着，但开关仍然是开的）。</summary>
@@ -578,7 +754,7 @@ public sealed class Engine : IDisposable
         StatusChanged?.Invoke();
     }
 
-    /// <summary>按住时暂停中文播报、原声放大；松开恢复。</summary>
+    /// <summary>按住时暂停播报、原声放大；松开恢复。</summary>
     public void HoldOriginal(bool down)
     {
         _holdOriginal = down;
@@ -586,7 +762,7 @@ public sealed class Engine : IDisposable
         StatusChanged?.Invoke();
     }
 
-    /// <summary>在自己耳机里重播上一句中文（不会发给队友）。</summary>
+    /// <summary>在自己耳机里重播上一句播报（不会发给队友）。</summary>
     public void ReplayLast()
     {
         var last = Receive?.LastPlayed;
@@ -602,10 +778,10 @@ public sealed class Engine : IDisposable
     {
         if (Send != null)
         {
-            Send.Options.Tts = _cfg.Send.ToTts(_cfg.DashScope.TtsModel);
+            Send.Options.Tts = _cfg.Send.ToTts(_cfg.DashScope.TtsModel, Languages.Send);
             Send.Options.MatchTone = _cfg.Send.UrgentTone;
         }
-        if (Receive != null) Receive.Options.Tts = _cfg.Receive.ToTts(_cfg.DashScope.TtsModel);
+        if (Receive != null) Receive.Options.Tts = _cfg.Receive.ToTts(_cfg.DashScope.TtsModel, Languages.Hear);
     }
 
     public void SetCatchUp(bool on)
@@ -613,7 +789,7 @@ public sealed class Engine : IDisposable
         if (Receive != null) Receive.Options.CatchUp = on;
     }
 
-    private bool IsAddressedToMe(string english) => AddressedToMe.Check(english, PlayerNames.Mine(_glossary.Entries));
+    private bool IsAddressedToMe(string said) => AddressedToMe.Check(said, PlayerNames.Mine(_glossary.Entries, Languages.Mate));
 
     public void SetAskedAlert(bool on)
     {
@@ -626,16 +802,27 @@ public sealed class Engine : IDisposable
         StatusChanged?.Invoke();
     }
 
-    private float OriginalGain(bool ttsActive)
+    /// <summary>两个音量滑块拖动后调用，正在播的声音立刻跟上（队友原声由下面的压低定时器带上新值）。</summary>
+    public void ApplyVolumes()
+    {
+        if (Send != null) Send.Player.Volume = _cfg.Send.OutputVolume;
+        if (Receive != null) Receive.Player.Volume = _cfg.Receive.TranslationVolume;
+    }
+
+    private float OriginalGain(bool ttsActive) => ListenGain(ttsActive) * _cfg.Receive.TranslationVolume;
+
+    private float ListenGain(bool ttsActive)
     {
         var c = _cfg.Receive;
         // 断网、Key 失效时没有译音可听，原声恢复正常音量
         if (_holdOriginal || Receive is { Enabled: false } || _net is { Offline: true } or { Blocked: not FailureKind.None }) return 1f;
-        return c.ListenMode switch
+        var gain = c.ListenMode switch
         {
             ReceiveListenMode.Both => ttsActive ? c.OriginalGainBothDucked : c.OriginalGainBoth,
             _ => ttsActive ? c.OriginalGainTranslationFirstDucked : c.OriginalGainTranslationFirst,
         };
+        // 队友说的就是我要听的语言：平时原声就是内容，不压低；播报别人（说别的语言）的译音时照常压低
+        return !ttsActive && Languages.Mate == Languages.Hear ? 1f : gain;
     }
 
     private void UpdateDucking()
@@ -714,9 +901,9 @@ public sealed class Engine : IDisposable
     /// <summary>术语里的单词，加上报点表里的单词：队友单独喊出来也要播报（不当成不成句的单个词）。</summary>
     private IReadOnlySet<string> KeepSingleWordsForReceive()
     {
-        var set = new HashSet<string>(_glossary.SingleWordTerms(Direction.EnToZh), StringComparer.OrdinalIgnoreCase);
+        var set = new HashSet<string>(_glossary.SingleWordTerms(Languages.Incoming), StringComparer.OrdinalIgnoreCase);
         if (_cfg.Receive.QuickCallouts)
-            foreach (var k in _glossary.Callouts.Keys.Where(k => !k.Contains(' '))) set.Add(k);
+            foreach (var k in _glossary.CalloutsFor(Languages.Incoming).Keys.Where(k => !k.Contains(' '))) set.Add(k);
         return set;
     }
 

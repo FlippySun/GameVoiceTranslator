@@ -74,7 +74,7 @@ public partial class MainWindow
         };
         items[1].Reference = "He's hiding behind the Quillon sign.";
         items[1].Verdict = ReviewVerdict.Wrong;
-        var words = new[] { new ReviewWordItem(new ReviewWord("Quillon", 3, new[] { "quill on" }), "quill on") };
+        var words = new[] { new ReviewWordItem(new ReviewWord("Quillon", 3, new[] { "quill on" }), "quill on", _cfg.Languages) };
         _review.ShowDemo(items, words);
     }
 

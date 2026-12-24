@@ -1,5 +1,6 @@
 using GVT.Core.Aliyun;
 using GVT.Core.Config;
+using GVT.Core.Language;
 using GVT.Core.Pipeline;
 
 using static GVT.Core.Localization.Loc;
@@ -22,16 +23,26 @@ public static class ServiceCheck
     public static async Task<List<ServiceProblem>> RunAsync(ISpeechServices services, AppConfig cfg, CancellationToken ct, int timeoutMs = 8000)
     {
         string sendAsr = Model(cfg.Send.AsrModel, cfg), recvAsr = Model(cfg.Receive.AsrModel, cfg);
-        var sendVoice = cfg.Send.ToTts(cfg.DashScope.TtsModel);
-        var recvVoice = cfg.Receive.ToTts(cfg.DashScope.TtsModel);
+        var languages = cfg.Languages;
         var steps = new List<(string What, Func<CancellationToken, Task> Run)>
         {
-            (T("翻译"), t => services.Translator.TranslateAsync("你好", Direction.ZhToEn, [], t)),
-            (T("识别我的中文"), t => TryAsrAsync(services, sendAsr, cfg.Send.AsrLanguageHint, t)),
-            (T("英文译音"), t => TryTtsAsync(services, sendVoice, "Hi.", t)),
-            (T("中文播报"), t => TryTtsAsync(services, recvVoice, "你好。", t)),
+            (T("识别我说的话"), t => TryAsrAsync(services, sendAsr, languages.Speak, t)),
         };
-        if (recvAsr != sendAsr) steps.Add((T("识别队友的英文"), t => TryAsrAsync(services, recvAsr, null, t)));
+        // 语种相同的方向不翻译、不合成，就不用试
+        var translate = !languages.SendsOriginalVoice ? languages.Outgoing : languages.Incoming;
+        if (translate.From != translate.To)
+            steps.Insert(0, (T("翻译"), t => services.Translator.TranslateAsync(Lang.Get(translate.From).Sample, translate, [], t)));
+        if (!languages.SendsOriginalVoice)
+        {
+            var sendVoice = cfg.Send.ToTts(cfg.DashScope.TtsModel, languages.Send);
+            steps.Add((T("给队友的译音"), t => TryTtsAsync(services, sendVoice, Lang.Get(languages.Send).Sample, t)));
+        }
+        if (languages.Mate != languages.Hear)
+        {
+            var recvVoice = cfg.Receive.ToTts(cfg.DashScope.TtsModel, languages.Hear);
+            steps.Add((T("给我的播报"), t => TryTtsAsync(services, recvVoice, Lang.Get(languages.Hear).Sample, t)));
+        }
+        if (recvAsr != sendAsr) steps.Add((T("识别队友说的话"), t => TryAsrAsync(services, recvAsr, null, t)));
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(timeoutMs);

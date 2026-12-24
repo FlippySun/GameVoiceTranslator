@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -167,7 +167,9 @@ public partial class MainWindow
     private async Task<bool> CheckServiceAsync(string key, bool starting)
     {
         // 用到的 Key、模型、音色变了就要重新查
-        var fingerprint = string.Join("|", key.GetHashCode(), _cfg.DashScope.LlmModel, _cfg.Send.AsrModel, _cfg.Receive.AsrModel, _cfg.Send.Voice, _cfg.Receive.Voice);
+        var languages = _cfg.Languages;
+        var fingerprint = string.Join("|", key.GetHashCode(), _cfg.DashScope.LlmModel, _cfg.Send.AsrModel, _cfg.Receive.AsrModel,
+            languages.Speak, languages.Send, languages.Mate, languages.Hear, _cfg.Send.VoiceFor(languages.Send), _cfg.Receive.VoiceFor(languages.Hear));
         if (starting && fingerprint == _checkedFor && DateTime.UtcNow - _checkedAt < CheckValidFor) return true;
         var cts = new CancellationTokenSource();
         _checking = cts;
@@ -422,6 +424,7 @@ public partial class MainWindow
                     SendOn = s?.SendEnabled ?? _cfg.Send.Enabled,
                     ReceiveOn = s?.ReceiveEnabled ?? _cfg.Receive.Enabled,
                     OverlayOn = _overlay.IsVisible,
+                    Languages = _cfg.Languages,
                 };
             },
         };
@@ -440,6 +443,7 @@ public partial class MainWindow
             _overlayVm.Sync();
             _cfg.Save();
         });
+        _tray.LanguageRequested += (role, code) => Dispatcher.BeginInvoke(() => SetLanguageChoice(role, code));
         _tray.ExitRequested += () => Dispatcher.BeginInvoke(ExitApp);
         _tray.SetRunning(false);
     }
@@ -576,7 +580,7 @@ public partial class MainWindow
         ShowServiceProblems(ServiceCheck.Summarize([(T("翻译"), FailureKind.Arrears, "")]), starting: true);
         await Task.Delay(400);
         SavePng(this, P("notice-arrears"));
-        ShowServiceProblems(ServiceCheck.Summarize([(T("翻译"), FailureKind.None, ""), (T("英文译音"), FailureKind.Other, "InvalidParameter: TTS speak operation failed")]), starting: true);
+        ShowServiceProblems(ServiceCheck.Summarize([(T("翻译"), FailureKind.None, ""), (T("给队友的译音"), FailureKind.Other, "InvalidParameter: TTS speak operation failed")]), starting: true);
         await Task.Delay(400);
         SavePng(this, P("notice-voice"));
         HideNotice();

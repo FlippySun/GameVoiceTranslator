@@ -193,7 +193,7 @@ public class SpeakerTests
         var speakerVoice = new TtsVoice("m", "voice-for-A", 1, null, null);
         var ch = new TranslationChannel(new ChannelOptions
         {
-            Name = "接收", Direction = Direction.EnToZh, Speakers = tracker,
+            Name = "接收", Direction = Direction.EnToZh, Incoming = true, Speakers = tracker,
             VoiceForSpeaker = s => s == "A" ? speakerVoice : new TtsVoice("m", "default", 1, null, null),
         }, svc, player, new UsageMeter(new BudgetConfig()));
         var subs = new List<SubtitleEvent>();

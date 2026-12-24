@@ -66,7 +66,7 @@ public class LatencyTests
         var ch = new TranslationChannel(new ChannelOptions
         {
             Name = "接收",
-            Direction = Direction.EnToZh,
+            Direction = Direction.EnToZh, Incoming = true,
             FilterBackchannel = true,
             SkipIfAlreadyTarget = true,
             Speculate = true,

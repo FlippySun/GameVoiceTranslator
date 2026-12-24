@@ -17,6 +17,11 @@ public sealed class TermSuggestion
     public List<string> ZhAliases { get; set; } = new();
     public List<string> EnAliases { get; set; } = new();
     public List<string> Misheard { get; set; } = new();
+    /// <summary>日语、韩语叫法和别名（有的话）。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Names { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<string>>? Aliases { get; set; }
     public bool KeepOriginal { get; set; }
     /// <summary>改之前内置包里的说法（change / remove 时）。</summary>
     public string? BuiltInZh { get; set; }
@@ -65,6 +70,8 @@ public static class TermSuggestions
                 ZhAliases = e.ZhAliases.ToList(),
                 EnAliases = e.EnAliases.ToList(),
                 Misheard = e.Misheard.ToList(),
+                Names = e.Names == null ? null : new(e.Names),
+                Aliases = e.Aliases?.ToDictionary(p => p.Key, p => p.Value.ToList()),
                 KeepOriginal = e.KeepOriginal,
                 BuiltInZh = builtIn?.Zh,
                 BuiltInEn = builtIn?.En,
@@ -79,7 +86,10 @@ public static class TermSuggestions
            && a.KeepOriginal == b.KeepOriginal
            && !b.Misheard.Except(a.Misheard, StringComparer.OrdinalIgnoreCase).Any()
            && !b.EnAliases.Except(a.EnAliases, StringComparer.OrdinalIgnoreCase).Any()
-           && !b.ZhAliases.Except(a.ZhAliases).Any();
+           && !b.ZhAliases.Except(a.ZhAliases).Any()
+           && (b.Names ?? new()).All(p => a.Names?.GetValueOrDefault(p.Key) == p.Value)
+           && (a.Names?.Count ?? 0) == (b.Names?.Count ?? 0)
+           && (b.Aliases ?? new()).All(p => !p.Value.Except(a.AliasesIn(p.Key)).Any());
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -93,14 +103,17 @@ public static class TermSuggestions
     public static string Describe(TermSuggestion s)
     {
         string target = s.KeepOriginal ? "（保留英文）" : s.Zh;
+        var head = Head(s);
+        var arrow = s.En.Length > 0 && target.Length > 0 ? $" → {target}" : "";
         var what = s.Kind switch
         {
-            "remove" => $"屏蔽 {s.En} → {s.BuiltInZh ?? s.Zh}",
-            "change" => $"{s.En} → {target}（原来：{s.BuiltInEn} → {s.BuiltInZh}）",
-            _ => $"{s.En} → {target}",
+            "remove" => $"屏蔽 {head} → {s.BuiltInZh ?? s.Zh}",
+            "change" => $"{head}{arrow}（原来：{s.BuiltInEn} → {s.BuiltInZh}）",
+            _ => $"{head}{arrow}",
         };
         if (s.Misheard.Count > 0) what += $"；常被听成：{string.Join("、", s.Misheard)}";
         if (s.EnAliases.Count > 0) what += $"；也说：{string.Join("、", s.EnAliases)}";
+        foreach (var (lang, name) in s.Names ?? new()) what += $"；{GVT.Core.Language.Lang.Get(lang).Name}：{name}";
         return what;
     }
 
@@ -134,6 +147,10 @@ public static class TermSuggestions
 
     private static string Kind(string k) => k switch { "remove" => "屏蔽", "change" => "修改", _ => "新增" };
 
+    /// <summary>用哪个写法称呼这条建议：英文；只有中日韩叫法的词用其中一个。</summary>
+    private static string Head(TermSuggestion s)
+        => new[] { s.En, s.Zh }.Concat(s.Names?.Values ?? Enumerable.Empty<string>()).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))?.Trim() ?? "";
+
     /// <summary>
     /// 已经填好标题、标签和正文的“新建 Issue”地址。条目太多、地址太长时，正文改成“请附上文件”，attachFile 返回 true。
     /// </summary>
@@ -155,9 +172,9 @@ public static class TermSuggestions
     {
         var votes = new Dictionary<(string, string, string, string), (int Count, bool Conv)>();
         foreach (var f in files)
-            foreach (var s in f.Items.DistinctBy(s => (s.Pack, s.En.ToLowerInvariant(), s.Zh, s.Kind)))
+            foreach (var s in f.Items.DistinctBy(s => (s.Pack, Head(s).ToLowerInvariant(), s.Zh, s.Kind)))
             {
-                var key = (s.Pack, s.En.Trim().ToLowerInvariant(), s.KeepOriginal ? s.En.Trim() : s.Zh.Trim(), s.Kind);
+                var key = (s.Pack, Head(s).ToLowerInvariant(), s.KeepOriginal ? s.En.Trim() : s.Zh.Trim(), s.Kind);
                 votes.TryGetValue(key, out var v);
                 votes[key] = (v.Count + 1, v.Conv || s.FromConversation);
             }

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using GVT.App.Models;
 using GVT.App.Services;
 using GVT.Core.Config;
+using GVT.Core.Language;
 using GVT.Core.Pipeline;
 
 using static GVT.Core.Localization.Loc;
@@ -13,7 +14,13 @@ namespace GVT.App.ViewModels;
 /// <summary>通道状态点：未运行 / 待机 / 忙（听、翻、播）/ 原声直通。</summary>
 public enum DotState { Off, Idle, Busy, Warn }
 
-/// <summary>控制台页：开始按钮、开关、两条通道、对话记录。</summary>
+/// <summary>语种下拉框的一项：显示这种语言自己的叫法，不随界面语言变。</summary>
+public sealed record LanguageChoice(string Code, string Name)
+{
+    public override string ToString() => Name;
+}
+
+/// <summary>控制台页：开始按钮、开关、语种、两条通道、对话记录。</summary>
 public sealed partial class HomeViewModel : PageViewModel
 {
     private readonly EngineHost _host;
@@ -30,6 +37,8 @@ public sealed partial class HomeViewModel : PageViewModel
         SendOn = c.Send.Enabled;
         ReceiveOn = c.Receive.Enabled;
         ListenMode = c.Receive.ListenMode;
+        SendVolume = Math.Round(c.Send.OutputVolume, 2);
+        ReceiveVolume = Math.Round(c.Receive.TranslationVolume, 2);
         Loading = false;
         SendStage = RecvStage = T("未运行");
         UpdatePackLabel();
@@ -43,6 +52,8 @@ public sealed partial class HomeViewModel : PageViewModel
     public event Action<TimelineItem>? PlayRequested;
     public event Action<TimelineItem>? FeedbackRequested;
     public event Action<TimelineItem>? SpeakerRequested;
+    /// <summary>在通道卡片里换了语种。</summary>
+    public event Action<LanguageRole, string>? LanguagePicked;
     /// <summary>两个音量条的新读数（麦克风、队友声音，dB）。</summary>
     public event Action<float, float>? LevelsPushed;
 
@@ -70,8 +81,26 @@ public sealed partial class HomeViewModel : PageViewModel
     [ObservableProperty] private string _sendKeyText = "";
     [ObservableProperty] private string _receiveKeyText = "";
     [ObservableProperty] private string _listenTip = "";
+    // 音量滑块：1 = 100%
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SendVolumeText))]
+    private double _sendVolume;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReceiveVolumeText))]
+    private double _receiveVolume;
+
+    public string SendVolumeText => $"{SendVolume:P0}";
+    public string ReceiveVolumeText => $"{ReceiveVolume:P0}";
 
     // ---------- 两条通道 ----------
+
+    public IReadOnlyList<LanguageChoice> LanguageChoices { get; } = Lang.All.Select(p => new LanguageChoice(p.Code, p.NativeName)).ToList();
+    [ObservableProperty] private string _speakLanguage = Lang.Zh;
+    [ObservableProperty] private string _sendLanguage = Lang.En;
+    [ObservableProperty] private string _mateLanguage = Lang.En;
+    [ObservableProperty] private string _hearLanguage = Lang.Zh;
+    /// <summary>发送开关的文字：说的和发给队友的是同一种语言时发的是原声。</summary>
+    [ObservableProperty] private string _sendToggleText = "";
 
     [ObservableProperty] private string _sendSub = "";
     [ObservableProperty] private string _recvSub = "";
@@ -99,12 +128,19 @@ public sealed partial class HomeViewModel : PageViewModel
         Running = _host.Engine?.Running == true;
         UpdateCancelHint();
         HeroTitle = Running ? T("翻译进行中") : T("准备就绪");
-        var send = VoiceCatalog.Find(c.Send.Voice)?.DisplayName ?? c.Send.Voice;
-        var recv = VoiceCatalog.Find(c.Receive.Voice)?.DisplayName ?? c.Receive.Voice;
-        SendSub = T("中文 → 英文 · {0}", send);
-        RecvSub = T("英文 → 中文 · {0}", recv);
-        SendHint = (c.Send.Gate == GateMode.PushToTalk ? T("按住 {0} 说话", KeyNames.Of(h.PushToTalk)) : T("语音激活：直接说话"))
-            + (string.IsNullOrEmpty(h.HoldRawVoice) ? "" : " · " + T("按住 {0} 说原声", KeyNames.Of(h.HoldRawVoice)));
+        var l = c.Languages;
+        SyncLanguages();
+        string sendId = c.Send.VoiceFor(l.Send), recvId = c.Receive.VoiceFor(l.Hear);
+        var send = VoiceCatalog.Find(sendId)?.DisplayName ?? sendId;
+        var recv = VoiceCatalog.Find(recvId)?.DisplayName ?? recvId;
+        bool original = l.SendsOriginalVoice;
+        SendSub = original ? T("发你的原声，不翻译") : T("音色：{0}", send);
+        RecvSub = l.Mate == l.Hear ? T("队友说{0}时只显示文字，不翻译", T(Lang.Get(l.Hear).Name)) : T("音色：{0}", recv);
+        SendToggleText = original ? T("发送原声给队友") : T("发送译音给队友");
+        SendHint = original
+            ? (c.Send.Gate == GateMode.PushToTalk ? T("按住 {0} 发原声", KeyNames.Of(h.PushToTalk)) : T("麦克风直接发给队友"))
+            : (c.Send.Gate == GateMode.PushToTalk ? T("按住 {0} 说话", KeyNames.Of(h.PushToTalk)) : T("语音激活：直接说话"))
+              + (string.IsNullOrEmpty(h.HoldRawVoice) ? "" : " · " + T("按住 {0} 说原声", KeyNames.Of(h.HoldRawVoice)));
         RecvHint = T("按住 {0} 临时听原声", KeyNames.Of(h.HoldOriginal));
         ListenTip = T("译音为主：队友原声压低。\n原声 + 译音：保留原声音量，播报时略微压低。\n")
             + T("按住 {0} 可临时只听原声。", KeyNames.Of(h.HoldOriginal));
@@ -113,6 +149,25 @@ public sealed partial class HomeViewModel : PageViewModel
         ShowExtendBudget = _host.Engine?.BudgetPaused == true;
         OnPropertyChanged(nameof(SideStatus));
     }
+
+    private void SyncLanguages()
+    {
+        var l = S.Config.Languages;
+        bool was = Loading;
+        Loading = true;
+        (SpeakLanguage, SendLanguage, MateLanguage, HearLanguage) = (l.Speak, l.Send, l.Mate, l.Hear);
+        Loading = was;
+    }
+
+    private void PickLanguage(LanguageRole role, string? code)
+    {
+        if (!Loading && code != null) LanguagePicked?.Invoke(role, code);
+    }
+
+    partial void OnSpeakLanguageChanged(string value) => PickLanguage(LanguageRole.Speak, value);
+    partial void OnSendLanguageChanged(string value) => PickLanguage(LanguageRole.Send, value);
+    partial void OnMateLanguageChanged(string value) => PickLanguage(LanguageRole.Mate, value);
+    partial void OnHearLanguageChanged(string value) => PickLanguage(LanguageRole.Hear, value);
 
     /// <summary>“即将发出”的卡片上提示怎么取消。</summary>
     private void UpdateCancelHint()
@@ -200,6 +255,22 @@ public sealed partial class HomeViewModel : PageViewModel
         S.Config.Receive.ListenMode = value;
         _host.Engine?.SetListenMode(value);
         S.Config.Save();
+    }
+
+    partial void OnSendVolumeChanged(double value)
+    {
+        if (Loading) return;
+        S.Config.Send.OutputVolume = (float)Math.Round(value, 2);
+        _host.Engine?.ApplyVolumes();
+        S.SaveConfig();
+    }
+
+    partial void OnReceiveVolumeChanged(double value)
+    {
+        if (Loading) return;
+        S.Config.Receive.TranslationVolume = (float)Math.Round(value, 2);
+        _host.Engine?.ApplyVolumes();
+        S.SaveConfig();
     }
 
     [RelayCommand] private void Power() => PowerRequested?.Invoke();

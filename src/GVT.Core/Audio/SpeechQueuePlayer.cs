@@ -26,6 +26,8 @@ public sealed class SpeechSlot
     internal DateTime LastDataUtc;
     internal LinearResampler? Resampler;
     internal long QueuedFrames;
+    /// <summary>排队时遇上暂停的时间，不算进“排队太久”。</summary>
+    internal TimeSpan PausedFor;
 
     /// <summary>已经交给播放器的全部源音频（用于本地重播）。</summary>
     public List<float[]> History { get; } = new();
@@ -48,7 +50,30 @@ public sealed class SpeechQueuePlayer : ISampleProvider
 
     public WaveFormat WaveFormat { get; }
     public float Volume { get; set; } = 1f;
-    public volatile bool Paused;
+    /// <summary>译音本身说话部分有多响（未乘 Volume），按住说原声按它对齐。</summary>
+    public SpeechLevel Level { get; } = new(-18);
+    /// <summary>暂停播放（按住说原声 / 听原声时）。</summary>
+    public bool Paused
+    {
+        get => _paused;
+        set
+        {
+            lock (_lock)
+            {
+                if (_paused == value) return;
+                var now = Clock();
+                if (value) _pausedAt = now;
+                else if (KeepQueuedWhilePaused)
+                    foreach (var s in _slots.Where(s => !s.Started))
+                        s.PausedFor += now - (s.CreatedUtc > _pausedAt ? s.CreatedUtc : _pausedAt);
+                _paused = value;
+            }
+        }
+    }
+    private volatile bool _paused;
+    private DateTime _pausedAt;
+    /// <summary>暂停的时间不算进排队超时，继续后照常播出（发给队友的译音）。</summary>
+    public bool KeepQueuedWhilePaused { get; set; }
     public double MaxSlotAgeSeconds { get; set; } = 10;
     public double StallTimeoutSeconds { get; set; } = 8;
     /// <summary>
@@ -105,6 +130,7 @@ public sealed class SpeechQueuePlayer : ISampleProvider
         if (slot.Cancelled || monoSource.Length == 0) return;
         if (Interlocked.Exchange(ref slot.Intro, null) is { } intro) Push(slot, intro);
         slot.History.Add(monoSource.ToArray());
+        Level.Push(monoSource, 1, _sourceRate);
         Push(slot, monoSource);
     }
 
@@ -174,7 +200,7 @@ public sealed class SpeechQueuePlayer : ISampleProvider
                     End(s, s.EndReason ?? "cancelled", now, ref ended);
                     continue;
                 }
-                if (!s.Started && (now - s.CreatedUtc).TotalSeconds > MaxSlotAgeSeconds)
+                if (!s.Started && (now - s.CreatedUtc - s.PausedFor).TotalSeconds > MaxSlotAgeSeconds)
                 {
                     s.Cancelled = true;
                     End(s, "stale", now, ref ended);
@@ -203,7 +229,7 @@ public sealed class SpeechQueuePlayer : ISampleProvider
                             continue;
                         }
                         // 队首还没出声就卡了很久，而后面的句子已经能播：跳过它，免得一句卡住把后面的全堵住
-                        if (!s.Started && HeadOfLineSeconds > 0 && (now - s.CreatedUtc).TotalSeconds > HeadOfLineSeconds && LaterSlotReady())
+                        if (!s.Started && HeadOfLineSeconds > 0 && (now - s.CreatedUtc - s.PausedFor).TotalSeconds > HeadOfLineSeconds && LaterSlotReady())
                         {
                             s.Cancelled = true;
                             End(s, "skipped", now, ref ended);
@@ -224,6 +250,7 @@ public sealed class SpeechQueuePlayer : ISampleProvider
                 for (int i = 0; i < n; i++)
                 {
                     float v = s.Current[s.CurrentPos + i] * vol;
+                    if (vol > 1f) v = SoftClip.Apply(v);
                     int o = offset + (written + i) * ch;
                     if (ch == 1) buffer[o] = v;
                     else { buffer[o] = v * gl; buffer[o + 1] = v * gr; }

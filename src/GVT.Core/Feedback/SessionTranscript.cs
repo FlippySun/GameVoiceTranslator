@@ -4,8 +4,9 @@ using static GVT.Core.Localization.Loc;
 
 namespace GVT.Core.Feedback;
 
-/// <summary>一局对话里的一句（本局总结里导出、给 AI 总结用）。Note 非空 = 这句没播报 / 没发出，写着原因。</summary>
-public sealed record TranscriptLine(DateTime Time, bool IsMe, string Speaker, string Source, string Translation, string Note);
+/// <summary>一局对话里的一句（本局总结里导出、给 AI 总结用）。Note 非空 = 这句没翻译播报 / 没发出，写着原因。</summary>
+/// <param name="InTalk">对方实际听到了这句（译音或原声）且有文字：给 AI 总结用。原声直发、只记录原声、无需翻译的句子虽然带备注，也算对话内容。</param>
+public sealed record TranscriptLine(DateTime Time, bool IsMe, string Speaker, string Source, string Translation, string Note, bool InTalk = true);
 
 /// <summary>把一局的延迟表整理成对话记录，并导出成文本或表格。</summary>
 public static class SessionTranscript
@@ -17,8 +18,12 @@ public static class SessionTranscript
             var r = row.Record;
             bool me = r.Channel == "发送", done = r.Outcome == "done";
             var who = me ? T("我") : speaker?.Invoke(r.Channel, r.Id) ?? T("队友");
-            var note = done ? "" : me ? T("{0}，未发出", SessionReport.OutcomeName(r.Outcome)) : T("{0}，未播报", SessionReport.OutcomeName(r.Outcome));
-            return new TranscriptLine(row.Time, me, who, r.Source.Trim(), done ? r.Translation.Trim() : "", note);
+            bool raw = r.Outcome is "raw" or "original"; // 原声直发 / 设置里不翻译：没有译文，也不算跳过
+            var note = done ? "" : raw ? SessionReport.OutcomeName(r.Outcome)
+                : me ? T("{0}，未发出", SessionReport.OutcomeName(r.Outcome)) : T("{0}，未播报", SessionReport.OutcomeName(r.Outcome));
+            var source = r.Outcome == "raw" && r.Source.Trim().Length == 0 ? T("原声 {0} 秒", r.AudioSeconds.ToString("0.0")) : r.Source.Trim();
+            bool inTalk = done || (raw || r.Outcome == "already-target") && r.Source.Trim().Length > 0;
+            return new TranscriptLine(row.Time, me, who, source, done ? r.Translation.Trim() : "", note, inTalk);
         }).ToList();
 
     /// <param name="header">记录开头的几行（时间、花费、句数）。</param>

@@ -148,7 +148,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="{l:T '英文译音发送到'}" Style="{StaticResource T.Label}" Foreground="{StaticResource B.Me}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{l:T '译音发送到'}" Style="{StaticResource T.Label}" Foreground="{StaticResource B.Me}" VerticalAlignment="Center"/>
                                 <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '选择 CABLE Input；游戏或语音软件的麦克风选 CABLE Output。'}"/>
                             </StackPanel>
                             <ComboBox ItemsSource="{Binding SendOutList}" SelectedItem="{Binding SendOut}"/>
@@ -268,7 +268,7 @@
                             </Border>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{l:T '识别队友的话'}" Style="{StaticResource SettingLabel}" Margin="0"/>
-                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T 'Qwen3-ASR：对口音和游戏语音更准，能识别队友说中文。&#x0a;Fun-ASR：旧版识别。&#x0a;下次开始翻译时生效。'}"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T 'Qwen3-ASR：对口音和游戏语音更准，能自动判断队友每句话的语种。&#x0a;Fun-ASR：旧版识别。&#x0a;下次开始翻译时生效。'}"/>
                             </StackPanel>
                         </DockPanel>
                         <DockPanel Style="{StaticResource SettingRow}">
@@ -279,8 +279,8 @@
                                 </StackPanel>
                             </Border>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{l:T '识别我的中文'}" Style="{StaticResource SettingLabel}" Margin="0"/>
-                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T 'Fun-ASR：支持游戏热词，中文更稳定。&#x0a;Qwen3-ASR：口头停顿更少，偶尔会把意思听反。&#x0a;下次开始翻译时生效。'}"/>
+                                <TextBlock Text="{l:T '识别我说的话'}" Style="{StaticResource SettingLabel}" Margin="0"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T 'Fun-ASR：支持游戏热词，实测中文更稳定。&#x0a;Qwen3-ASR：口头停顿更少，偶尔会把意思听反。&#x0a;下次开始翻译时生效。'}"/>
                             </StackPanel>
                         </DockPanel>
                         <DockPanel Style="{StaticResource SettingRow}">

@@ -83,7 +83,7 @@ internal static class ReleaseProbe
                 var pcm = new float[reader.Length / 4];
                 int n = reader.Read(pcm, 0, pcm.Length);
                 await using var s = DashScopeServices.StartAsr(app.DashScope, key,
-                    new AsrRequest(app.Send.AsrLanguageHint) { Model = app.Send.AsrModel, Hotwords = hotwords }, _ => { });
+                    new AsrRequest(app.Languages.Speak) { Model = app.Send.AsrModel, Hotwords = hotwords }, _ => { });
                 var partial = "";
                 s.Partial += t => partial = t;
                 var clock = Stopwatch.StartNew();

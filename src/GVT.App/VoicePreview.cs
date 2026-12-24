@@ -12,6 +12,15 @@ public static class VoicePreview
     public const string EnglishSample = "Yo, two on the left, second floor. Don't push yet, wait for me.";
     public const string ChineseSample = "左边二楼有两个人，先别冲，等我一下。";
 
+    /// <summary>试听、设计音色时读的一句报点。</summary>
+    public static string SampleFor(string language) => language switch
+    {
+        "zh" => ChineseSample,
+        "ja" => "左の二階に二人いる。まだ突っ込まないで、ちょっと待って。",
+        "ko" => "왼쪽 2층에 두 명 있어. 아직 들어가지 마, 잠깐만 기다려.",
+        _ => EnglishSample,
+    };
+
     public static async Task PlayAsync(AppConfig cfg, string apiKey, TtsVoice voice, string text)
     {
         _current?.Cancel();

@@ -45,6 +45,9 @@ public static class TextUtil
 {
     public static bool IsCjk(char c) => c >= 0x4E00 && c <= 0x9FFF || c >= 0x3400 && c <= 0x4DBF;
 
+    /// <summary>词与词之间不空格的字（汉字、假名）：比较时一个字算一个。</summary>
+    public static bool IsUnspaced(char c) => IsCjk(c) || c >= 0x3041 && c <= 0x30FF;
+
     /// <summary>字母类字符里汉字的占比（忽略空格标点数字）。</summary>
     public static double CjkRatio(string s)
     {
@@ -60,9 +63,27 @@ public static class TextUtil
         return weighted <= 0 ? 0 : cjk / weighted;
     }
 
+    /// <summary>比较相似度用的词：按空格和标点分词；汉字、假名之间没有空格，按单个字算。</summary>
     public static string[] Tokens(string s)
-        => s.ToLowerInvariant()
-            .Split(new[] { ' ', ',', '.', '!', '?', ';', ':', '"', '\'', '-', '…' }, StringSplitOptions.RemoveEmptyEntries);
+    {
+        var words = s.ToLowerInvariant()
+            .Split(new[] { ' ', ',', '.', '!', '?', ';', ':', '"', '\'', '-', '…', '，', '。', '！', '？', '、', '；', '：', '　' }, StringSplitOptions.RemoveEmptyEntries);
+        if (!words.Any(w => w.Any(IsUnspaced))) return words;
+        var tokens = new List<string>();
+        foreach (var w in words)
+        {
+            int start = 0;
+            for (int i = 0; i < w.Length; i++)
+            {
+                if (!IsUnspaced(w[i])) continue;
+                if (i > start) tokens.Add(w[start..i]);
+                tokens.Add(w[i].ToString());
+                start = i + 1;
+            }
+            if (start < w.Length) tokens.Add(w[start..]);
+        }
+        return tokens.ToArray();
+    }
 
     public static double Jaccard(string a, string b)
     {
@@ -152,8 +173,10 @@ public sealed class UsageMeter(BudgetConfig budget)
 /// <summary>
 /// Speaker：这句是哪个队友（Text 是标签 A / B / C…）。
 /// Holding：译音准备好了，正在“发出前等一下”（HoldMs 毫秒后开始播）；Playing：等待结束，开始播给队友（只在设了等待时出现）。
+/// Raw：原声直接发给队友的一段（Text 是识别出的原话，没识别出来是“原声 N 秒”；Pending 表示还在识别）。
+/// Heard：队友说的就是我要听的语言（设置里选了不翻译），只记录原话。
 /// </summary>
-public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker, Holding, Playing }
+public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker, Holding, Playing, Raw, Heard }
 
 public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKind Kind, string Text, DateTime At)
 {
@@ -165,6 +188,10 @@ public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKin
     public int HoldMs { get; init; }
     /// <summary>Translation 上：队友这句在找我（叫名字、问我、请我帮忙）。</summary>
     public bool AskedYou { get; init; }
+    /// <summary>Raw 上：还在识别。</summary>
+    public bool Pending { get; init; }
+    /// <summary>Translation 上：这句从哪种语言翻到哪种（“ja&gt;zh”，队友说别的语言时和设置的不一样）。</summary>
+    public string Languages { get; init; } = "";
 }
 
 public sealed class LatencyRecord
@@ -187,9 +214,11 @@ public sealed class LatencyRecord
     public double? SpeechEndToPlayMs { get; set; }
     /// <summary>这句一共推测翻译了几次（花了几次额外的翻译调用）。</summary>
     public int Speculations { get; set; }
+    /// <summary>原话语言&gt;目标语言（“zh&gt;en”）；旧记录是空的。</summary>
+    public string Languages { get; set; } = "";
 
     // 新列只加在最后：旧版本和历史记录按列号读前面的列
-    public const string CsvHeader = "time,channel,id,audio_s,end_to_asr_ms,end_to_mt_ms,end_to_tts_first_ms,end_to_play_ms,outcome,source,translation,speculation,quick,speech_end_to_play_ms,speculations";
+    public const string CsvHeader = "time,channel,id,audio_s,end_to_asr_ms,end_to_mt_ms,end_to_tts_first_ms,end_to_play_ms,outcome,source,translation,speculation,quick,speech_end_to_play_ms,speculations,languages";
 
     public string ToCsv()
     {
@@ -198,7 +227,7 @@ public sealed class LatencyRecord
         return string.Join(',', DateTime.Now.ToString("HH:mm:ss.fff"), Channel, Id,
             AudioSeconds.ToString("F2", CultureInfo.InvariantCulture),
             F(EndToAsrMs), F(EndToMtMs), F(EndToTtsFirstMs), F(EndToPlayMs), Outcome, Q(Source), Q(Translation),
-            Speculation, Quick, F(SpeechEndToPlayMs), Speculations.ToString(CultureInfo.InvariantCulture));
+            Speculation, Quick, F(SpeechEndToPlayMs), Speculations.ToString(CultureInfo.InvariantCulture), Languages);
     }
 
     public override string ToString()

@@ -38,26 +38,48 @@ public class LocalizationTests
 
     private static readonly Regex Placeholder = new(@"\{\d+\}");
 
-    [Fact]
-    public void EveryUiStringHasEnglish()
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ja")]
+    [InlineData("ko")]
+    public void EveryUiStringIsTranslated(string language)
     {
-        var en = Loc.LoadTable("en");
-        var missing = UsedKeys().Where(k => Cjk.IsMatch(k) && (!en.TryGetValue(k, out var v) || string.IsNullOrWhiteSpace(v))).OrderBy(k => k).ToList();
-        Assert.True(missing.Count == 0, $"缺英文翻译 {missing.Count} 条：\n" + string.Join("\n", missing.Take(40)));
+        // 直接读这一种语言自己的表：LoadTable 会用英文垫底，缺了也看不出来
+        var table = OwnTable(language);
+        var missing = UsedKeys().Where(k => Cjk.IsMatch(k) && (!table.TryGetValue(k, out var v) || string.IsNullOrWhiteSpace(v))).OrderBy(k => k).ToList();
+        Assert.True(missing.Count == 0, $"{language} 缺翻译 {missing.Count} 条：\n" + string.Join("\n", missing.Take(40)));
+        var extra = table.Keys.Except(OwnTable("en").Keys).ToList();
+        Assert.True(extra.Count == 0, $"{language} 比英文多出：\n" + string.Join("\n", extra.Take(40)));
+        var absent = OwnTable("en").Keys.Except(table.Keys).ToList();
+        Assert.True(absent.Count == 0, $"{language} 比英文少了：\n" + string.Join("\n", absent.Take(40)));
     }
 
-    [Fact]
-    public void EnglishTable_PlaceholdersMatch_AndNoChineseLeft()
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ja")]
+    [InlineData("ko")]
+    public void Tables_PlaceholdersMatch(string language)
     {
-        foreach (var (zh, en) in Loc.LoadTable("en"))
+        foreach (var (zh, text) in OwnTable(language))
         {
             var a = Placeholder.Matches(zh).Select(m => m.Value).Distinct().OrderBy(x => x).ToList();
-            var b = Placeholder.Matches(en).Select(m => m.Value).Distinct().OrderBy(x => x).ToList();
-            Assert.True(a.SequenceEqual(b), $"占位符不一致：{zh} → {en}");
-            // 语言选择里的“中文”、示例句之类允许保留中文
-            if (zh != "中文") Assert.False(Cjk.IsMatch(en), $"英文里还有中文：{zh} → {en}");
+            var b = Placeholder.Matches(text).Select(m => m.Value).Distinct().OrderBy(x => x).ToList();
+            Assert.True(a.SequenceEqual(b), $"{language} 占位符不一致：{zh} → {text}");
         }
     }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ko")]
+    public void Tables_NoChineseLeft(string language)
+    {
+        // 语言选择里的“中文”之类允许保留汉字
+        foreach (var (zh, text) in OwnTable(language))
+            if (zh != "中文") Assert.False(Cjk.IsMatch(text), $"{language} 里还有汉字：{zh} → {text}");
+    }
+
+    private static Dictionary<string, string> OwnTable(string language)
+        => JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Src, "GVT.Core", "Localization", language + ".json")))!;
 
     [Fact]
     public void Xaml_HasNoRawChineseText()

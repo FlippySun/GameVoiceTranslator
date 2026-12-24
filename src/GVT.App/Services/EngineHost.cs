@@ -4,6 +4,7 @@ using System.Threading;
 using System.Windows.Threading;
 using GVT.Core.Aliyun;
 using GVT.Core.Config;
+using GVT.Core.Localization;
 using GVT.Core.Pipeline;
 
 namespace GVT.App.Services;
@@ -86,6 +87,7 @@ public sealed class EngineHost
             psi.ArgumentList.Add("--parent"); psi.ArgumentList.Add(pid.ToString());
             psi.ArgumentList.Add("--capture"); psi.ArgumentList.Add(_cfg.Receive.SourceDevice);
             psi.ArgumentList.Add("--render"); psi.ArgumentList.Add(_cfg.Receive.HeadphoneDevice);
+            psi.ArgumentList.Add("--lang"); psi.ArgumentList.Add(Loc.Instance.Language);
             _watchdog = Process.Start(psi);
         }
         catch (Exception ex)

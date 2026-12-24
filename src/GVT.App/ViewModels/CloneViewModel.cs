@@ -5,6 +5,7 @@ using GVT.App.Services;
 using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
+using GVT.Core.Language;
 using GVT.Core.Maintenance;
 using GVT.Core.Pipeline;
 
@@ -44,14 +45,44 @@ public sealed partial class CloneViewModel : PageViewModel
     /// 分段录音的提示句。要的是聊天时的语气，不是念稿（docs/research/voice-clone.md 第 11 节）。
     /// 空字符串 = 让用户用自己的话说。平台最多用 30 秒，几段加起来按这个长度写。
     /// </summary>
-    internal static readonly string[] Cards =
+    internal static string[] CardsFor(string language) => language switch
     {
-        "哎，你们到哪了？我这边刚落地，周围好像没什么人，先搜一圈再说。",
-        "",
-        "没事没事，刚才那波是我的问题，下次我跟紧一点。",
-        "要不咱们走左边吧？右边太空了，过去容易被人架。",
-        "兄弟你看这个，这把运气也太好了吧，开局就摸到好东西了！",
+        Lang.En =>
+        [
+            "Hey, where are you guys? I just landed and it looks pretty empty around here, so I'll loot first.",
+            "",
+            "No worries, that one was on me. I'll stick closer next time.",
+            "How about we go left? The right side is way too open, we'd get picked off.",
+            "Dude, check this out. This game we got so lucky, great stuff right from the start!",
+        ],
+        Lang.Ja =>
+        [
+            "ねえ、みんな今どこ？こっちは降りたばかりで、周りに人はいなさそうだから、先に漁るね。",
+            "",
+            "大丈夫大丈夫、今のは自分のミスだから、次はもっと近くについていくよ。",
+            "左から行かない？右は開けすぎてて、行ったら狙われそうだし。",
+            "ちょっとこれ見てよ、今回めちゃくちゃ運いいじゃん、開始早々いいもの拾えた！",
+        ],
+        Lang.Ko =>
+        [
+            "야, 너희 어디야? 난 방금 내렸는데 주변에 사람 없는 것 같으니까 먼저 파밍할게.",
+            "",
+            "괜찮아 괜찮아, 방금 건 내 실수였어. 다음엔 더 붙어서 갈게.",
+            "우리 왼쪽으로 갈까? 오른쪽은 너무 뚫려 있어서 가면 저격당하기 쉬워.",
+            "야, 이거 봐. 이번 판 운 진짜 좋다, 시작하자마자 좋은 거 먹었어!",
+        ],
+        _ =>
+        [
+            "哎，你们到哪了？我这边刚落地，周围好像没什么人，先搜一圈再说。",
+            "",
+            "没事没事，刚才那波是我的问题，下次我跟紧一点。",
+            "要不咱们走左边吧？右边太空了，过去容易被人架。",
+            "兄弟你看这个，这把运气也太好了吧，开局就摸到好东西了！",
+        ],
     };
+
+    /// <summary>录音时照读的句子，用我平时说的语言。</summary>
+    private string[] Cards => CardsFor(S.Config.Languages.Speak);
     /// <summary>单段最长秒数。</summary>
     private const double MaxCardSeconds = 30;
 
@@ -94,7 +125,7 @@ public sealed partial class CloneViewModel : PageViewModel
     public string CardText => IsFreeCard ? T("这段不用照读：用自己的话说几句（5 秒以上），比如今天打得怎么样、等下想去哪。") : Cards[Math.Min(_card, Cards.Length - 1)];
     public string NextText => _card >= Cards.Length - 1 ? T("录完了") : T("说完了，下一段");
     public bool CanRedoPrevious => _card > 0;
-    public string IntroText => T("· 仅可录制本人声音，请勿冒充他人\n· 录音会上传到阿里云百炼生成音色，本机不保存\n· 合成的英文会带一些你的口音")
+    public string IntroText => T("· 仅可录制本人声音，请勿冒充他人\n· 录音会上传到阿里云百炼生成音色，本机不保存\n· 合成的外语会带一些你的口音")
         + (NewClone != null ? "\n" + T("· 生成成功后会替换现在的高保真版和母语发音版。") : HasMine ? "\n" + T("· 经典版会保留，新录的另算一个版本。") : "");
     public string RecordingTip => T("像和朋友开黑一样自然地说，意思相同即可：");
 
@@ -104,7 +135,7 @@ public sealed partial class CloneViewModel : PageViewModel
     private CustomVoiceConfig? NewClone => Clones.FirstOrDefault(v => v.SampleVersion >= 2);
     public bool HasMine => Clones.Any();
     public IReadOnlyList<CloneOption> Options { get; private set; } = Array.Empty<CloneOption>();
-    public string UseHint => VoiceCatalog.Find(S.Config.Send.Voice)?.IsClone == true
+    public string UseHint => VoiceCatalog.Find(S.Config.Send.VoiceFor(S.Config.Languages.Send))?.IsClone == true
         ? T("点选版本后立即生效，点 ▶ 试听。")
         : T("队友现在听到的是其他声音，点选一个版本即可改用个人音色。");
     public string RecordAgainText => NewClone == null ? T("录制高保真版") : T("重新录制");
@@ -122,8 +153,11 @@ public sealed partial class CloneViewModel : PageViewModel
 
     public void Refresh()
     {
-        var chosen = VoiceCatalog.EnglishCards(S.Config.Send).FirstOrDefault(v => v.IsClone)?.Id;
-        Options = VoiceCatalog.Custom.Where(v => v.IsClone).Select(v => new CloneOption(v, v.Id == chosen)).ToList();
+        var language = S.Config.Languages.Send;
+        var chosen = VoiceCatalog.SendCards(S.Config.Send, language).FirstOrDefault(v => v.IsClone)?.Id;
+        // “母语发音版”只对英文有用
+        Options = VoiceCatalog.Custom.Where(v => v.IsClone && (language == Lang.En || !VoiceCatalog.IsNativeOption(v.Id)))
+            .Select(v => new CloneOption(v, v.Id == chosen)).ToList();
         ConfirmingDelete = false;
         OnPropertyChanged(nameof(Options));
         OnPropertyChanged(nameof(UseHint));
@@ -292,7 +326,7 @@ public sealed partial class CloneViewModel : PageViewModel
             _segments.Clear(); // 录音不在本机留存
             var model = PreferSimilar ? VoiceCatalog.QwenAudioPlus : VoiceCatalog.QwenAudio;
             bool preprocess = _report is not { } rep || rep.SnrDb < PreprocessBelowSnrDb;
-            var r = await custom.CloneAsync(wav, "me" + Guid.NewGuid().ToString("N")[..6], model, ct, sampleLanguage: "zh", preprocess: preprocess);
+            var r = await custom.CloneAsync(wav, "me" + Guid.NewGuid().ToString("N")[..6], model, ct, sampleLanguage: S.Config.Languages.Speak, preprocess: preprocess);
             created = r.VoiceId;
             StatusText = T("平台审核中，通常不到一分钟…");
             if (!await custom.WaitReadyAsync(created, TimeSpan.FromMinutes(3), ct))
@@ -331,7 +365,7 @@ public sealed partial class CloneViewModel : PageViewModel
         var mine = new CustomVoiceConfig
         {
             Id = id, Model = model, Name = T("个人音色"), Description = T("用你的录音复刻"),
-            Language = "en", Kind = "clone", SampleLanguage = "zh", CreatedAt = DateTime.Now,
+            Language = "en", Kind = "clone", SampleLanguage = S.Config.Languages.Speak, CreatedAt = DateTime.Now,
             ConsentAt = DateTime.Now, ConsentAppVersion = UpdateChecker.CurrentVersion.ToString(3),
             FallbackVoice = fallback, SampleVersion = 2,
         };
@@ -339,11 +373,17 @@ public sealed partial class CloneViewModel : PageViewModel
         S.Config.CustomVoices.Insert(0, mine);
         _again = false;
         Step = CloneStep.Done;
-        _voice.UseCustomVoice(native ? id + VoiceCatalog.NativeSuffix : id);
+        // 各个语言里选着旧版本的，都换成新录的
+        var send = S.Config.Send;
+        var replacedIds = replaced.Select(v => v.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string Swap(string voice) => replacedIds.Contains(VoiceCatalog.PlatformId(voice)) ? id + (VoiceCatalog.IsNativeOption(voice) ? VoiceCatalog.NativeSuffix : "") : voice;
+        send.Voice = Swap(send.Voice);
+        foreach (var language in send.LanguageVoices.Keys.ToList()) send.LanguageVoices[language] = Swap(send.LanguageVoices[language]);
+        _voice.UseCustomVoice(native && _voice.SendLanguage == Lang.En ? id + VoiceCatalog.NativeSuffix : id);
         S.Shell.Toast(T("个人音色已生成并设为队友听到的声音，正在试听"));
         // 新的已经生效，再删被替换的
         foreach (var old in replaced) await TryDeleteAsync(custom, old.Id);
-        await _voice.PlayAsync(_voice.EnglishTts(S.Config.Send.Voice), VoicePreview.EnglishSample);
+        await _voice.PlayAsync(_voice.SendTts(S.Config.Send.VoiceFor(S.Config.Languages.Send)), VoicePreview.SampleFor(S.Config.Languages.Send));
     }
 
     private static async Task TryDeleteAsync(VoiceCustomization custom, string voiceId)
@@ -364,7 +404,7 @@ public sealed partial class CloneViewModel : PageViewModel
     private Task PreviewVersion(CloneOption option) => _voice.PreviewCommand.ExecuteAsync(option.Voice);
 
     [RelayCommand]
-    private Task CompareSystem() => _voice.PlayAsync(_voice.EnglishTts("Ryan"), VoicePreview.EnglishSample);
+    private Task CompareSystem() => _voice.PlayAsync(_voice.SendTts("Ryan"), VoicePreview.SampleFor(S.Config.Languages.Send));
 
     [RelayCommand]
     private void RecordAgain()
@@ -419,7 +459,7 @@ public sealed partial class CloneViewModel : PageViewModel
     /// </summary>
     public async Task CheckMineAsync()
     {
-        var current = VoiceCatalog.PlatformId(S.Config.Send.Voice);
+        var current = VoiceCatalog.PlatformId(S.Config.Send.VoiceFor(S.Config.Languages.Send));
         if (Clones.FirstOrDefault(v => v.Id == current) is not { } mine) return;
         var key = SecretStore.GetApiKey();
         if (key == null) return;
@@ -428,7 +468,7 @@ public sealed partial class CloneViewModel : PageViewModel
         catch { return; } // 网络问题不算音色坏了
         if (!gone) return;
         Remove(mine);
-        S.Shell.Toast(T("个人音色已失效，已切换为 {0}。可在“声音”页重新录制", VoiceCatalog.Find(S.Config.Send.Voice)?.DisplayName ?? S.Config.Send.Voice));
+        S.Shell.Toast(T("个人音色已失效，已切换为 {0}。可在“声音”页重新录制", VoiceCatalog.Find(S.Config.Send.VoiceFor(S.Config.Languages.Send))?.DisplayName ?? S.Config.Send.VoiceFor(S.Config.Languages.Send)));
     }
 
     private static async Task<bool> IsGoneAsync(VoiceCustomization custom, string voiceId)

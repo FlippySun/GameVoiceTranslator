@@ -59,35 +59,36 @@
                         <TextBlock Text="{l:T '游戏'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
                         <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{Binding PackDescription}"/>
                     </StackPanel>
-                    <DockPanel Grid.Row="1">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Command="{Binding ExportCommand}"
-                                ToolTip="{l:T '导出当前游戏的术语（含我的术语）'}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xEDE1;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
-                                <TextBlock Text="{l:T '导出'}" Margin="6,0,0,0"/>
-                            </StackPanel>
-                        </Button>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Margin="8,0,0,0" Command="{Binding ImportCommand}"
-                                ToolTip="{l:T '导入别人分享的术语包（.json）'}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE8B5;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
-                                <TextBlock Text="{l:T '导入'}" Margin="6,0,0,0"/>
-                            </StackPanel>
-                        </Button>
-                        <ComboBox x:Name="PackCombo" ItemsSource="{Binding Packs}" SelectedItem="{Binding SelectedPack}"/>
-                    </DockPanel>
+                    <ComboBox x:Name="PackCombo" Grid.Row="1" ItemsSource="{Binding Packs}" SelectedItem="{Binding SelectedPack}"/>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,0,6">
                         <TextBlock Text="{l:T '队友情况（可选）'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
                         <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '用英文描述队友以帮助识别口音，如 Teammates are often Australian.&#x0a;下一句起生效。'}"/>
                     </StackPanel>
                     <TextBox Grid.Row="1" Grid.Column="2" Text="{Binding TeammateNote, UpdateSourceTrigger=LostFocus}"/>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                <DockPanel Margin="0,12,0,0">
+                    <!-- 导入、导出放在第二行：和游戏包挤在一行时，日语、英语下包名显示不全 -->
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Height="32" Margin="8,0,0,0" Command="{Binding ExportCommand}"
+                                ToolTip="{l:T '导出当前游戏的术语（含我的术语）'}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xEDE1;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Text="{l:T '导出'}" Margin="6,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource BtnBase}" Padding="12,0" Height="32" Margin="8,0,0,0" Command="{Binding ImportCommand}"
+                                ToolTip="{l:T '导入别人分享的术语包（.json）'}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8B5;" FontFamily="{StaticResource F.Icon}" FontSize="12" VerticalAlignment="Center"/>
+                                <TextBlock Text="{l:T '导入'}" Margin="6,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    <StackPanel Orientation="Horizontal">
                     <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding AutoSwitch}">
                         <TextBlock Text="{l:T '玩哪个游戏就自动换成哪个包'}" Foreground="{StaticResource B.Text}"/>
                     </CheckBox>
                     <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '根据前台游戏自动切换术语包。手动选择后保持不变，直到换玩另一款游戏。'}"/>
-                </StackPanel>
+                    </StackPanel>
+                </DockPanel>
                 <TextBlock Style="{StaticResource T.Caption}" TextWrapping="Wrap" Margin="2,10,0,0" Foreground="{StaticResource B.Warn}"
                            Text="{l:T '正在翻译：术语的修改从下一句开始生效。'}" Visibility="{Binding Running, Converter={StaticResource Vis}}"/>
             </StackPanel>
@@ -108,7 +109,7 @@
                     </CheckBox>
                     <Grid Margin="0,0,14,0">
                         <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
-                        <TextBlock Text="{l:T '搜索中文、英文或别名'}" Style="{StaticResource T.Caption}" Margin="12,0,0,0"
+                        <TextBlock Text="{l:T '搜索术语或别名'}" Style="{StaticResource T.Caption}" Margin="12,0,0,0"
                                    VerticalAlignment="Center" IsHitTestVisible="False" Visibility="{Binding Search, Converter={StaticResource VisInv}}"/>
                     </Grid>
                 </DockPanel>
@@ -145,14 +146,14 @@
                             <StackPanel Grid.Row="2">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <TextBlock Text="{l:T '其他中文说法'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '俗称、简称，用逗号分开。都会翻成上面的英文。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '俗称、简称，用逗号分开，和上面的说法一样处理。'}"/>
                                 </StackPanel>
                                 <TextBox Text="{Binding EdZhAliases, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="2">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                     <TextBlock Text="{l:T '其他英文说法'}" Style="{StaticResource T.Label}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '队友可能说的其他叫法，用逗号分开。都会翻成上面的中文。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '队友可能说的其他叫法，用逗号分开，和上面的说法一样处理。'}"/>
                                 </StackPanel>
                                 <TextBox Text="{Binding EdEnAliases, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
@@ -164,11 +165,41 @@
                                 <TextBox Text="{Binding EdMisheard, UpdateSourceTrigger=PropertyChanged}"/>
                             </StackPanel>
                         </Grid>
+                        <CheckBox Style="{StaticResource Toggle}" Margin="0,12,0,0" IsChecked="{Binding EdShowOthers}">
+                            <TextBlock Text="{l:T '日语、韩语叫法'}" Foreground="{StaticResource B.Text}"/>
+                        </CheckBox>
+                        <Grid Margin="0,8,0,0" Visibility="{Binding EdShowOthers, Converter={StaticResource Vis}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="{l:T '日语说法'}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding EdJa, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{l:T '其他日语说法'}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding EdJaAliases, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="{l:T '韩语说法'}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding EdKo, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="6">
+                                <TextBlock Text="{l:T '其他韩语说法'}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding EdKoAliases, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </Grid>
                         <WrapPanel Margin="0,12,0,0">
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdKeep}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{l:T '中文里保留英文原名'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '适用于枪名、型号等专名，中文播报时保留英文。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '适用于枪名、型号等专名：翻成中文时保留英文原名；日语、韩语没填叫法时也用英文。'}"/>
                                 </StackPanel>
                             </CheckBox>
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdHotword}">
@@ -229,6 +260,8 @@
                                 <StackPanel Grid.Column="1" Margin="0,0,12,0">
                                     <TextBlock Text="{Binding En}" Foreground="{StaticResource B.Text}" TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Text="{Binding EnExtra}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding EnExtra}"/>
+                                    <TextBlock Text="{Binding OtherNames}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding OtherNames}"
+                                               Visibility="{Binding OtherNames, Converter={StaticResource Vis}}"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{Binding CategoryText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
@@ -275,7 +308,7 @@
                                     <ColumnDefinition Width="40"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{l:T '游戏 ID'}" Style="{StaticResource T.Label}"/>
-                                <TextBlock Grid.Column="2" Text="{l:T '中文叫法'}" Style="{StaticResource T.Label}"/>
+                                <TextBlock Grid.Column="2" Text="{Binding NamesHeader}" Style="{StaticResource T.Label}"/>
                                 <TextBlock Grid.Column="4" Text="{l:T '简称'}" Style="{StaticResource T.Label}"/>
                             </Grid>
                             <TextBlock Text="{l:T '我自己（队友叫到时提醒）'}" Style="{StaticResource T.Caption}" Margin="0,0,0,4"/>

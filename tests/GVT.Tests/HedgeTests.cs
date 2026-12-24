@@ -198,4 +198,54 @@ public class ReceiveLanguageTests
         Assert.Equal(1, TranslationChannel.MeaningfulCjk("对呀。"));
         Assert.Equal(7, TranslationChannel.MeaningfulCjk("我困了，我要睡觉。"));
     }
+
+    /// <summary>指定英文的那一路也写出了汉字：就是中文，不用再问。</summary>
+    [Fact]
+    public async Task EnglishReadingInChinese_StaysChinese()
+    {
+        var j = new Judge(true);
+        var r = await TranslationChannel.ResolveReceiveLanguageAsync("啊，外挂。", "zh", "Ah, 外挂.", j, CancellationToken.None);
+        Assert.Equal("啊，外挂。", r.Text);
+        Assert.Equal("keep:英文读法是中文", r.How);
+        Assert.Equal(0, j.Calls);
+    }
+
+    /// <summary>实测对局里，说中文的队友常被指定英文那一路直接译成通顺的英文；记住他常说中文后照中文处理。</summary>
+    [Theory]
+    [InlineData("好听。", "How are you?")]
+    [InlineData("能听到我说话吗？", "Can you hear me?")]
+    public async Task SpeakerWhoUsuallySpeaksChinese_StaysChinese(string auto, string en)
+    {
+        var j = new Judge(true);
+        var r = await TranslationChannel.ResolveReceiveLanguageAsync(auto, "zh", en, j, CancellationToken.None, usuallyOther: true);
+        Assert.Equal(auto, r.Text);
+        Assert.Equal("zh", r.Language);
+        Assert.Equal(0, j.Calls);
+    }
+
+    [Fact]
+    public async Task SpeakerWhoUsuallySpeaksChinese_OtherLanguagesStillUseEnglishReading()
+    {
+        var r = await TranslationChannel.ResolveReceiveLanguageAsync("Em pux.", "fr", "Ambush.", new Judge(false), CancellationToken.None, usuallyOther: true);
+        Assert.Equal("Ambush.", r.Text);
+    }
+
+    [Fact]
+    public void SpeakerLanguages_RemembersOnlyClearSentences()
+    {
+        var s = new GVT.Core.Speakers.SpeakerLanguages();
+        s.Learn("A", "对。", "zh", "judge→zh");             // 太短，不算
+        s.Learn("A", "能听到我说话吗？", "zh", "judge→zh");
+        s.Learn("A", "你反正能听懂。", "zh", "keep:判断失败"); // 没判出来，不算
+        Assert.False(s.SpeaksChinese("A"));
+        s.Learn("A", "这才是真正的美国。", "zh", "judge→zh");
+        Assert.True(s.SpeaksChinese("A"));
+        Assert.False(s.SpeaksChinese("B"));
+        Assert.False(s.SpeaksChinese(null));
+
+        // 之后说的整句英文多起来，就不再当作说中文的人
+        s.Learn("A", "Push left side.", "en", "auto-en");
+        s.Learn("A", "Watch the roof.", "en", "auto-en");
+        Assert.False(s.SpeaksChinese("A"));
+    }
 }

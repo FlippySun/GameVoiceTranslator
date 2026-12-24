@@ -211,6 +211,25 @@ public class PageViewModelTests
         Assert.Equal(ReceiveListenMode.TranslationFirst, cfg.Receive.ListenMode);
     }
 
+    [Fact]
+    public void Home_page_volume_sliders_start_from_the_saved_config_and_save_changes()
+    {
+        var cfg = new AppConfig();
+        cfg.Send.OutputVolume = 0.4f;
+        var host = new EngineHost(cfg, Dispatcher.CurrentDispatcher);
+        var vm = new HomeViewModel(Services(cfg), host, new TimelineStore());
+
+        Assert.Equal(0.4, vm.SendVolume, 2);
+        Assert.Equal(1.0, vm.ReceiveVolume, 2);
+
+        vm.SendVolume = 1.5;
+        vm.ReceiveVolume = 0.2000000001;
+
+        Assert.Equal(1.5f, cfg.Send.OutputVolume);
+        Assert.Equal(0.2f, cfg.Receive.TranslationVolume);
+        Assert.Equal(1.5f, AppConfig.LoadOrCreate().Send.OutputVolume);
+    }
+
     /// <summary>页面上的单选按钮都靠这个转换器：枚举、数字、bool 三种值都要能写回去。</summary>
     [Fact]
     public void Segment_buttons_convert_enum_number_and_bool_values()

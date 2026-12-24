@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -53,6 +53,7 @@ public partial class MainWindow : Window, IShell
         Closed += (_, _) => { Charge.Any -= _ledger.Add; _ledger.Dispose(); };
         // 浮窗条目不再按条数截断：浮窗多高就显示多少，放不下的旧条目从顶上滚出去。这里只是防止无限增长
         _timeline.RecentMax = 40;
+        SyncTimelineLanguages();
         _overlay = new OverlayWindow(cfg, _timeline);
         _feedback = new FeedbackStore(AppConfig.ConfigDirectory);
         _host = new EngineHost(cfg, Dispatcher);
@@ -106,6 +107,7 @@ public partial class MainWindow : Window, IShell
         _homeVm.PlayRequested += PlayClip;
         _homeVm.FeedbackRequested += OpenFeedback;
         _homeVm.SpeakerRequested += OpenSpeakerPopup;
+        _homeVm.LanguagePicked += SetLanguageChoice;
         _homeVm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(HomeViewModel.SideStatus)) UpdateSideStatus(); };
 
         // 换了设备马上记下并重新检查
@@ -201,10 +203,10 @@ public partial class MainWindow : Window, IShell
         PageVoice.ScrollToEnd();
         await Task.Delay(300);
         SavePng(this, Path.Combine(dir, "voice-bottom.png"));
-        _voiceVm.ShowChinese = true;
+        _voiceVm.ShowReceive = true;
         await Task.Delay(400);
         SavePng(this, Path.Combine(dir, "voice-chinese.png"));
-        _voiceVm.ShowChinese = false;
+        _voiceVm.ShowReceive = false;
         await Task.Delay(300);
         PageVoice.ScrollToClone();
         foreach (var (step, file) in new[] { (CloneStep.Recording, "voice-clone-recording"), (CloneStep.Review, "voice-clone-review") })
@@ -292,12 +294,17 @@ public partial class MainWindow : Window, IShell
         // 运行中切换界面语言：已经打开的页面和对话卡片要跟着变
         NavHome.IsChecked = true;
         HistoryDialog.Visibility = Visibility.Collapsed; // 没有历史时选局对话框还开着
-        _settingsVm.SetLanguageCommand.Execute(Loc.Instance.IsChinese ? "en" : "zh");
-        await Task.Delay(800);
-        SavePng(this, Path.Combine(dir, "switched-home.png"));
-        NavSettings.IsChecked = true;
-        await Task.Delay(700);
-        SavePng(this, Path.Combine(dir, "switched-settings.png"));
+        var from = Loc.Instance.Language;
+        foreach (var (code, _) in Loc.Languages.Where(l => l.Code != from))
+        {
+            _settingsVm.SetLanguageCommand.Execute(code);
+            foreach (var (nav, name) in pages)
+            {
+                nav.IsChecked = true;
+                await Task.Delay(700);
+                SavePng(this, Path.Combine(dir, $"switched-{name}-{code}.png"));
+            }
+        }
         Close();
     }
 
@@ -541,8 +548,9 @@ public partial class MainWindow : Window, IShell
         }
         Say("发送", 1, "左边二楼有两个人，先别冲", "Two on the left, second floor. Don't push yet.");
         Say("接收", 1, "Copy that, I'm holding the stairs. One's cracked.", "收到，我守楼梯。有一个破甲了。");
-        Say("接收", 2, "兄弟我在B点", "", "对方说的是中文，不播报");
+        Say("接收", 2, "兄弟我在B点", "", T("对方说的是{0}，不播报", T("中文")));
         Say("发送", 2, "我们只做任务，不打人", "We're only doing contracts, not fighting.");
+        _timeline.Apply(new SubtitleEvent("发送", 3, SubtitleKind.Raw, "老王你守东门，我去拿无人机", DateTime.Now));
         _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Source, "I'm down by the stairs, can you res me?", DateTime.Now));
         _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Translation, "我倒在楼梯那儿了，能拉我一下吗？", DateTime.Now) { AskedYou = true });
         _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Speaker, "B", DateTime.Now));
@@ -550,6 +558,7 @@ public partial class MainWindow : Window, IShell
         var tone = Enumerable.Range(0, 24000).Select(i => 0.1f * MathF.Sin(i * 0.05f)).ToArray();
         _timeline.AttachAudio("发送", 2, tone, 48000);
         _timeline.AttachAudio("接收", 1, tone, 48000);
+        _timeline.AttachAudio("发送", 3, tone, 48000);
         _timeline.Items.First(i => i.IsMe && i.Id == 2).IsPlaying = true;
         _timeline.Items.First(i => i.IsMate && i.Id == 2).HasFeedback = true;
         _timeline.Apply(new SubtitleEvent("接收", 1, SubtitleKind.Speaker, "A", DateTime.Now));

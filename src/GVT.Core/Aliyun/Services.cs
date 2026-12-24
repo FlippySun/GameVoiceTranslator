@@ -65,6 +65,13 @@ public interface ITranslator
     /// 默认认为是中文（保持原判断）。
     /// </summary>
     Task<bool> SpokeEnglishAsync(string chineseReading, string englishReading, CancellationToken ct) => Task.FromResult(false);
+
+    /// <summary>
+    /// 一般情况：自动判断读法是 autoLanguage、指定读法是 forcedLanguage，对方实际说的是不是指定的那种语言。
+    /// 默认只处理“中文 / 英文”这一对，其余认为是指定的语言（队友主要说的语言）。
+    /// </summary>
+    Task<bool> SpokeForcedAsync(string autoReading, string autoLanguage, string forcedReading, string forcedLanguage, CancellationToken ct)
+        => autoLanguage == "zh" && forcedLanguage == "en" ? SpokeEnglishAsync(autoReading, forcedReading, ct) : Task.FromResult(true);
 }
 
 public interface ISpeechServices

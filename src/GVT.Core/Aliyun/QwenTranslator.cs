@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using GVT.Core.Config;
+using GVT.Core.Language;
 using GVT.Core.Pipeline;
 
 namespace GVT.Core.Aliyun;
@@ -11,7 +12,7 @@ namespace GVT.Core.Aliyun;
 /// Mt  = qwen-mt-flash 专用翻译模型，原生术语干预，不会“回答”问题；
 /// Llm = qwen-flash 等通用模型 + 规则提示词，可带最近几句上下文。
 /// </summary>
-public sealed class QwenTranslator : ITranslator
+public sealed partial class QwenTranslator : ITranslator
 {
     private static readonly HttpClient Http = new(new SocketsHttpHandler
     {
@@ -92,15 +93,21 @@ public sealed class QwenTranslator : ITranslator
         }
     }
 
+    // 两种认错法都要说清：英文被认成中文多是“按读音硬凑”；中文走指定英文那一路，常常是被直接翻译成通顺的英文
+    // （只说“另一种读法是乱码”时，模型会把这种通顺的翻译当成对方真说了英文）。改动前先跑 GVT.Replay lang-eval 对比。
     internal string LanguageJudgePrompt =>
-        $"You check speech recognition for team voice chat in {_glossary.GameEn}. Teammates are usually English speakers " +
-        $"over a compressed game voice channel{(string.IsNullOrWhiteSpace(_glossary.TeammateNote) ? "" : " (" + _glossary.TeammateNote.Trim().TrimEnd('.') + ")")}; " +
-        "occasionally someone speaks Chinese. The same short audio clip was transcribed twice: " +
-        "once as Chinese, once as English. When the speaker actually used one language, the transcription in the other language is " +
-        "a garbled sound-alike: words that don't fit together, an odd phrase, or meaning that doesn't make sense here. " +
-        "Decide which language was really spoken. Reply JSON only: {\"lang\": \"en\"} or {\"lang\": \"zh\"}.";
+        $"You check speech recognition for team voice chat in {_glossary.GameEn}. Teammates speak English or Chinese, " +
+        $"over a compressed game voice channel{(string.IsNullOrWhiteSpace(_glossary.TeammateNote) ? "" : " (" + _glossary.TeammateNote.Trim().TrimEnd('.') + ")")}. " +
+        "The same short audio clip was transcribed twice: A) with automatic language detection, which wrote Chinese; " +
+        "B) forced to write English. Find out which language was really spoken.\n" +
+        "How the two systems fail: when the speech is English, A usually writes odd Chinese that imitates the SOUND of the English words " +
+        "and means something unrelated to B. When the speech is Chinese, B either translates it (B means the same as A, or part of it) " +
+        "or imitates the SOUND of the Chinese with odd English.\n" +
+        "So: B means the same as A -> zh. Meanings unrelated -> choose the transcription that is the more natural thing for a person to say; " +
+        "if A is everyday colloquial Chinese (chat, swearing, fillers), choose zh.\n" +
+        "Reply JSON only: {\"lang\": \"en\"} or {\"lang\": \"zh\"}.";
 
-    /// <summary>同一段语音的中文读法和英文读法，哪个才是对方真正说的（用通用模型判断哪种读法通顺、合场景）。</summary>
+    /// <summary>同一段语音的中文读法和英文读法，哪个才是对方真正说的。</summary>
     public async Task<bool> SpokeEnglishAsync(string chineseReading, string englishReading, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -119,15 +126,19 @@ public sealed class QwenTranslator : ITranslator
     {
         var problem = conf is TranslationConfidence.Garbled ? null : Problem(source, t, d, keep);
         if (problem == null) return new TranslationResult(t, inTok, outTok, conf);
-        if (d == Direction.ZhToEn && t.Any(TextUtil.IsCjk))
+        if (d.To == Lang.En && t.Any(LanguageText.IsEastAsian))
         {
-            var stripped = System.Text.RegularExpressions.Regex.Replace(new string(t.Select(ch => TextUtil.IsCjk(ch) ? ' ' : ch).ToArray()), @"\s{2,}", " ").Trim(' ', ',', '，');
+            var stripped = System.Text.RegularExpressions.Regex.Replace(new string(t.Select(ch => LanguageText.IsEastAsian(ch) ? ' ' : ch).ToArray()), @"\s{2,}", " ").Trim(' ', ',', '，');
             // 去掉中文后句子断了（“short on the .”）就别发了，让用户再说一遍
             return stripped.Any(char.IsLetter) && !TranslationChannel.EndsWithFunctionWord(stripped)
                 ? new TranslationResult(stripped, inTok, outTok, TranslationConfidence.Low)
                 : new TranslationResult("", inTok, outTok, TranslationConfidence.Garbled);
         }
         if (IsOnlyNumber(t)) return new TranslationResult("", inTok, outTok, TranslationConfidence.Garbled);
+        // 重翻后还完全不是目标语言：念出来只会是怪话，当没听清
+        if (d.To == Lang.Ko && !LanguageText.HasHangul(t) && t.Any(char.IsLetter) && !OnlyNames(t, keep) || d.To == Lang.Ja && LanguageText.HasHangul(t)
+            || d.To == Lang.Zh && d.From != Lang.En && (LanguageText.HasKana(t) || LanguageText.HasHangul(t)))
+            return new TranslationResult("", inTok, outTok, TranslationConfidence.Garbled);
         return new TranslationResult(t, inTok, outTok, conf);
     }
 
@@ -154,17 +165,21 @@ public sealed class QwenTranslator : ITranslator
         {
             // 原句里除了数字还有别的词，译文却只剩数字；或者凭空多出小数点、冒号（“301”→“301.201”，“oh four six”→“0.46”）
             var otherWords = System.Text.RegularExpressions.Regex.Matches(source, @"[A-Za-z']+").Count(m => !NumberWords.IsMatch(m.Value));
-            bool sourceHasNumber = source.Any(char.IsDigit) || NumberWords.IsMatch(source) || source.Any(c => "零一二三四五六七八九十百千两".Contains(c));
+            bool sourceHasNumber = source.Any(char.IsDigit) || NumberWords.IsMatch(source) || source.Any(c => "零一二三四五六七八九十百千两".Contains(c))
+                || LanguageText.HasHangul(source) && System.Text.RegularExpressions.Regex.IsMatch(source, "하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|일|이|삼|사|오|육|칠|팔|구|십|백");
             var srcCore = source.TrimEnd('.', '!', '?', '。', '！', '？', '…', ' ');
             bool inventedPunct = translation.Count(c => c is '.' or ':') > srcCore.Count(c => c is '.' or ':');
             if (!sourceHasNumber || otherWords > 0 || inventedPunct)
                 return "it is only a number, which is not what the message says. Translate the words, and keep numbers exactly as spoken.";
         }
-        if (d == Direction.ZhToEn)
-            return translation.Any(TextUtil.IsCjk) ? "it still contains Chinese characters. Output natural English only." : null;
+        if (d.To == Lang.En)
+            return translation.Any(TextUtil.IsCjk) ? "it still contains Chinese characters. Output natural English only."
+                : translation.Any(LanguageText.IsEastAsian) ? "it still contains Japanese or Korean. Output natural English only." : null;
+        if (d.To != Lang.Zh) return TargetProblem(source, translation, d.To, keepWords);
+        if (TargetProblem(source, translation, Lang.Zh) is { } mixed) return mixed;
         var leftovers = System.Text.RegularExpressions.Regex.Matches(translation, @"[A-Za-z][A-Za-z']+")
             .Select(m => m.Value)
-            .Where(w => !IsAllowedLatin(w, source) && keepWords?.Contains(w) != true)
+            .Where(w => !IsAllowedLatin(w, source) && keepWords?.Contains(w) != true && !(d.From != Lang.En && source.Contains(w, StringComparison.OrdinalIgnoreCase)))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         return leftovers.Count > 0 ? $"it still contains English words ({string.Join(", ", leftovers)}). Output Simplified Chinese only." : null;
@@ -254,8 +269,8 @@ public sealed class QwenTranslator : ITranslator
     /// <summary>只挑出这句话里真正出现的术语，避免整张术语表把模型往“撤离”之类的词上带。</summary>
     internal static List<(string Source, string Target)> RelevantTerms(Glossary glossary, Direction direction, string text)
         => glossary.TermsFor(direction)
-            .Where(t => direction == Direction.ZhToEn
-                ? text.Contains(t.Source, StringComparison.Ordinal)
+            .Where(t => direction.From != Lang.En
+                ? text.Contains(t.Source, direction.From == Lang.Zh ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase)
                 : System.Text.RegularExpressions.Regex.IsMatch(text, @"\b" + System.Text.RegularExpressions.Regex.Escape(t.Source) + @"\b",
                     System.Text.RegularExpressions.RegexOptions.IgnoreCase))
             .ToList();
@@ -266,7 +281,7 @@ public sealed class QwenTranslator : ITranslator
         var options = new Dictionary<string, object>
         {
             ["source_lang"] = "auto",
-            ["target_lang"] = direction == Direction.ZhToEn ? "English" : "Chinese",
+            ["target_lang"] = Lang.Get(direction.To).EnglishName,
             ["domains"] = Domain,
         };
         if (terms.Length > 0) options["terms"] = terms;
@@ -280,6 +295,7 @@ public sealed class QwenTranslator : ITranslator
 
     internal (string System, string User) BuildLlmMessages(string text, Direction direction, IReadOnlyList<string> recentContext)
     {
+        if (direction != Direction.ZhToEn && direction != Direction.EnToZh) return BuildGenericMessages(text, direction, recentContext);
         bool toEn = direction == Direction.ZhToEn;
         var (src, tgt) = toEn ? ("Chinese", "English") : ("English", "Simplified Chinese");
         var relevant = RelevantTerms(_glossary, direction, text);

@@ -3,18 +3,21 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using GVT.Core.Aliyun;
 using GVT.Core.Config;
+using GVT.Core.Language;
 
 namespace GVT.Core.Pipeline;
 
 /// <summary>
 /// 短报点快查（接收方向）：很短、很常见的一句（left / behind you / one shot）不调用翻译模型，
 /// 按顺序查：① 术语包的报点表 ② 整句正好是一个术语 ③ 本机快取（以前由模型翻过、连续两次结果相同的短句）。
-/// 命中就直接得到确定的中文，省掉一次几百毫秒的模型调用。
+/// 命中就直接得到确定的译文，省掉一次几百毫秒的模型调用。按 Direction（队友语言 → 我听的语言）查。
 /// </summary>
 public sealed class QuickTranslations
 {
     /// <summary>快查只管这么多个词以内的句子。</summary>
     public const int MaxWords = 3;
+    /// <summary>中日韩文字（词之间常常不加空格）按字数算。</summary>
+    public const int MaxEastAsianChars = 6;
 
     private readonly Glossary _glossary;
     private readonly TranslationCache? _cache;
@@ -26,6 +29,9 @@ public sealed class QuickTranslations
     }
 
     public TranslationCache? Cache => _cache;
+
+    /// <summary>查哪个方向。</summary>
+    public Direction Direction { get; init; } = Direction.EnToZh;
 
     private static readonly HashSet<string> LeadingFillers = new(StringComparer.Ordinal)
         { "uh", "uhh", "um", "umm", "er", "erm", "oh", "yo", "hey", "ah", "okay", "ok" };
@@ -60,20 +66,21 @@ public sealed class QuickTranslations
     public static int WordCount(string normalized) => normalized.Split(' ', StringSplitOptions.RemoveEmptyEntries).Count(w => w != "?");
 
     /// <summary>适合快查和收录快取的句子：归一化后有内容、不超过 MaxWords 个词。</summary>
-    public static bool IsShort(string normalized) => normalized.Length > 0 && WordCount(normalized) <= MaxWords;
+    public static bool IsShort(string normalized) => normalized.Length > 0 && WordCount(normalized) <= MaxWords
+        && normalized.Count(LanguageText.IsEastAsian) <= MaxEastAsianChars;
 
-    /// <summary>查一句（英译中）。How：callout（报点表）/ term（术语）/ cache（本机快取）。</summary>
+    /// <summary>查一句。How：callout（报点表）/ term（术语）/ cache（本机快取）。</summary>
     public bool TryLookup(string source, out string target, out string how)
     {
         target = how = "";
         var key = Normalize(source);
         if (!IsShort(key)) return false;
 
-        if (_glossary.Callouts.TryGetValue(key, out var c) && c.Length > 0) { (target, how) = (c, "callout"); return true; }
+        if (_glossary.CalloutsFor(Direction).TryGetValue(key, out var c) && c.Length > 0) { (target, how) = (c, "callout"); return true; }
 
         // 整句正好是一个术语（不含问号：“contract?” 是在问，交给模型）
         if (!key.Contains('?'))
-            foreach (var (src, tgt) in _glossary.TermsFor(Direction.EnToZh))
+            foreach (var (src, tgt) in _glossary.TermsFor(Direction))
                 if (string.Equals(Normalize(src), key, StringComparison.Ordinal) && tgt.Length > 0) { (target, how) = (tgt, "term"); return true; }
 
         if (_cache != null && _cache.TryGet(key, Scope, out var cached)) { (target, how) = (cached, "cache"); return true; }
@@ -92,8 +99,8 @@ public sealed class QuickTranslations
     /// <summary>用户在卡片上说这句翻错了：快取里删掉。</summary>
     public void Forget(string source) => _cache?.Remove(Normalize(source));
 
-    /// <summary>快取的适用范围：术语变了，以前翻的短句可能就不对了。</summary>
-    private string Scope => _glossary.Signature;
+    /// <summary>快取的适用范围：术语或翻译方向变了，以前翻的短句就不对了（英译中沿用原来的写法，老快取照样能用）。</summary>
+    private string Scope => Direction == Direction.EnToZh ? _glossary.Signature : _glossary.Signature + "|" + Direction;
 }
 
 /// <summary>

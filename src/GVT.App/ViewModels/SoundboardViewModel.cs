@@ -189,10 +189,10 @@ public sealed partial class SoundboardViewModel : PageViewModel
         {
             try { Store.Add(f); ok++; }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
-            { failed.Add(Path.GetFileName(f) + (Loc.Instance.IsChinese ? "：" : ": ") + ex.Message); }
+            { failed.Add(Path.GetFileName(f) + (Loc.Instance.UsesFullWidthPunctuation ? "：" : ": ") + ex.Message); }
         }
         Reload();
-        var sep = Loc.Instance.IsChinese ? "；" : "; ";
+        var sep = Loc.Instance.UsesFullWidthPunctuation ? "；" : "; ";
         if (failed.Count == 0) S.Shell.Toast(T("已添加 {0} 段语音", ok));
         else S.Shell.Toast((ok > 0 ? T("已添加 {0} 段语音", ok) + sep : "") + T("没加进来：") + string.Join(sep, failed));
     }

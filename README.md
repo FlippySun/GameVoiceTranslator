@@ -4,7 +4,7 @@
 
 # 游戏双译 · GameVoiceTranslator
 
-**游戏内实时双向语音翻译：你说中文，队友听到英文；队友说英文，你在耳机里听到中文，游戏音效照常。**
+**游戏内实时双向语音翻译，中、英、日、韩任意方向：比如你说中文，队友听到英文；队友说日语，你在耳机里听到中文，游戏音效照常。**
 
 [![CI](https://github.com/FlippySun/GameVoiceTranslator/actions/workflows/ci.yml/badge.svg)](https://github.com/FlippySun/GameVoiceTranslator/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/FlippySun/GameVoiceTranslator?label=%E4%B8%8B%E8%BD%BD)](https://github.com/FlippySun/GameVoiceTranslator/releases/latest)
@@ -12,7 +12,7 @@
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-[下载](#下载与安装) · [快速开始](#三步开始) · [功能](#功能) · [常见问题](#常见问题) · [参与开发](#参与开发) · [English](#english)
+[下载](#下载与安装) · [快速开始](#三步开始) · [功能](#功能) · [常见问题](#常见问题) · [已知问题](#已知问题) · [参与开发](#参与开发) · [English](#english)
 
 <img src="docs/images/home.png" width="820" alt="控制台"/>
 
@@ -22,35 +22,37 @@
 
 ## 功能
 
-- **双向同声翻译**：按住说话键说中文，队友在游戏语音里听到自然口语化的英文；队友说英文，你在耳机里听到中文，同时保留压低的原声，不影响听脚步、枪声。
+- **中英日韩任意方向**：你说什么、队友听到什么、队友说什么、你听什么，四项分开选，控制台和托盘里随时换。语种相同的方向不翻译也不合成：按住说话直接发原声，队友的话只记录、显示文字。
+- **双向同声翻译**：按住说话键说话，队友在游戏语音里听到他们那种语言的自然口语；队友说话，你在耳机里听到翻译，同时保留压低的原声，不影响听脚步、枪声。队友每句话自动判断语种，中英混着说也能用。
 - **像真人说话，不像机翻**：翻译时把意思和语气用对方母语玩家真会说的话说出来，而不是逐字对应；“翻译风格”可选快 / 均衡 / 自然（默认，最像真人，每句约 0.75 秒）。
-- **说错了来得及撤回**：说话过程中浮窗显示识别到的中文（已确认的正常显示，还可能变的部分淡色显示）；松开后发现不对，快速双击按住说话键就能取消，英文默认等 0.5 秒才发出，浮窗有倒计时。
-- **玩哪个游戏就自动用哪个术语包**：认出你正在玩的游戏就自动换成对应的术语包，自己手动选过的听你的。内置使命召唤（DMZ / 多人）、三角洲行动、CS2、无畏契约、Apex 英雄、绝地求生、漫威争锋 7 个游戏的术语包（每个 145–250 个专有名词和黑话，枪名保留英文），“社区术语包”里可以下载守望先锋、彩虹六号：围攻。术语同时用于识别热词和翻译约束；“术语”页可以改写、屏蔽、添加自己的词，导入导出术语包；在对话记录里改正过的词，经你同意后可以一键提交给开发者改进内置术语包。
-- **更快听到队友**：队友一停顿就先翻译、先合成，说完和预想的一样就直接播；left、behind、one shot 这类短报点直接查表，不等大模型。
-- **队友叫你、问你时提醒**：队友叫你的名字、问你或请你帮忙时，播报前先响一声，这句在对话和浮窗里高亮。在“术语 → 我和队友”填上游戏 ID 和中文叫法，名字在翻译里保留原样。
+- **说错了来得及撤回**：说话过程中浮窗显示识别到的话（已确认的正常显示，还可能变的部分淡色显示）；松开后发现不对，快速双击按住说话键就能取消，译音默认等 0.5 秒才发出，浮窗有倒计时。
+- **玩哪个游戏就自动用哪个术语包**：认出你正在玩的游戏就自动换成对应的术语包，自己手动选过的听你的。内置使命召唤（DMZ / 多人）、三角洲行动、CS2、无畏契约、Apex 英雄、绝地求生、漫威争锋 7 个游戏的术语包（每个 145–250 个专有名词和黑话，带中、英、日、韩叫法，枪名保留英文），“社区术语包”里可以下载守望先锋、彩虹六号：围攻。术语同时用于识别热词和翻译约束；“术语”页可以改写、屏蔽、添加自己的词，导入导出术语包；在对话记录里改正过的词，经你同意后可以一键提交给开发者改进内置术语包。
+- **更快听到队友**：队友一停顿就先翻译、先合成，说完和预想的一样就直接播；left、behind、one shot 这类短报点（日语、韩语的常用报点也在内）直接查表，不等大模型。
+- **队友叫你、问你时提醒**：队友叫你的名字、问你或请你帮忙时，播报前先响一声，这句在对话和浮窗里高亮。在“术语 → 我和队友”填上游戏 ID 和你那种语言的叫法，名字在翻译里保留原样。
 - **本局总结**：停止翻译后弹出时长、花费、双方句数和延迟，可以导出对话记录（文本或 CSV），或让 AI 总结这一局（点了才请求，按量计费，很便宜）。
 - **赛后复盘**：停止翻译后用更准的离线识别把这一局的录音重听一遍，挑出最可疑的约 10 句请你判对错，反复听错的词一键加进术语；游戏里按 F5 记下“刚才那句不对”。
-- **语气跟着你**：按住说话时喊得急，英文也读得急一点（语速和音量，音色不变）；队友连着说、播报排队时自动读快一点。
+- **语气跟着你**：按住说话时喊得急，译音也读得急一点（语速和音量，音色不变）；队友连着说、播报排队时自动读快一点。
 - **语音包**：自带 38 段常用梗音频，点一下就放给队友听，也可以拖入自己的音频；设一个轮盘键，游戏里按住它滑动鼠标就能发，不用切窗口。
-- **区分不同队友（试验）**：在本机按声音特征把队友分成“队友 A / B / C”并用颜色标出，可以改名，也可以让不同队友用不同的中文音色。声纹只在内存里，不上传。
+- **区分不同队友（试验）**：在本机按声音特征把队友分成“队友 A / B / C”并用颜色标出，可以改名，也可以让不同队友用不同的音色。声纹只在内存里，不上传。
 - **对话记录里直接纠错**：鼠标移到某句话上点“反馈”，标记听错、翻错、不该跳过，或者直接改正这个词以后该怎么翻，下一句就生效。
 - **断线自己接上**：耳机、麦克风拔掉再插回，或者断网又恢复，翻译自动继续，不用重新点开始。只等原来那个设备回来，绝不偷偷换成别的设备。
 - **防误播**：只是附和的语气词（yeah / okay）、半截话、听不清的碎片不播报；翻译没把握时提示“可能是……”；译文混入别的语言会自动重翻。
 - **边说边翻（可选）**：按住说话期间每说完一句就先发给队友，长话不用等到松键。
-- **按住说原声**：按住鼠标后侧键说话时，原声直接发给队友、不翻译（例如和会中文的队友说话、喊名字）。
-- **中文 / English 界面**：左下角一键切换，第一次打开跟随系统语言；安装包也有英文界面。
-- **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种英文、中文音色，支持用一句话描述“设计”自己的声音。
-- **个人音色（试验）**：分 5 段说约 30 秒中文，让队友听到用你自己的声音说的英文；有经典版、高保真版（默认，长句更像本人）和母语发音版（口音更轻）。
+- **按住说原声**：按住鼠标后侧键说话时，原声直接发给队友、不翻译（例如和听得懂你的队友说话、喊名字）。音量自动对齐译音，长句说到后面变轻也会提起来。松开后这段话记成文字卡片，可以回看和重听（识别按量计费，很便宜）。
+- **两个音量滑块**：在控制台分别调队友听到的音量（译音和原声一起）和你听到的音量（队友原声和翻译播报一起），拖动立即生效。
+- **中文 / English / 日本語 / 한국어 界面**：第一次打开跟随系统语言（这四种以外用英文），之后在左下角随时换；安装包也有这四种语言。
+- **像真人的声音**：可选 Qwen3-TTS / CosyVoice 多种中、英、日、韩音色，支持用一句话描述“设计”自己的声音。
+- **个人音色（试验）**：分 5 段说约 30 秒中文，让队友听到用你自己的声音说的英文、日语、韩语；有经典版、高保真版（默认，长句更像本人）和母语发音版（英文口音更轻）。
 - **游戏内字幕浮窗**：鼠标穿透、不抢焦点；按 F6 拖动、改大小、调透明度和配色，内容自动铺满浮窗。
 - **新手友好**：
   - 缺虚拟声卡时一键“安装环境”，自动从 VB-Audio 官网下载、校验签名、安装并配置好设备
   - 点开始前自动检查：声卡和设备选好没有，Key 对不对、有没有欠费、模型开通没有、能不能连上网。识别、翻译、合成各真的试用一次（约一秒，不到一分钱，10 分钟内不重复查），有问题一次列出来并告诉你怎么处理
-  - “试音”向导：分三步确认麦克风有声音、英文译音送得进游戏、队友的声音听得到
+  - “试音”向导：分三步确认麦克风有声音、译音送得进游戏、队友的声音听得到
   - 花费按平台返回的实际用量计算，能看今天、本月和各环节的明细；单次上限随时可调，到了自动暂停
   - 设置写到一半断电也不会丢：文件坏了自动用备份恢复，并告诉你恢复了什么
   - 关闭窗口可最小化到右下角托盘，翻译和快捷键照常工作
   - 有新版本时软件里提示，一键下载、校验并安装，升级后列出新功能；日志和录音按总大小自动清理
-- **安全**：不注入游戏、不 Hook DirectX，快捷键用 Raw Input；发送方向出错时虚拟麦克风只会静音，绝不会改发你的中文原声；主程序崩溃时守护进程自动恢复队友原声。
+- **安全**：不注入游戏、不 Hook DirectX，快捷键用 Raw Input；发送方向出错时虚拟麦克风只会静音，绝不会改发你的原声；主程序崩溃时守护进程自动恢复队友原声。
 
 | 术语 | 对话记录里反馈 | 本局总结 |
 |---|---|---|
@@ -75,14 +77,14 @@
 ## 工作原理
 
 ```
-发送：你的麦克风 →（按住说话）→ 中文识别 → 中译英 → 英文合成 → 虚拟声卡 VB-CABLE → 游戏 / 语音软件把 CABLE Output 当麦克风
-接收：游戏的“语音聊天输出”= 虚拟声卡 Hi-Fi Cable → 语音检测 → 英文识别 → 英译中 → 中文合成 ┐
-                                              └→ 队友原声（压低，可按住放大）─────────┴→ 你的耳机
+发送：你的麦克风 →（按住说话）→ 识别你的话 → 翻译 → 按队友听的语种合成 → 虚拟声卡 VB-CABLE → 游戏 / 语音软件把 CABLE Output 当麦克风
+接收：游戏的“语音聊天输出”= 虚拟声卡 Hi-Fi Cable → 语音检测 → 识别队友的话 → 翻译 → 按你听的语种合成 ┐
+                                              └→ 队友原声（压低，可按住放大）───────────────┴→ 你的耳机
 游戏音效：直接走游戏自己的输出设备到耳机，不经过本软件。
 ```
 
-云端服务全部使用 **阿里云百炼（北京）**：`qwen3-asr-flash-realtime`（队友英文，自动判断语种）和 `fun-asr-realtime`（我的中文，带游戏热词）实时识别，`qwen-audio-3.1-asr-flash-message` 显示说话过程中的中文，`qwen3.8-flash` 翻译（“自然”档，默认；“均衡”用 `qwen3.7-flash`，“快”用 `qwen-flash`），`qwen3-tts-flash` / `qwen-audio-3.1-tts-flash` 等合成。
-实测延迟（2026-11-24 真实对局约 1.5 小时、两个方向共 275 句）：从软件判定一句说完（发送是松开按键，接收是队友停顿约 0.45 秒）到开始播放译音，**中位数约 1.1 秒，95% 在 1.6 秒以内**。不含停顿判定本身和游戏语音的网络传输。
+云端服务全部使用 **阿里云百炼（北京）**：`qwen3-asr-flash-realtime`（队友的话，自动判断语种）和 `fun-asr-realtime`（我的话，带游戏热词）实时识别，`qwen-audio-3.1-asr-flash-message` 显示说话过程中的文字，`qwen3.8-flash` 翻译（“自然”档，默认；“均衡”用 `qwen3.7-flash`，“快”用 `qwen-flash`），`qwen3-tts-flash` / `qwen-audio-3.1-tts-flash` 等合成。
+实测延迟（2026-11-24 真实对局约 1.5 小时、中译英、英译中两个方向共 275 句）：从软件判定一句说完（发送是松开按键，接收是队友停顿约 0.45 秒）到开始播放译音，**中位数约 1.1 秒，95% 在 1.6 秒以内**。不含停顿判定本身和游戏语音的网络传输。
 
 ## 下载与安装
 
@@ -114,12 +116,12 @@
 |---|---|
 | 鼠标前侧键（按住） | 说话；松开后这句会完整翻译并发出 |
 | 鼠标前侧键（松开后快速双击） | 取消刚说的那句（还没发出去的部分） |
-| 鼠标后侧键（按住） | 说原声：麦克风原声直接发给队友，不翻译；还没播完的英文译音先暂停 |
+| 鼠标后侧键（按住） | 说原声：麦克风原声直接发给队友，不翻译；还没播完的译音先暂停；松开后这段话记进控制台和历史 |
 | F7 | 取消本句（已经播出去的无法撤回） |
 | F8 | 停止 / 恢复发送 |
-| F9（按住） | 暂停中文播报，听队友原声 |
-| F10 | 在自己耳机里重播上一句中文 |
-| F11 | 停止 / 恢复中文播报 |
+| F9（按住） | 暂停翻译播报，听队友原声 |
+| F10 | 在自己耳机里重播上一句翻译 |
+| F11 | 停止 / 恢复翻译播报 |
 | F5 | 刚才那句不对：记下刚出结果的那一句，停止后在复盘里处理 |
 | 语音包轮盘键（默认不设） | 按住弹出轮盘，滑动鼠标选一段、松手发给队友 |
 | F6 | 编辑浮窗：拖动、改大小、调样式；再按一次锁定 |
@@ -188,6 +190,11 @@
 “区分不同队友”的声纹在本机计算、只在内存里，不上传也不保存。你在对话记录里提交的反馈（含那句的录音）保存在 `%APPDATA%\GameVoiceTranslator\feedback`，只有你自己点“导出反馈包”时才会打包，不会自动上传。检查更新只访问 GitHub。
 </details>
 
+## 已知问题
+
+- **声音设计不支持日语和韩语**：按阿里云官方文档，用一句话“设计”声音时，声音描述只支持中文或英文，暂时不支持日语和韩语。
+- **个人音色还不能模仿情绪**：声音复刻用的 Qwen 模型目前不支持模仿说话时的情绪，所以这项功能暂时没有（现在只能跟着你的语速和音量）。后续版本会尝试接入更多其他厂商的模型。
+
 ## 参与开发
 
 需要 Windows 10/11 和 [.NET 10 SDK](https://dotnet.microsoft.com/download)。
@@ -239,8 +246,13 @@ installer/        Inno Setup 安装包脚本
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. You speak Chinese and your teammates hear natural English in game voice chat; they speak English and you hear Chinese in your headphones, while game audio stays untouched. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs such as Overwatch and Rainbow Six Siege can be downloaded in the app) and switches to the right pack when you launch a game. It answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard with a hold-to-open mouse wheel, chimes when a teammate calls your name or asks you something, speaks your English a bit faster and louder when you shout, shows a session summary when you stop (stats, transcript export, an optional AI recap) and lets you review it with a more accurate offline recognizer, can speak your English in your own voice (experimental), can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. It works between Chinese, English, Japanese and Korean in any direction: you pick what you speak, what your teammates hear, what they speak and what you hear. For example, you speak Chinese and your teammates hear natural English in game voice chat; they speak Japanese and you hear Chinese in your headphones, while game audio stays untouched. When both sides of a direction use the same language, nothing is translated: your own voice goes out, and their lines only show up as text. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs such as Overwatch and Rainbow Six Siege can be downloaded in the app) and switches to the right pack when you launch a game. It answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard with a hold-to-open mouse wheel, chimes when a teammate calls your name or asks you something, speaks your translation a bit faster and louder when you shout, shows a session summary when you stop (stats, transcript export, an optional AI recap) and lets you review it with a more accurate offline recognizer, can speak the translation in your own voice (experimental), can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases.
 
 Before you start, it makes one tiny real request to each service, so a wrong key, an overdue account or a network problem shows up right away, and a three-step sound check confirms that your mic, the translated voice and your teammates' audio all get through. If a headset is unplugged or the network drops, translation picks up again once it is back, without ever switching to a different device. Spending is calculated from the usage the platform reports, with totals for today and this month and an adjustable per-session limit.
 
-Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface is available in Chinese and English (switch in the bottom-left corner; the first launch follows your Windows language). Translation is currently Chinese ↔ English only.
+Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface and installer are available in Simplified Chinese, English, Japanese and Korean (switch in the bottom-left corner; the first launch follows your Windows language and falls back to English).
+
+**Known issues**
+
+- Voice design (describing a voice in one sentence) only accepts descriptions in Chinese or English, as documented by Alibaba Cloud; Japanese and Korean are not supported.
+- Your cloned personal voice cannot imitate emotion yet, because the Qwen model used for voice cloning does not support it (it only follows how fast and how loud you speak). We plan to try models from other vendors in a later version.

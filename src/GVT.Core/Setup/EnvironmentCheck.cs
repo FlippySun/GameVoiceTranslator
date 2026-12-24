@@ -59,7 +59,7 @@ public static class EnvironmentCheck
         if (!d.SendCable && !d.RecvCable)
             issues.Add(new(T("缺少虚拟声卡 VB-CABLE 和 Hi-Fi Cable"), T("分别用于发送译音和接收队友声音，点“安装环境”一次装好。"), EnvFix.InstallDrivers));
         else if (!d.SendCable)
-            issues.Add(new(T("缺少虚拟声卡 VB-CABLE"), T("用来把英文译音送进游戏的麦克风。点“安装环境”自动安装。"), EnvFix.InstallDrivers));
+            issues.Add(new(T("缺少虚拟声卡 VB-CABLE"), T("用来把译音送进游戏的麦克风。点“安装环境”自动安装。"), EnvFix.InstallDrivers));
         else if (!d.RecvCable)
             issues.Add(new(T("缺少虚拟声卡 Hi-Fi Cable"), T("用来接收游戏里队友的声音。点“安装环境”自动安装。"), EnvFix.InstallDrivers));
 
@@ -85,7 +85,7 @@ public static class EnvironmentCheck
         }
 
         Check(cfg.Send.MicDevice, capture, defaultCapture, "我的麦克风", mustBeVirtual: false, driverOk: true);
-        Check(cfg.Send.OutputDevice, render, defaultRender, "英文译音发送到", mustBeVirtual: true, driverOk: d.SendCable);
+        Check(cfg.Send.OutputDevice, render, defaultRender, "译音发送到", mustBeVirtual: true, driverOk: d.SendCable);
         Check(cfg.Receive.SourceDevice, capture, defaultCapture, "队友声音来源", mustBeVirtual: true, driverOk: d.RecvCable);
         Check(cfg.Receive.HeadphoneDevice, render, defaultRender, "我的耳机", mustBeVirtual: false, driverOk: true);
         return issues;

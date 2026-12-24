@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GVT.Core.Language;
 
 namespace GVT.Core.Config;
 
@@ -30,20 +31,97 @@ public sealed class GlossaryEntry
     public bool Disabled { get; set; }
     public string Note { get; set; } = "";
 
+    /// <summary>中英以外语言的叫法（语种代码 → 名称），如 "ja": "グレネード"。中英仍用 Zh / En。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? Names { get; set; }
+    /// <summary>中英以外语言的别名（语种代码 → 列表）。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, List<string>>? Aliases { get; set; }
+
+    /// <summary>这个词在某种语言里叫什么；没有时返回空串。</summary>
+    public string NameIn(string lang) => lang switch
+    {
+        Lang.Zh => Zh,
+        Lang.En => En,
+        _ => Names?.GetValueOrDefault(lang) ?? "",
+    };
+
+    public IReadOnlyList<string> AliasesIn(string lang) => lang switch
+    {
+        Lang.Zh => ZhAliases,
+        Lang.En => EnAliases,
+        _ => Aliases?.GetValueOrDefault(lang) ?? (IReadOnlyList<string>)Array.Empty<string>(),
+    };
+
+    /// <summary>
+    /// 翻成某种语言时这个词应该写成什么；这种语言没有叫法时返回空串（不给模型这条术语）。
+    /// “保留英文原名”是说中文里没有通行叫法：译成中文时用英文；日语、韩语有自己的叫法（多为片假名、谚文音译）就用它，没有才用英文。
+    /// </summary>
+    public string TargetIn(string lang)
+    {
+        if (lang == Lang.En) return En;
+        if (lang == Lang.Zh) return KeepOriginal || string.IsNullOrWhiteSpace(Zh) ? En : Zh;
+        var name = NameIn(lang);
+        return string.IsNullOrWhiteSpace(name) && KeepOriginal ? En : name;
+    }
+
+    /// <summary>说这种语言时这个词可能出现的写法（本名 + 别名）。保留原名的词，日韩玩家也常直接说英文名。</summary>
+    public IEnumerable<string> FormsIn(string lang)
+    {
+        var forms = new[] { NameIn(lang) }.Concat(AliasesIn(lang));
+        if (lang is not (Lang.Zh or Lang.En) && KeepOriginal) forms = forms.Append(En);
+        // 队友名单里的“简称”什么语言都可能填（日语、韩语昵称也填在那儿）
+        if (lang is Lang.Ja or Lang.Ko && PlayerNames.IsPerson(this)) forms = forms.Concat(EnAliases);
+        return forms.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>英译中时这个词应该翻成什么：保留原名的就是英文本身。</summary>
     [JsonIgnore]
-    public string ZhTarget => KeepOriginal || string.IsNullOrWhiteSpace(Zh) ? En : Zh;
+    public string ZhTarget => TargetIn(Lang.Zh);
 
     public GlossaryEntry Clone() => new()
     {
         Zh = Zh, En = En, ZhAliases = ZhAliases.ToList(), EnAliases = EnAliases.ToList(), Misheard = Misheard.ToList(),
         Hotword = Hotword, Category = Category, KeepOriginal = KeepOriginal, Pack = Pack, Disabled = Disabled, Note = Note,
+        Names = Names == null ? null : new(Names),
+        Aliases = Aliases?.ToDictionary(p => p.Key, p => p.Value.ToList()),
     };
 
-    /// <summary>是不是同一个词：英文（不分大小写）或中文相同。</summary>
+    /// <summary>
+    /// 覆盖同一个词时，这条没写的语言沿用被覆盖词条的叫法和别名：旧版里改过的内置词条只有中英文，
+    /// 整条换掉会让日语、韩语的内置叫法跟着丢失。
+    /// </summary>
+    public void InheritNames(GlossaryEntry from)
+    {
+        var langs = (from.Names?.Keys ?? Enumerable.Empty<string>()).Concat(from.Aliases?.Keys ?? Enumerable.Empty<string>()).Distinct().ToList();
+        foreach (var lang in langs)
+            if (NameIn(lang).Length == 0 && AliasesIn(lang).Count == 0) SetNames(lang, from.NameIn(lang), from.AliasesIn(lang));
+    }
+
+    /// <summary>写入某种语言的叫法和别名（空 = 删掉这种语言的）。中英写到 Zh / En 上。</summary>
+    public void SetNames(string lang, string name, IReadOnlyList<string> aliases)
+    {
+        name = name.Trim();
+        if (lang == Lang.Zh) { Zh = name; ZhAliases = aliases.ToList(); return; }
+        if (lang == Lang.En) { En = name; EnAliases = aliases.ToList(); return; }
+        var names = Names == null ? new Dictionary<string, string>() : new(Names);
+        var others = Aliases == null ? new Dictionary<string, List<string>>() : new(Aliases);
+        if (name.Length > 0) names[lang] = name; else names.Remove(lang);
+        if (aliases.Count > 0) others[lang] = aliases.ToList(); else others.Remove(lang);
+        Names = names.Count > 0 ? names : null;
+        Aliases = others.Count > 0 ? others : null;
+    }
+
+    /// <summary>是不是同一个词：英文（不分大小写）或中文相同；中英都没填的词（只有日语、韩语叫法）按这两种叫法认。</summary>
     public bool SameTerm(GlossaryEntry o)
         => (!string.IsNullOrWhiteSpace(En) && string.Equals(En.Trim(), o.En.Trim(), StringComparison.OrdinalIgnoreCase))
-        || (!string.IsNullOrWhiteSpace(Zh) && !KeepOriginal && !o.KeepOriginal && Zh.Trim() == o.Zh.Trim());
+        || (!string.IsNullOrWhiteSpace(Zh) && !KeepOriginal && !o.KeepOriginal && Zh.Trim() == o.Zh.Trim())
+        || (string.IsNullOrWhiteSpace(En) && string.IsNullOrWhiteSpace(Zh) && Names != null
+            && Names.Any(p => string.Equals(o.NameIn(p.Key).Trim(), p.Value.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>提示里用来称呼这个词：英文，没有就用中文、日语或韩语叫法。</summary>
+    [JsonIgnore]
+    public string Label => new[] { En, Zh }.Concat(Names?.Values ?? Enumerable.Empty<string>()).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "";
 }
 
 /// <summary>
@@ -74,11 +152,42 @@ public sealed class Glossary
 
     private Dictionary<string, string> _callouts = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>报点表（键已按 QuickTranslations.Normalize 归一化）：整句只说了这个时直接用中文，不调用翻译模型。</summary>
+    /// <summary>报点表（英文 → 中文，键已按 QuickTranslations.Normalize 归一化）：整句只说了这个时直接用译文，不调用翻译模型。</summary>
     public Dictionary<string, string> Callouts
     {
         get => Volatile.Read(ref _callouts);
         set => Volatile.Write(ref _callouts, new Dictionary<string, string>(value, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private Dictionary<string, Dictionary<string, string>> _calloutNames = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>报点表里中英以外语言的说法：归一化英文 → (语种 → 说法)。</summary>
+    public Dictionary<string, Dictionary<string, string>> CalloutNames
+    {
+        get => Volatile.Read(ref _calloutNames);
+        set => Volatile.Write(ref _calloutNames, new Dictionary<string, Dictionary<string, string>>(value, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>某个翻译方向的报点表：原话（按源语言归一化）→ 目标语言说法。两边都有说法的才算。</summary>
+    public Dictionary<string, string> CalloutsFor(Direction direction)
+    {
+        if (direction == Direction.EnToZh) return Callouts;
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in Callouts.Keys.Concat(CalloutNames.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var from = Phrase(key, direction.From);
+            var to = Phrase(key, direction.To);
+            if (from.Length == 0 || to.Length == 0) continue;
+            result.TryAdd(GVT.Core.Pipeline.QuickTranslations.Normalize(from), to);
+        }
+        return result;
+
+        string Phrase(string key, string lang) => lang switch
+        {
+            Lang.En => key,
+            Lang.Zh => Callouts.GetValueOrDefault(key) ?? "",
+            _ => CalloutNames.GetValueOrDefault(key)?.GetValueOrDefault(lang) ?? "",
+        };
     }
 
     private int _revision;
@@ -97,6 +206,13 @@ public sealed class Glossary
             var sb = new System.Text.StringBuilder(PackId).Append('|');
             foreach (var (a, b) in TermsFor(Direction.EnToZh).Concat(TermsFor(Direction.ZhToEn))) sb.Append(a).Append('>').Append(b).Append(';');
             foreach (var (k, v) in Callouts.OrderBy(p => p.Key, StringComparer.Ordinal)) sb.Append(k).Append('=').Append(v).Append(';');
+            foreach (var e in Entries.Where(e => e.Names != null || e.Aliases != null))
+            {
+                foreach (var (l, n) in e.Names ?? new()) sb.Append(e.En).Append(l).Append(n).Append(';');
+                foreach (var (l, a) in e.Aliases ?? new()) sb.Append(e.En).Append(l).Append(string.Join(',', a)).Append(';');
+            }
+            foreach (var (k, v) in CalloutNames.OrderBy(p => p.Key, StringComparer.Ordinal))
+                foreach (var (l, n) in v) sb.Append(k).Append(l).Append(n).Append(';');
             var value = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sb.ToString())))[..12];
             _signature = (rev, value);
             return value;
@@ -113,6 +229,7 @@ public sealed class Glossary
         TeammateNote = other.TeammateNote;
         Entries = other.Entries.ToList();
         Callouts = other.Callouts;
+        CalloutNames = other.CalloutNames;
         Interlocked.Increment(ref _revision);
     }
 
@@ -133,37 +250,45 @@ public sealed class Glossary
     public List<(string Source, string Target)> TermsFor(Direction direction)
     {
         var list = new List<(string, string)>();
+        bool involvesChinese = direction.From == Lang.Zh || direction.To == Lang.Zh;
         foreach (var e in Entries)
         {
-            if (string.IsNullOrWhiteSpace(e.En) || (string.IsNullOrWhiteSpace(e.Zh) && !e.KeepOriginal)) continue;
-            if (direction == Direction.ZhToEn)
-            {
-                if (string.IsNullOrWhiteSpace(e.Zh)) continue;
-                list.Add((e.Zh, e.En));
-                list.AddRange(e.ZhAliases.Concat(e.Misheard.Where(HasCjk)).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => (a, e.En)));
-            }
-            else
-            {
-                list.Add((e.En, e.ZhTarget));
-                // 英文的错写法（Patriot XML → Patriot XMR）也映射到正确译法
-                list.AddRange(e.EnAliases.Concat(e.Misheard.Where(m => !HasCjk(m))).Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => (a, e.ZhTarget)));
-            }
+            // 没写中文的词条不用在有中文的方向上（保留原名的除外：译成中文就用英文）
+            if (involvesChinese && string.IsNullOrWhiteSpace(e.Zh) && !e.KeepOriginal) continue;
+            var target = e.TargetIn(direction.To);
+            if (string.IsNullOrWhiteSpace(target)) continue;
+            var forms = e.FormsIn(direction.From).ToList();
+            // 说中文时不认“保留原名”词条里空着的中文写法
+            if (direction.From == Lang.Zh && string.IsNullOrWhiteSpace(e.Zh)) continue;
+            // 识别常听错的写法（阔剑 → 扩建、Patriot XML）也映射到正确译法，按文字归到对应语言
+            forms.AddRange(e.Misheard.Where(m => !string.IsNullOrWhiteSpace(m) && MisheardBelongs(m, direction.From)));
+            list.AddRange(forms.Select(f => (f, target)));
         }
         return list;
     }
 
-    /// <summary>识别热词：标了 Hotword 的词条的正确写法（中文：本名+别名；英文：本名+别名），不含 Misheard。</summary>
+    private static bool MisheardBelongs(string form, string lang) => lang switch
+    {
+        Lang.Zh => HasCjk(form),
+        Lang.En => !HasCjk(form),
+        Lang.Ja => LanguageText.HasKana(form),
+        Lang.Ko => LanguageText.HasHangul(form),
+        _ => false,
+    };
+
+    /// <summary>识别热词：标了 Hotword 的词条里“说的那种语言”的写法（本名+别名），不含 Misheard。</summary>
     public Dictionary<string, int> HotwordsFor(Direction direction, int weight = 4)
     {
+        var lang = direction.From;
         var d = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var e in Entries.Where(e => e.Hotword))
         {
-            var words = direction == Direction.ZhToEn ? new[] { e.Zh }.Concat(e.ZhAliases) : new[] { e.En }.Concat(e.EnAliases);
-            // 中文热词只要含汉字的写法（保留英文原名的词条，Zh 可能就是英文）；
-            // 队友名字例外：说中文时也常直接叫英文 ID
+            var words = e.FormsIn(lang);
+            // 队友名字例外：说中文、日语、韩语时也常直接叫英文 ID
             bool person = PlayerNames.IsPerson(e);
-            if (person && direction == Direction.ZhToEn) words = words.Append(e.En);
-            foreach (var w in words.Select(w => w.Trim()).Where(w => w.Length >= 2 && (person || direction == Direction.EnToZh || HasCjk(w)))) d[w] = weight;
+            if (person && lang != Lang.En) words = words.Append(e.En);
+            // 中文热词只要含汉字的写法（保留英文原名的词条，Zh 可能就是英文）
+            foreach (var w in words.Select(w => w.Trim()).Where(w => w.Length >= 2 && (person || lang != Lang.Zh || HasCjk(w)))) d[w] = weight;
         }
         return d;
     }
@@ -172,12 +297,10 @@ public sealed class Glossary
     public IReadOnlySet<string> SingleWordTerms(Direction direction)
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int min = direction.From is Lang.Ja or Lang.Ko ? 2 : 3;
         foreach (var e in Entries)
-        {
-            var forms = direction == Direction.EnToZh ? new[] { e.En }.Concat(e.EnAliases) : new[] { e.Zh }.Concat(e.ZhAliases);
-            foreach (var w in forms.Select(f => f.Trim().ToLowerInvariant()))
-                if (w.Length >= 3 && w.All(c => char.IsLetter(c) || c == '\'')) set.Add(w);
-        }
+            foreach (var w in e.FormsIn(direction.From).Select(f => f.Trim().ToLowerInvariant()))
+                if (w.Length >= min && w.All(c => char.IsLetter(c) || c == '\'')) set.Add(w);
         return set;
     }
 
@@ -190,19 +313,35 @@ public sealed class Glossary
     {
         var srcWords = System.Text.RegularExpressions.Regex.Matches(source.ToLowerInvariant(), "[a-z]+").Select(m => m.Value).ToList();
         string? invented = null;
-        foreach (var e in Entries.Where(e => !PlayerNames.IsPerson(e)))
+        // 没写英文的词（只改过日语、韩语叫法）没有“出处”可查
+        foreach (var e in Entries.Where(e => !PlayerNames.IsPerson(e) && !string.IsNullOrWhiteSpace(e.En)))
         {
             var zhForms = new[] { e.Zh }.Concat(e.ZhAliases)
                 .Where(z => !string.IsNullOrWhiteSpace(z) && (z.Length >= 3 || z == "撤离") && !z.Any(c => c is >= 'A' and <= 'z'));
             var hit = zhForms.Where(translation.Contains).OrderByDescending(z => z.Length).FirstOrDefault();
             if (hit == null || (invented != null && invented.Length >= hit.Length)) continue;
             // 原句里出现这个术语任何英文说法里的一个实词（4 个字母以上），就算有出处
-            var keys = new[] { e.En }.Concat(e.EnAliases)
-                .SelectMany(en => System.Text.RegularExpressions.Regex.Matches(en.ToLowerInvariant(), "[a-z]+").Select(m => m.Value))
-                .Where(w => w.Length >= 4);
-            if (!keys.Any(k => srcWords.Any(s => SameWord(s, k)))) invented = hit;
+            var forms = new[] { e.En }.Concat(e.EnAliases).Select(en => System.Text.RegularExpressions.Regex.Matches(en.ToLowerInvariant(), "[a-z]+").Select(m => m.Value).ToList()).ToList();
+            var keys = forms.SelectMany(w => w).Where(w => w.Length >= 4);
+            if (!keys.Any(k => srcWords.Any(s => SameWord(s, k))) && !forms.Any(f => Says(string.Concat(f)))) invented = hit;
         }
         return invented;
+
+        // 短词和拆开写的说法（FOB、med kits）：整个说法出现在原句里（忽略空格、连字符和末尾的复数）也算有出处
+        bool Says(string form)
+        {
+            if (form.Length < 2) return false;
+            for (int i = 0; i < srcWords.Count; i++)
+            {
+                var run = "";
+                for (int j = i; j < srcWords.Count && run.Length < form.Length; j++)
+                {
+                    run += srcWords[j];
+                    if (run == form || run == form + "s") return true;
+                }
+            }
+            return false;
+        }
 
         // 词形变化（extract / extracting、plate / plates）：前 5 个字母相同（短词整词相同）就算同一个词
         static bool SameWord(string a, string b)
@@ -218,15 +357,18 @@ public sealed class Glossary
     /// </summary>
     public string AsrScenePromptFor(Direction direction, int maxChars = 380)
     {
-        var head = direction == Direction.ZhToEn
-            ? $"这是{GameZh}的组队语音，玩家用中文口语交流战术、报点和物资，句子通常很短。常用词有："
-            : $"Team voice chat in {GameEn}. {(string.IsNullOrWhiteSpace(TeammateNote) ? "" : TeammateNote.Trim() + " ")}Teammates speak casual, short English about tactics, callouts and loot. Common words: ";
+        var lang = direction.From;
+        var head = lang switch
+        {
+            Lang.Zh => $"这是{GameZh}的组队语音，玩家用中文口语交流战术、报点和物资，句子通常很短。常用词有：",
+            Lang.Ja => $"これは{GameEn}のチームボイスチャットです。戦術や敵の位置、物資について短い日本語で話します。よく出る言葉：",
+            Lang.Ko => $"{GameEn} 팀 음성 채팅입니다. 전술, 적 위치, 아이템에 대해 짧은 한국어로 말합니다. 자주 쓰는 말: ",
+            _ => $"Team voice chat in {GameEn}. {(string.IsNullOrWhiteSpace(TeammateNote) ? "" : TeammateNote.Trim() + " ")}Teammates speak casual, short English about tactics, callouts and loot. Common words: ",
+        };
         // 队友那一路不带名单：实测名字本来就认得出，带了反而让别的句子跟着变（docs/research/player-names.md）
-        var entries = direction == Direction.ZhToEn ? Entries : Entries.Where(e => !PlayerNames.IsPerson(e)).ToList();
-        var words = direction == Direction.ZhToEn
-            ? entries.Where(e => e.Hotword).Select(e => e.Zh).Concat(entries.Select(e => e.Zh))
-            : entries.Where(e => e.Hotword).Select(e => e.En).Concat(entries.Select(e => e.En));
-        var sep = direction == Direction.ZhToEn ? "、" : ", ";
+        var entries = lang == Lang.Zh ? Entries : Entries.Where(e => !PlayerNames.IsPerson(e)).ToList();
+        var words = entries.Where(e => e.Hotword).Select(e => e.NameIn(lang)).Concat(entries.Select(e => e.NameIn(lang)));
+        var sep = lang is Lang.Zh or Lang.Ja ? "、" : ", ";
         var sb = new StringBuilder(head);
         int n = 0;
         foreach (var w in words.Where(w => !string.IsNullOrWhiteSpace(w)).Distinct(StringComparer.OrdinalIgnoreCase))
@@ -235,16 +377,16 @@ public sealed class Glossary
             if (n++ > 0) sb.Append(sep);
             sb.Append(w);
         }
-        sb.Append(direction == Direction.ZhToEn ? "。" : ".");
+        sb.Append(lang is Lang.Zh or Lang.Ja ? "。" : ".");
         return sb.ToString();
     }
 
     /// <summary>识别上下文词表（fun-asr-realtime 的 input.context，每轮最多 400 字）。</summary>
     public string AsrContextFor(Direction direction, int maxChars = 380)
     {
-        var words = direction == Direction.ZhToEn
-            ? Entries.SelectMany(e => new[] { e.Zh }.Concat(e.ZhAliases)).Concat(Entries.Select(e => e.En))
-            : Entries.Where(e => !PlayerNames.IsPerson(e)).SelectMany(e => new[] { e.En }.Concat(e.EnAliases));
+        var words = direction.From == Lang.Zh
+            ? Entries.SelectMany(e => e.FormsIn(Lang.Zh)).Concat(Entries.Select(e => e.En))
+            : Entries.Where(e => !PlayerNames.IsPerson(e)).SelectMany(e => e.FormsIn(direction.From));
         var sb = new StringBuilder();
         foreach (var w in words.Where(w => !string.IsNullOrWhiteSpace(w)).Distinct())
         {
@@ -256,4 +398,10 @@ public sealed class Glossary
     }
 }
 
-public enum Direction { ZhToEn, EnToZh }
+/// <summary>翻译方向：说的语言 → 要变成的语言（语种代码见 <see cref="Lang"/>）。</summary>
+public readonly record struct Direction(string From, string To)
+{
+    public static Direction ZhToEn { get; } = new(Lang.Zh, Lang.En);
+    public static Direction EnToZh { get; } = new(Lang.En, Lang.Zh);
+    public override string ToString() => $"{From}→{To}";
+}

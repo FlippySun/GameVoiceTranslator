@@ -1,3 +1,5 @@
+using GVT.Core.Language;
+
 namespace GVT.Core.Config;
 
 /// <summary>一次合成所需的全部参数。</summary>
@@ -31,6 +33,76 @@ public static class VoiceCatalog
     public const string QwenAudioPlus = "qwen-audio-3.1-tts-plus";
     public const string CosyV3 = "cosyvoice-v3-flash";
     public const string Qwen3 = "qwen3-tts-flash";
+
+    // 2026-12-24 实测：下面这几个和 Qwen3、个人音色都能说日语、韩语（回识别准确，首包 0.3–1 秒）
+    public const string NagiJa = "qwen-audio-3.1-tts-flash-nagi_ja";
+    public const string HaneulKo = "qwen-audio-3.1-tts-flash-haneul_ko";
+    private static readonly string[] Multilingual = ["longanhuan_v3.1", "longanlingxin_v3.1", "longanfengyue_v3.1", "xunanchuan_v3.1"];
+
+    private static IEnumerable<VoiceInfo> MultilingualIn(string lang) =>
+    [
+        new("xunanchuan_v3.1", QwenAudio, "许南川", "多语言男声", lang, true),
+        new("longanhuan_v3.1", QwenAudio, "龙安欢", "多语言女声", lang, true),
+        new("longanlingxin_v3.1", QwenAudio, "龙安灵心", "多语言女声", lang, true),
+        new("longanfengyue_v3.1", QwenAudio, "龙安风悦", "多语言女声", lang, true),
+    ];
+
+    private static IEnumerable<VoiceInfo> Qwen3In(string lang) =>
+    [
+        new("Ryan", Qwen3, "Ryan", "Qwen3 · 男声", lang, false),
+        new("Ethan", Qwen3, "Ethan", "Qwen3 · 阳光活力男声", lang, false),
+    ];
+
+    public static readonly IReadOnlyList<VoiceInfo> Japanese =
+    [
+        new(NagiJa, QwenAudio, "Nagi（凪）", "日语男声", Lang.Ja, true),
+        .. MultilingualIn(Lang.Ja),
+        .. Qwen3In(Lang.Ja),
+    ];
+
+    public static readonly IReadOnlyList<VoiceInfo> Korean =
+    [
+        new(HaneulKo, QwenAudio, "Haneul（하늘）", "韩语男声", Lang.Ko, true),
+        .. MultilingualIn(Lang.Ko),
+        .. Qwen3In(Lang.Ko),
+    ];
+
+    /// <summary>某种语言的系统音色。</summary>
+    public static IReadOnlyList<VoiceInfo> SystemVoices(string language) => language switch
+    {
+        Lang.En => English,
+        Lang.Ja => Japanese,
+        Lang.Ko => Korean,
+        _ => Chinese,
+    };
+
+    public static string DefaultVoice(string language) => language switch
+    {
+        Lang.En => "Andy_v3.1",
+        Lang.Ja => NagiJa,
+        Lang.Ko => HaneulKo,
+        _ => "longanyang_v3.1",
+    };
+
+    public static IReadOnlyList<string> DefaultSpeakerVoices(string language) => language switch
+    {
+        Lang.En => ["Andy_v3.1", "Brian_v3.1", "Cally_v3.1", "Luca_v3.1"],
+        Lang.Ja => [NagiJa, "xunanchuan_v3.1", "longanhuan_v3.1", "longanlingxin_v3.1"],
+        Lang.Ko => [HaneulKo, "xunanchuan_v3.1", "longanhuan_v3.1", "longanlingxin_v3.1"],
+        _ => ["longanyang_v3.1", "longhan_v3.1", "longanzhi_v3.1", "longhuohuo_v3.1"],
+    };
+
+    /// <summary>这个音色能不能说这种语言。复刻音色中英日韩都能说；设计的音色只支持中英。认不出的音色当作能说（按用户自己填的来）。</summary>
+    public static bool Speaks(string voiceId, string language)
+    {
+        var id = PlatformId(voiceId);
+        if (Custom.FirstOrDefault(v => string.Equals(PlatformId(v.Id), id, StringComparison.OrdinalIgnoreCase)) is { } mine)
+            return IsNativeOption(voiceId) ? language == Lang.En : mine.IsClone || mine.Language == language || mine.Language is Lang.En or Lang.Zh && language is Lang.En or Lang.Zh;
+        if (Multilingual.Contains(id, StringComparer.OrdinalIgnoreCase)) return true;
+        var lists = new[] { (Lang.En, English), (Lang.Zh, Chinese), (Lang.Ja, Japanese), (Lang.Ko, Korean) }
+            .Where(l => l.Item2.Any(v => string.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase))).Select(l => l.Item1).ToList();
+        return lists.Count == 0 || lists.Contains(language);
+    }
 
     public static readonly IReadOnlyList<VoiceInfo> English = new List<VoiceInfo>
     {
@@ -116,8 +188,23 @@ public static class VoiceCatalog
 
     public static IEnumerable<VoiceInfo> ChineseAll => Custom.Where(v => v.Language == "zh").Concat(Chinese.Where(v => !v.Name.Contains("旧版")));
 
+    /// <summary>发给队友某种语言时能选的音色。英文保持原来的个人音色卡片；日韩把个人音色放最前面。</summary>
+    public static IEnumerable<VoiceInfo> SendCards(SendConfig send, string language)
+    {
+        if (language == Lang.En) return EnglishCards(send);
+        var mine = Custom.Where(v => v.IsClone && !IsNativeOption(v.Id)).ToList();
+        var current = send.VoiceFor(language);
+        var chosen = mine.FirstOrDefault(v => v.Id == current) ?? mine.FirstOrDefault(v => v.Id == PlatformId(send.CloneVoice)) ?? mine.FirstOrDefault();
+        var card = chosen == null ? Enumerable.Empty<VoiceInfo>() : new[] { chosen with { Name = "个人音色", Description = chosen.Version } };
+        var designed = Custom.Where(v => !v.IsClone && Speaks(v.Id, language));
+        return card.Concat(designed).Concat(language == Lang.Zh ? Chinese.Where(v => !v.Name.Contains("旧版")) : SystemVoices(language));
+    }
+
+    /// <summary>我听某种语言时能选的系统音色。</summary>
+    public static IEnumerable<VoiceInfo> ReceiveCards(string language) => language == Lang.Zh ? ChineseAll : SystemVoices(language);
+
     public static VoiceInfo? Find(string id)
-        => Custom.Concat(English).Concat(Chinese).FirstOrDefault(v => string.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase));
+        => Custom.Concat(English).Concat(Chinese).Concat(Japanese).Concat(Korean).FirstOrDefault(v => string.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// “地道”选项：让复刻音色按母语者的发音说英文。实测长句口音评分从 6–8 升到 9 左右（10 分 = 美国本地人），短句到 6.4（和系统美式音色持平），
@@ -127,8 +214,8 @@ public static class VoiceCatalog
 
     public static string? InstructionFor(VoiceStyle style, string language) => (style, language) switch
     {
-        (VoiceStyle.Casual, "en") => "Speak casually and naturally, like a relaxed gamer talking to friends on voice chat. Not like a news anchor.",
-        (VoiceStyle.Callout, "en") => "Speak like a quick, clear game callout: short, punchy and urgent, but natural.",
+        (VoiceStyle.Casual, "en" or "ja" or "ko") => "Speak casually and naturally, like a relaxed gamer talking to friends on voice chat. Not like a news anchor.",
+        (VoiceStyle.Callout, "en" or "ja" or "ko") => "Speak like a quick, clear game callout: short, punchy and urgent, but natural.",
         (VoiceStyle.Casual, _) => "用轻松自然的口语说，像和朋友开黑聊天，不要播音腔。",
         (VoiceStyle.Callout, _) => "像打游戏报点一样，简短干脆，清楚有力。",
         _ => null,
@@ -148,8 +235,8 @@ public static class VoiceCatalog
             : !string.IsNullOrWhiteSpace(customInstruction) ? customInstruction.Trim()
             : InstructionFor(style, language);
         // qwen-audio 合成普通话或英语时不需要 language_hints（包括中文样本复刻的“个人音色”：不传时英文照样读得准，
-        // 回识别错误率 3% 左右，和本人还略像一点）；CosyVoice 需要；Qwen3-TTS 用它决定 language_type
-        string? hint = model.StartsWith("cosyvoice", StringComparison.OrdinalIgnoreCase) || model.StartsWith("qwen3-tts", StringComparison.OrdinalIgnoreCase) ? language : null;
+        // 回识别错误率 3% 左右，和本人还略像一点）；说日语、韩语时要传；CosyVoice 需要；Qwen3-TTS 用它决定 language_type
+        string? hint = language is Lang.Ja or Lang.Ko || model.StartsWith("cosyvoice", StringComparison.OrdinalIgnoreCase) || model.StartsWith("qwen3-tts", StringComparison.OrdinalIgnoreCase) ? language : null;
         return new TtsVoice(model, voiceId, rate, hint, instruction);
     }
 }

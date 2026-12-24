@@ -46,7 +46,9 @@ public class AsrModelTests
     [InlineData("zh", false)]
     [InlineData("yue", false)]
     [InlineData("sv", true)]
-    [InlineData("ja", true)]
+    [InlineData("fr", true)]
+    [InlineData("ja", false)]
+    [InlineData("ko-KR", false)]
     public void OtherLanguage_IsDroppedOnReceive(string? lang, bool other)
         => Assert.Equal(other, TranslationChannel.IsOtherLanguage(lang));
 
@@ -82,6 +84,10 @@ public class InventedTermTests
     [InlineData("The guys didn't make it.", "那几个人没撤出来。")]
     [InlineData("Was there only five items?", "只有五个物资吗？")]
     [InlineData("Put a claymore down.", "放个阔剑地雷。")]
+    // 2026-12-23 误报：短词（FOB）、拆开写（med kits）和简称（heli）都算原句说过
+    [InlineData("I'm heading back to the FOB.", "我回前哨基地了。")]
+    [InlineData("Think I got a bunch of med kits.", "我好像捡了一堆医疗包。")]
+    [InlineData("Or a pickup, if you guys saw the heli.", "或者搞辆皮卡，你们刚才看到直升机没？")]
     public void AcceptsTermsThatHaveASource(string src, string tr)
         => Assert.Null(G.InventedTerm(src, tr));
 }

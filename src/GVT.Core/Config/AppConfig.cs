@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GVT.Core.Language;
 
 namespace GVT.Core.Config;
 
@@ -10,6 +11,8 @@ namespace GVT.Core.Config;
 public sealed class AppConfig
 {
     public DashScopeConfig DashScope { get; set; } = new();
+    /// <summary>四个语种（我说的、发给队友的、队友说的、我听的）。1.0.x 的配置没有这一段，默认就是原来的中→英、英→中。</summary>
+    public LanguageConfig Languages { get; set; } = new();
     public SendConfig Send { get; set; } = new();
     public ReceiveConfig Receive { get; set; } = new();
     public HotkeyConfig Hotkeys { get; set; } = new();
@@ -69,6 +72,7 @@ public sealed class AppConfig
             return cfg;
         }
         var created = new AppConfig { SettingsRevision = CurrentSettingsRevision };
+        created.Languages = LanguageConfig.DefaultsFor(GVT.Core.Localization.Loc.SystemDefault());
         created.Update.SeenVersion = GVT.Core.Maintenance.UpdateChecker.CurrentVersion.ToString(3); // 新装的用户不弹“新功能”
         created.Save(path);
         return created;
@@ -288,6 +292,56 @@ public enum ReceiveListenMode
     Both,
 }
 
+internal static class VolumeRange
+{
+    public const float Max = 2f;
+    public static float Clamp(float v) => float.IsFinite(v) ? Math.Clamp(v, 0f, Max) : 1f;
+}
+
+/// <summary>四个语种各自独立（zh / en / ja / ko）。要变成的语言和原话一样时不翻译：队友听原声，只记录文字。</summary>
+/// <summary>四个语种设置中的哪一个。</summary>
+public enum LanguageRole { Speak, Send, Mate, Hear }
+
+public sealed class LanguageConfig
+{
+    private string _speak = Lang.Zh, _send = Lang.En, _mate = Lang.En, _hear = Lang.Zh;
+
+    /// <summary>我说什么语言。</summary>
+    public string Speak { get => _speak; set => _speak = Lang.Normalize(value, Lang.Zh); }
+    /// <summary>发给队友什么语言。</summary>
+    public string Send { get => _send; set => _send = Lang.Normalize(value, Lang.En); }
+    /// <summary>队友主要说什么语言：每句仍自动判断，判断和它不一致时用它核对一遍。</summary>
+    public string Mate { get => _mate; set => _mate = Lang.Normalize(value, Lang.En); }
+    /// <summary>我想听什么语言。</summary>
+    public string Hear { get => _hear; set => _hear = Lang.Normalize(value, Lang.Zh); }
+
+    [JsonIgnore] public Direction Outgoing => new(Speak, Send);
+    [JsonIgnore] public Direction Incoming => new(Mate, Hear);
+    /// <summary>说的和发给队友的是同一种语言：按住说话时直接发原声。</summary>
+    [JsonIgnore] public bool SendsOriginalVoice => Speak == Send;
+
+    /// <summary>新装时的默认语种：我说、我听跟系统语言走，和队友之间用英语；系统是英语的默认对中文队友。</summary>
+    public static LanguageConfig DefaultsFor(string system)
+    {
+        var mine = Lang.Normalize(system, Lang.En);
+        var theirs = mine == Lang.En ? Lang.Zh : Lang.En;
+        return new() { Speak = mine, Send = theirs, Mate = theirs, Hear = mine };
+    }
+
+    public string Get(LanguageRole role) => role switch { LanguageRole.Speak => Speak, LanguageRole.Send => Send, LanguageRole.Mate => Mate, _ => Hear };
+
+    public void Set(LanguageRole role, string code)
+    {
+        switch (role)
+        {
+            case LanguageRole.Speak: Speak = code; break;
+            case LanguageRole.Send: Send = code; break;
+            case LanguageRole.Mate: Mate = code; break;
+            default: Hear = code; break;
+        }
+    }
+}
+
 public sealed class SendConfig
 {
     public bool Enabled { get; set; } = true;
@@ -300,15 +354,17 @@ public sealed class SendConfig
     public int HoldBeforeSendMs { get; set; } = 500;
     /// <summary>边说边翻：按住说话期间，每说完一个完整分句就先翻译发给队友，剩下的继续听（只在按住说话 + Fun-ASR 时生效）。</summary>
     public bool StreamWhileHolding { get; set; }
-    public string AsrLanguageHint { get; set; } = "zh";
-    /// <summary>识别我说的中文的模型。实测 fun-asr-realtime（配游戏热词）在中文上最稳。</summary>
+    /// <summary>识别我说话的模型。实测 fun-asr-realtime（配游戏热词）在中文上最稳。</summary>
     public string AsrModel { get; set; } = "fun-asr-realtime";
     /// <summary>
     /// 说话过程中浮窗显示用的识别（另开一路，只用来显示，翻译仍用 AsrModel 的结果）。空 = 不另开，直接显示 AsrModel 的中间结果。
     /// 实测（1.0.6，60 句真实录音按真实语速回放）：fun-asr 的中间结果有 29% 的时刻整句明显不对，这个模型配“连续两次一致才算确认”降到 5%，且不再跳字。
     /// </summary>
     public string PreviewAsrModel { get; set; } = "qwen-audio-3.1-asr-flash-message";
+    /// <summary>队友听到英文时用的音色。</summary>
     public string Voice { get; set; } = "Andy_v3.1";
+    /// <summary>发给队友其他语言时各自选过的音色（语种 → 音色）。</summary>
+    public Dictionary<string, string> LanguageVoices { get; set; } = new();
     /// <summary>个人音色上次用的版本（音色 ID，母语发音版带后缀）。换成别的声音再点回“个人音色”时还是它。</summary>
     public string CloneVoice { get; set; } = "";
     public VoiceStyle Style { get; set; } = VoiceStyle.Casual;
@@ -317,9 +373,26 @@ public sealed class SendConfig
     public double TtsRate { get; set; } = 1.05;
     /// <summary>语气跟着你走：按住说话时喊得急（比你平时响很多，或又响又快），这句英文读得快一点、响一点。音色和内容不变。</summary>
     public bool UrgentTone { get; set; } = true;
-    public TtsVoice ToTts(string fallbackModel) => VoiceCatalog.Resolve(Voice, TtsRate, Style, CustomInstruction, fallbackModel, "en");
-    public float OutputVolume { get; set; } = 1.0f;
-    /// <summary>按住说原声时原声的音量。</summary>
+    /// <summary>发给队友某种语言时用哪个音色。没单独选过时：个人音色会说各种语言就继续用自己的声音，否则用那种语言的默认音色。</summary>
+    public string VoiceFor(string language)
+    {
+        if (language == Lang.En) return Voice;
+        if (LanguageVoices.GetValueOrDefault(language) is { Length: > 0 } picked && VoiceCatalog.Speaks(picked, language)) return picked;
+        if (VoiceCatalog.Find(Voice) is { IsClone: true } && VoiceCatalog.Speaks(Voice, language)) return VoiceCatalog.PlatformId(Voice);
+        return VoiceCatalog.DefaultVoice(language);
+    }
+
+    public void SetVoice(string language, string voiceId)
+    {
+        if (language == Lang.En) Voice = voiceId;
+        else LanguageVoices[language] = voiceId;
+    }
+
+    public TtsVoice ToTts(string fallbackModel, string language = Lang.En) => VoiceCatalog.Resolve(VoiceFor(language), TtsRate, Style, CustomInstruction, fallbackModel, language);
+    /// <summary>队友听到的音量（0–2，1 = 原样）：英文译音和按住说的原声一起调。</summary>
+    public float OutputVolume { get => _outputVolume; set => _outputVolume = VolumeRange.Clamp(value); }
+    private float _outputVolume = 1.0f;
+    /// <summary>只在原声上额外乘的倍数（界面上没有，平时保持 1，原声就和译音一样大）。</summary>
     public float RawVoiceVolume { get; set; } = 1.0f;
     /// <summary>按键开始前保留的音频（毫秒），防止吞掉第一个字。</summary>
     public int PreRollMs { get; set; } = 200;
@@ -333,7 +406,6 @@ public sealed class ReceiveConfig
     public bool Enabled { get; set; } = true;
     public string SourceDevice { get; set; } = "Hi-Fi Cable Output (VB-Audio Hi-Fi Cable)";
     public string HeadphoneDevice { get; set; } = "";
-    public string AsrLanguageHint { get; set; } = "en";
     /// <summary>
     /// 识别队友说话的模型。qwen3-asr-flash-realtime 对口音、压缩过的游戏语音明显更准（2026-11-23 录音对比）；
     /// 用它时不指定语种、由模型自动判断，队友里有人说中文时会原样识别成中文（只显示不播报），不会被硬转成英文乱码。
@@ -344,12 +416,47 @@ public sealed class ReceiveConfig
     /// 打开时同时开一路指定英文的识别，判断不是英文时用它核对。只对不指定语种的 qwen3-asr 有效。
     /// </summary>
     public bool AsrEnglishCheck { get; set; } = true;
+    /// <summary>我听中文播报时用的音色。</summary>
     public string Voice { get; set; } = "longanyang_v3.1";
+    /// <summary>听其他语言时各自选过的音色（语种 → 音色）。</summary>
+    public Dictionary<string, string> LanguageVoices { get; set; } = new();
     public VoiceStyle Style { get; set; } = VoiceStyle.Casual;
     public string CustomInstruction { get; set; } = "";
     public double TtsRate { get; set; } = 1.15;
-    public TtsVoice ToTts(string fallbackModel) => VoiceCatalog.Resolve(Voice, TtsRate, Style, CustomInstruction, fallbackModel, "zh");
-    public float TranslationVolume { get; set; } = 1.0f;
+
+    public string VoiceFor(string language)
+    {
+        if (language == Lang.Zh) return Voice;
+        if (LanguageVoices.GetValueOrDefault(language) is { Length: > 0 } picked && VoiceCatalog.Speaks(picked, language)) return picked;
+        return VoiceCatalog.DefaultVoice(language);
+    }
+
+    public void SetVoice(string language, string voiceId)
+    {
+        if (language == Lang.Zh) Voice = voiceId;
+        else LanguageVoices[language] = voiceId;
+    }
+
+    /// <summary>按队友 A、B、C、D 轮流用的音色。</summary>
+    public IReadOnlyList<string> SpeakerVoicesFor(string language) => language == Lang.Zh ? SpeakerVoices
+        : LanguageSpeakerVoices.GetValueOrDefault(language) is { Count: > 0 } list ? list : VoiceCatalog.DefaultSpeakerVoices(language);
+
+    public void SetSpeakerVoices(string language, List<string> voices)
+    {
+        if (language == Lang.Zh) SpeakerVoices = voices;
+        else LanguageSpeakerVoices[language] = voices;
+    }
+
+    public Dictionary<string, List<string>> LanguageSpeakerVoices { get; set; } = new();
+
+    /// <summary>没把握时播报前加的话：中文用下面的设置，其他语言用各自的说法（设置留空 = 都不加）。</summary>
+    public string PrefixFor(string language) => string.IsNullOrEmpty(LowConfidencePrefix) || language == Lang.Zh
+        ? LowConfidencePrefix : Lang.Get(language).LowConfidencePrefix;
+
+    public TtsVoice ToTts(string fallbackModel, string language = Lang.Zh) => VoiceCatalog.Resolve(VoiceFor(language), TtsRate, Style, CustomInstruction, fallbackModel, language);
+    /// <summary>我听到的音量（0–2，1 = 原样）：队友原声和中文播报一起调。</summary>
+    public float TranslationVolume { get => _translationVolume; set => _translationVolume = VolumeRange.Clamp(value); }
+    private float _translationVolume = 1.0f;
     public ReceiveListenMode ListenMode { get; set; } = ReceiveListenMode.TranslationFirst;
     /// <summary>yeah / okay / yep 这类附和语气词和不成句的单个词只显示字幕，不播报。</summary>
     public bool SkipBackchannel { get; set; } = true;

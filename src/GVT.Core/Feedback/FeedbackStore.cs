@@ -139,7 +139,9 @@ public sealed class FeedbackStore
         int tr = 0, manual = 0;
         foreach (var me in new[] { true, false })
         {
+            // 回归语料只收中英两个方向（回放工具按这两组跑）；别的语种的反馈不混进来
             var rows = all.Where(r => r.IsMe == me && !string.IsNullOrWhiteSpace(r.Source)
+                    && GVT.Core.Language.LanguageText.Guess(r.Source) == (me ? "zh" : "en")
                     && (!string.IsNullOrWhiteSpace(r.TermTarget) || !string.IsNullOrWhiteSpace(r.ExpectedTranslation)))
                 .GroupBy(r => Clean(r.Source)).Select(g => g.Last()).ToList();
             var sb = new StringBuilder()

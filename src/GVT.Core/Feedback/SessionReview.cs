@@ -1,6 +1,7 @@
 using System.Text;
 using GVT.Core.Aliyun;
 using GVT.Core.Config;
+using GVT.Core.Language;
 using GVT.Core.Pipeline;
 
 namespace GVT.Core.Feedback;
@@ -37,7 +38,7 @@ public static class SessionReview
         HistoryLog.RecordingIndex recordings, Func<string, long, string?>? fallbackAudio = null)
     {
         var clips = new List<ReviewClip>();
-        foreach (var (time, r) in rows)
+        foreach (var (time, r) in rows.Where(r => r.Record.Outcome != "raw")) // 原声是我自己说的话，复盘不用听
         {
             var path = recordings.Find(sessionStart, r.Channel, r.Id, time) ?? fallbackAudio?.Invoke(r.Channel, r.Id);
             if (path == null || !File.Exists(path)) continue;
@@ -47,9 +48,10 @@ public static class SessionReview
         return clips;
     }
 
-    /// <summary>随机抽几段队友的历史录音（跳过听过的、太短太长的、纯语气词和说中文的）。</summary>
-    public static List<ReviewClip> Sample(string logDir, int count, Random random, IReadOnlySet<string> skipFiles)
+    /// <summary>随机抽几段队友的历史录音（跳过听过的、太短太长的、纯语气词和不是队友主要语言的）。</summary>
+    public static List<ReviewClip> Sample(string logDir, int count, Random random, IReadOnlySet<string> skipFiles, string mate = Lang.En)
     {
+        var rules = Lang.Get(mate).Rules;
         var dir = Path.Combine(logDir, "utterances");
         if (!Directory.Exists(dir)) return new();
         var sessions = Directory.EnumerateFiles(logDir, "latency-*.csv")
@@ -68,7 +70,7 @@ public static class SessionReview
             var seconds = Duration(f);
             if (seconds is < 0.8 or > 15) continue;
             var text = ReadText(f);
-            if (!text.Any(char.IsAsciiLetter) || TranslationChannel.IsNoise(text) || TranslationChannel.IsBackchannel(text)) continue;
+            if (!InLanguage(text, mate) || TranslationChannel.IsNoise(text) || rules.IsBackchannel(text, null)) continue;
             // 算到它所在的那一局（反馈和历史记录对得上）
             var start = sessions.LastOrDefault(t => t <= at);
             var session = (start == default ? at : start).ToString("yyyyMMdd-HHmmss");
@@ -104,9 +106,14 @@ public static class SessionReview
     /// <summary>平台对每分钟请求数有限制（qwen3-asr-flash 100 次，qwen-audio 600 次），留一点余量。</summary>
     public static int PerMinute(string model) => model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase) ? 540 : 90;
 
-    /// <summary>给离线识别的语种提示：队友说的是英文时指定英文；中文或没识别出来的让模型自己判断。</summary>
-    public static string? LanguageHint(ReviewClip c)
-        => c.IsMe ? "zh" : c.Recognized.Any(TextUtil.IsCjk) || !c.Recognized.Any(char.IsAsciiLetter) ? null : "en";
+    /// <summary>给离线识别的语种提示：队友说的是主要语言时指定它；别的语言或没识别出来的让模型自己判断。</summary>
+    public static string? LanguageHint(ReviewClip c, string speak = Lang.Zh, string mate = Lang.En)
+        => c.IsMe ? speak : InLanguage(c.Recognized, mate) ? mate : null;
+
+    private static bool InLanguage(string text, string language)
+        => language == Lang.En
+            ? text.Any(char.IsAsciiLetter) && !LanguageText.HasEastAsian(text)
+            : text.Any(char.IsLetter) && LanguageText.Guess(text) == language;
 
     /// <summary>
     /// 逐段识别（同时几段，每分钟不超过 perMinute 次，被限流时等一会儿再试）。个别失败的跳过；全部失败时抛出第一个错误。
@@ -198,7 +205,7 @@ public static class SessionReview
         }
         foreach (var c in text)
         {
-            if (TextUtil.IsCjk(c)) { Flush(); tokens.Add((c.ToString(), c.ToString())); }
+            if (TextUtil.IsUnspaced(c)) { Flush(); tokens.Add((c.ToString(), c.ToString())); }
             else if (char.IsLetterOrDigit(c)) word.Append(c);
             else if (c is '\'' or '’') word.Append('\'');
             else Flush();
@@ -251,7 +258,7 @@ public static class SessionReview
             bool flagged = marked(c);
             var has = offline.TryGetValue(c.AudioPath, out var other);
             double score = 0;
-            if (has && !(TranslationChannel.IsBackchannel(c.Recognized) && TranslationChannel.IsBackchannel(other!)))
+            if (has && !(IsBackchannel(c.Recognized) && IsBackchannel(other!)))
             {
                 var diff = Difference(c.Recognized, other!);
                 if (diff >= SuspiciousFrom)
@@ -269,6 +276,8 @@ public static class SessionReview
         int keep = Math.Max(max, Math.Min(list.Count(x => x.Marked), max * 2));
         return list.OrderByDescending(x => x.Score).ThenBy(x => x.Clip.Time).Take(keep).ToList();
     }
+
+    private static bool IsBackchannel(string text) => Lang.Get(LanguageText.Guess(text)).Rules.IsBackchannel(text, null);
 
     // ---------- 反复听错的词 ----------
 
@@ -296,7 +305,7 @@ public static class SessionReview
             .Select(e => new ReviewWord(e.Text, e.Count, e.HeardAs)).ToList();
     }
 
-    /// <summary>实际说的话里没被认出来的词，和当时被认成了什么。连着的汉字并成一个词。</summary>
+    /// <summary>实际说的话里没被认出来的词，和当时被认成了什么。连着的汉字、假名并成一个词。</summary>
     private static IEnumerable<(string Word, string Heard)> Missed(string recognized, string reference)
     {
         var x = Tokens(recognized);
@@ -323,16 +332,17 @@ public static class SessionReview
         {
             var (r, h) = pairs[k];
             var text = y[r].Text;
-            if (!TextUtil.IsCjk(text[0]))
+            if (!TextUtil.IsUnspaced(text[0]))
             {
-                if (text.Length >= 3 && !text.All(char.IsDigit)) yield return (text, h >= 0 && !TextUtil.IsCjk(x[h].Text[0]) ? x[h].Text : "");
+                // 韩语两个音节就是一个词（저격、엄호）
+                if (text.Length >= (LanguageText.IsHangul(text[0]) ? 2 : 3) && !text.All(char.IsDigit)) yield return (text, h >= 0 && !TextUtil.IsUnspaced(x[h].Text[0]) ? x[h].Text : "");
                 continue;
             }
             var word = new StringBuilder(text);
             var heard = new StringBuilder(h >= 0 ? x[h].Text : "");
             // 中间隔着一个碰巧相同的字，还算同一个词（奎龙<地>铁站）
             while (k + 1 < pairs.Count && pairs[k + 1].Ref - pairs[k].Ref is 1 or 2
-                && Enumerable.Range(pairs[k].Ref + 1, pairs[k + 1].Ref - pairs[k].Ref).All(n => TextUtil.IsCjk(y[n].Text[0])))
+                && Enumerable.Range(pairs[k].Ref + 1, pairs[k + 1].Ref - pairs[k].Ref).All(n => TextUtil.IsUnspaced(y[n].Text[0])))
             {
                 for (int n = pairs[k].Ref + 1; n <= pairs[k + 1].Ref; n++) word.Append(y[n].Text);
                 k++;

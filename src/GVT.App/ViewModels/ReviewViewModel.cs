@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -7,6 +7,7 @@ using GVT.App.Services;
 using GVT.Core.Aliyun;
 using GVT.Core.Config;
 using GVT.Core.Feedback;
+using GVT.Core.Language;
 using GVT.Core.Maintenance;
 using GVT.Core.Pipeline;
 
@@ -15,7 +16,7 @@ using static GVT.Core.Localization.Loc;
 namespace GVT.App.ViewModels;
 
 /// <summary>把一个反复听错的词加进“我的术语”：(是不是中文词, 词, 翻成什么, 常被听成什么, 保留原名, 只在当前术语包) → 给用户看的说明。</summary>
-public delegate string AddTerm(bool me, string word, string target, string misheard, bool keep, bool thisPack);
+public delegate string AddTerm(string from, string to, string word, string target, string misheard, bool keep, bool thisPack);
 
 /// <summary>要复盘的一局（或随机抽的一批录音）。</summary>
 public sealed record ReviewInput(string Subtitle, List<ReviewClip> Clips, Func<ReviewClip, bool> Marked);
@@ -105,18 +106,35 @@ public sealed class ReviewWordItem : Observable
     private string _target = "", _heard;
     private string _done = "";
 
-    public ReviewWordItem(ReviewWord word, string heard)
+    public ReviewWordItem(ReviewWord word, string heard, LanguageConfig languages)
     {
         Word = word.Word;
+        From = LanguageOf(Word, languages);
+        To = From == languages.Speak ? languages.Send : languages.Hear;
+        // 不用翻译的方向（队友说的就是我听的语言）：记成中英术语
+        if (To == From) To = From == Lang.Zh ? Lang.En : Lang.Zh;
         Count = word.Count;
         _heard = heard;
     }
 
     public string Word { get; }
     public int Count { get; }
-    public bool IsChinese => Word.Any(TextUtil.IsCjk);
+    /// <summary>这个词是哪种语言的、要翻成哪种语言。</summary>
+    public string From { get; }
+    public string To { get; }
+    /// <summary>英文词翻成中文时可以不填：保留英文原名。</summary>
+    public bool CanKeep => From == Lang.En && To == Lang.Zh;
     public string CountText => T("听错过 {0} 次", Count);
-    public string TargetLabel => IsChinese ? T("翻成英文") : T("中文叫法（不填就保留英文原名）");
+    public string TargetLabel => CanKeep ? T("中文叫法（不填就保留英文原名）") : T("翻成{0}", T(Lang.Get(To).Name));
+
+    private static string LanguageOf(string word, LanguageConfig languages)
+    {
+        if (LanguageText.HasKana(word)) return Lang.Ja;
+        if (LanguageText.HasHangul(word)) return Lang.Ko;
+        if (!word.Any(TextUtil.IsCjk)) return Lang.En;
+        // 只有汉字：我或队友说日语时可能是日语
+        return languages.Speak != Lang.Zh && languages.Mate != Lang.Zh && (languages.Speak == Lang.Ja || languages.Mate == Lang.Ja) ? Lang.Ja : Lang.Zh;
+    }
     public string Target { get => _target; set => Set(ref _target, value); }
     public string Heard { get => _heard; set => Set(ref _heard, value); }
     /// <summary>加好后的说明；空 = 还没加。</summary>
@@ -223,7 +241,7 @@ public sealed partial class ReviewViewModel : ObservableObject
     private void DrawSample()
     {
         var done = _marks.LoadAll().Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var clips = SessionReview.Sample(Log.LogDirectory, _sampleSize, Random.Shared, done);
+        var clips = SessionReview.Sample(Log.LogDirectory, _sampleSize, Random.Shared, done, _s.Config.Languages.Mate);
         _input = new ReviewInput(Subtitle, clips, _ => false);
         ShowIntro();
     }
@@ -299,7 +317,7 @@ public sealed partial class ReviewViewModel : ObservableObject
         {
             var offline = await Task.Run(() => SessionReview.RecognizeAsync(input.Clips, async (clip, audio, ct) =>
             {
-                await using var asr = services.StartAsr(new AsrRequest(SessionReview.LanguageHint(clip)) { Model = SessionReview.Model });
+                await using var asr = services.StartAsr(new AsrRequest(SessionReview.LanguageHint(clip, _s.Config.Languages.Speak, _s.Config.Languages.Mate)) { Model = SessionReview.Model });
                 asr.Push(audio);
                 return got[clip.AudioPath] = (await asr.FinishAsync(ct)).Trim();
             }, progress, cts.Token, perMinute: SessionReview.PerMinute(SessionReview.Model)), cts.Token);
@@ -442,8 +460,8 @@ public sealed partial class ReviewViewModel : ObservableObject
         var corrections = _marks.LoadAll().Values.Where(m => m.Verdict == ReviewVerdict.Wrong).Select(m => (m.Recognized, m.Reference))
             .Concat(_feedback.LoadAll().Where(f => f.ExpectedSource.Length > 0).Select(f => (f.Source, f.ExpectedSource)));
         var entries = _s.Terms.Current.Entries;
-        bool Known(string w) => entries.Any(t => t.En.Equals(w, StringComparison.OrdinalIgnoreCase) || t.Zh == w
-            || t.EnAliases.Contains(w, StringComparer.OrdinalIgnoreCase) || t.ZhAliases.Contains(w));
+        bool Known(string w) => entries.Any(t => Lang.All.Any(l => t.NameIn(l.Code).Equals(w, StringComparison.OrdinalIgnoreCase)
+            || t.AliasesIn(l.Code).Contains(w, StringComparer.OrdinalIgnoreCase)));
         var words = SessionReview.RecurringWords(corrections, Known);
         // 已经加好的留着显示结果
         var kept = Words.Where(w => w.IsDone || w.Target.Length > 0).ToDictionary(w => w.Word, StringComparer.OrdinalIgnoreCase);
@@ -453,7 +471,7 @@ public sealed partial class ReviewViewModel : ObservableObject
         {
             // “常被听成”只预填不是常用词、也不是别的术语的写法：把常用词当成错写法会把正常的话翻坏
             var heard = w.HeardAs.FirstOrDefault(h => h.Length >= 3 && !SessionReview.IsCommonWord(h) && !Known(h)) ?? "";
-            Words.Add(kept.TryGetValue(w.Word, out var old) ? old : new ReviewWordItem(w, heard));
+            Words.Add(kept.TryGetValue(w.Word, out var old) ? old : new ReviewWordItem(w, heard, _s.Config.Languages));
         }
         OnPropertyChanged(nameof(HasWords));
     }
@@ -462,10 +480,10 @@ public sealed partial class ReviewViewModel : ObservableObject
     private void AddWord(ReviewWordItem word)
     {
         var target = word.Target.Trim();
-        if (word.IsChinese && target.Length == 0) { Error = T("请填写应该翻成什么"); return; }
+        if (!word.CanKeep && target.Length == 0) { Error = T("请填写应该翻成什么"); return; }
         try
         {
-            word.Done = _addTerm(word.IsChinese, word.Word, target, word.Heard.Trim(), !word.IsChinese && target.Length == 0, true);
+            word.Done = _addTerm(word.From, word.To, word.Word, target, word.Heard.Trim(), word.CanKeep && target.Length == 0, true);
             Error = "";
         }
         catch (Exception ex) { Error = T("术语保存失败：") + ex.Message; }

@@ -31,19 +31,22 @@ public static class ClipPlayer
         try
         {
             using var mixer = new OutputMixer(DeviceCatalog.FindRender(cfg.Receive.HeadphoneDevice));
+            float volume = cfg.Receive.TranslationVolume;
             SpeechQueuePlayer player;
             if (item.Audio is { } audio)
             {
-                player = Start(mixer, item.AudioRate, item.Primary, out var slot);
+                player = Start(mixer, item.AudioRate, volume, item.Primary, out var slot);
                 player.Append(slot, audio);
                 player.Complete(slot);
             }
             else if (item.CanSynthesize)
             {
                 var key = SecretStore.GetApiKey() ?? throw new InvalidOperationException(T("请先保存 API Key"));
-                var voice = cfg.Send.ToTts(cfg.DashScope.TtsModel);
+                // 用这句当时发出去的语言合成
+                var to = item.Languages.Split('>')[^1];
+                var voice = cfg.Send.ToTts(cfg.DashScope.TtsModel, GVT.Core.Language.Lang.IsSupported(to) ? to : cfg.Languages.Send);
                 int rate = cfg.DashScope.TtsSampleRate;
-                player = Start(mixer, rate, item.Primary, out var slot);
+                player = Start(mixer, rate, volume, item.Primary, out var slot);
                 var all = new List<float>();
                 ITtsSession session = Qwen3TtsSession.Handles(voice.Model) ? new Qwen3TtsSession(cfg.DashScope, key, voice) : CosyVoiceSession.Prepare(cfg.DashScope, key, voice);
                 await using (var tts = session)
@@ -62,7 +65,7 @@ public static class ClipPlayer
             {
                 var rec = await Task.Run(() => HistoryLog.ReadRecording(item.RecordingPath), cts.Token);
                 if (rec == null) return;
-                player = Start(mixer, 16000, item.Primary, out var slot);
+                player = Start(mixer, 16000, volume, item.Primary, out var slot);
                 player.Append(slot, rec);
                 player.Complete(slot);
             }
@@ -78,9 +81,9 @@ public static class ClipPlayer
         }
     }
 
-    private static SpeechQueuePlayer Start(OutputMixer mixer, int sourceRate, string text, out SpeechSlot slot)
+    private static SpeechQueuePlayer Start(OutputMixer mixer, int sourceRate, float volume, string text, out SpeechSlot slot)
     {
-        var player = new SpeechQueuePlayer(mixer.SampleRate, mixer.Channels, sourceRate);
+        var player = new SpeechQueuePlayer(mixer.SampleRate, mixer.Channels, sourceRate) { Volume = volume };
         mixer.AddInput(player);
         slot = player.Enqueue(1, 0, text);
         mixer.Start();

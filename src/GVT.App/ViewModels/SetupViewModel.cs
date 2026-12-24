@@ -258,7 +258,7 @@ public sealed partial class SetupViewModel : PageViewModel
     /// <summary>边说边翻只在“按住说话 + Fun-ASR”时可用。</summary>
     public bool StreamEnabled => Gate == GateMode.PushToTalk && !SendQwen3;
     public string StreamText => Gate == GateMode.VoiceActivity ? T("边说边翻（语音激活本来就按停顿断句，不需要）")
-        : SendQwen3 ? T("边说边翻（需要“识别我的中文”选 Fun-ASR）")
+        : SendQwen3 ? T("边说边翻（需要“识别我说的话”选 Fun-ASR）")
         : T("边说边翻：说完一个分句就先发给队友");
 
     partial void OnDoubleTapCancelChanged(bool value)

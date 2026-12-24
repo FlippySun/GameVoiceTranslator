@@ -1,6 +1,8 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows.Markup;
+using GVT.Core.Localization;
 using GVT.Core.Pipeline;
 
 using static GVT.Core.Localization.Loc;
@@ -115,8 +117,28 @@ public sealed class TimelineItem : Observable
     /// <summary>浮窗里名字标签的底色（略深一点，游戏画面上更显眼）。</summary>
     public System.Windows.Media.SolidColorBrush WhoTagBrush => BrushFor(WhoColor, 0x33);
     public string? WhoTip => IsMate && SpeakerKey != null ? T("点击给这个队友改名，或者改正这句是谁说的") : null;
-    public string Route => IsMe ? T("中 → EN") : IsMate ? T("EN → 中") : "";
+    public string Route => IsRaw || IsHeard ? T("原声") : IsMe || IsMate ? GVT.Core.Language.Lang.Route(Languages) : "";
+
+    private string _languages = "";
+    /// <summary>“zh&gt;en”：这句从哪种语言到哪种。</summary>
+    public string Languages { get => _languages; set { if (Set(ref _languages, value)) { Raise(nameof(Route)); RaiseCultures(); } } }
     public string TimeText => Time.ToString("HH:mm:ss");
+
+    private bool _isRaw;
+    /// <summary>按住说原声发出的一段：没有译文，大字是识别出的中文。</summary>
+    public bool IsRaw
+    {
+        get => _isRaw;
+        set { if (Set(ref _isRaw, value)) { RaiseTexts(); Raise(nameof(Route)); Raise(nameof(PlayTip)); } }
+    }
+
+    private bool _isHeard;
+    /// <summary>设置里选了不翻译（说的和要听的是同一种语言）：队友听到 / 我听到的就是原声，这里只记录原话。</summary>
+    public bool IsHeard
+    {
+        get => _isHeard;
+        set { if (Set(ref _isHeard, value)) { RaiseTexts(); Raise(nameof(Route)); Raise(nameof(PlayTip)); } }
+    }
 
     public string Source { get => _source; set { if (Set(ref _source, value)) RaiseTexts(); } }
     /// <summary>识别中：还没确认、可能还会变的尾巴（淡色跟在 Source 后面）。</summary>
@@ -143,7 +165,8 @@ public sealed class TimelineItem : Observable
     public bool CanSynthesize => IsHistory && IsMe && _audio == null && !string.IsNullOrWhiteSpace(Translation);
     public bool IsPlaying { get => _isPlaying; set => Set(ref _isPlaying, value); }
     public string PlayTip => _audio == null && !CanSynthesize && RecordingPath != null ? T("在耳机里重听当时的原声录音")
-        : IsMe ? T("在耳机里听队友听到的英文（不会再发出去）") : T("在耳机里重听这句中文");
+        : IsRaw ? T("在耳机里听刚才发给队友的原声（不会再发出去）")
+        : IsMe ? T("在耳机里听队友听到的译音（不会再发出去）") : T("在耳机里重听这句播报");
 
     /// <summary>浮窗淡出用。</summary>
     public double Opacity { get => _opacity; set => Set(ref _opacity, value); }
@@ -162,12 +185,29 @@ public sealed class TimelineItem : Observable
 
     public bool HasSecondary => !string.IsNullOrEmpty(Secondary);
 
+    // 中文和日语共用汉字但字形不同：大字、小字各按自己的语种选字体（系统提示跟界面语言）
+    public XmlLanguage PrimaryCulture => IsSystem ? UiCulture.Of(Loc.Instance.Language) : CultureOf(string.IsNullOrEmpty(Translation) ? 0 : 1);
+    public XmlLanguage SecondaryCulture => CultureOf(0);
+
+    /// <param name="side">“zh&gt;en”里的第几个：0 原话，1 译文。</param>
+    private XmlLanguage CultureOf(int side)
+    {
+        var parts = Languages.Split('>');
+        return UiCulture.Of(side < parts.Length ? parts[side] : parts[0]);
+    }
+
+    private void RaiseCultures()
+    {
+        Raise(nameof(PrimaryCulture));
+        Raise(nameof(SecondaryCulture));
+    }
+
     public string StateText => State switch
     {
         ItemState.Listening => T("正在听"),
-        ItemState.Translating => T("翻译中"),
+        ItemState.Translating => IsRaw ? T("识别中") : T("翻译中"),
         ItemState.Holding => HoldText,
-        ItemState.Done => IsMe ? T("已发给队友") : T("已播报"),
+        ItemState.Done => IsRaw ? T("原声已发") : IsHeard ? T("原声") : IsMe ? T("已发给队友") : T("已播报"),
         ItemState.Skipped => string.IsNullOrEmpty(Note) ? T("已跳过") : Note,
         ItemState.Error => string.IsNullOrEmpty(Note) ? T("失败") : Note,
         _ => "",
@@ -222,6 +262,7 @@ public sealed class TimelineItem : Observable
         Raise(nameof(Primary));
         Raise(nameof(PendingTail));
         Raise(nameof(Secondary));
+        RaiseCultures();
         Raise(nameof(HasSecondary));
         Raise(nameof(StateText));
         Raise(nameof(IsBusy));
@@ -239,6 +280,10 @@ public sealed class TimelineStore
     public ObservableCollection<TimelineItem> Recent { get; } = new();
     public int RecentMax { get; set; } = 4;
     public int MaxItems { get; set; } = 300;
+
+    /// <summary>设置里的发送 / 接收语种（“zh&gt;en”），新句子先按它标方向。</summary>
+    public string SendLanguages { get; set; } = "zh>en";
+    public string ReceiveLanguages { get; set; } = "en>zh";
 
     public event Action<TimelineItem>? Added;
 
@@ -260,7 +305,7 @@ public sealed class TimelineStore
         var key = (e.Channel, e.UtteranceId);
         if (!_index.TryGetValue(key, out var item))
         {
-            item = new TimelineItem(e.Channel, e.UtteranceId) { Session = Session };
+            item = new TimelineItem(e.Channel, e.UtteranceId) { Session = Session, Languages = e.Channel == "发送" ? SendLanguages : ReceiveLanguages };
             _index[key] = item;
             Add(item);
         }
@@ -277,6 +322,7 @@ public sealed class TimelineStore
                 break;
             case SubtitleKind.Translation:
                 item.Translation = e.Text;
+                if (e.Languages != "") item.Languages = e.Languages;
                 item.AskedYou = e.AskedYou;
                 // 设了“发出前等一下”：先显示“即将发出”，开始播了才算发给队友
                 item.State = e.HoldMs > 0 ? ItemState.Holding : ItemState.Done;
@@ -296,6 +342,17 @@ public sealed class TimelineStore
             case SubtitleKind.Info:
                 item.Note = e.Text;
                 item.State = ItemState.Skipped;
+                break;
+            case SubtitleKind.Heard:
+                item.IsHeard = true;
+                item.Source = e.Text;
+                item.Tail = "";
+                item.State = ItemState.Done;
+                break;
+            case SubtitleKind.Raw:
+                item.IsRaw = true;
+                item.Source = e.Text;
+                item.State = e.Pending ? ItemState.Translating : ItemState.Done;
                 break;
             case SubtitleKind.Speaker:
                 item.SpeakerKey = e.Text;

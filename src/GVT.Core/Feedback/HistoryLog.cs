@@ -71,9 +71,11 @@ public static class HistoryLog
                 Outcome = f[8],
                 Source = f[9],
                 Translation = f[10],
+                Languages = f.Count > 15 ? f[15] : "",
             };
             if (r.Channel is not ("发送" or "接收")) continue;
-            if (string.IsNullOrWhiteSpace(r.Source) && string.IsNullOrWhiteSpace(r.Translation)) continue;
+            // 原声没识别出文字也留着（发出去过一段声音）
+            if (r.Outcome != "raw" && string.IsNullOrWhiteSpace(r.Source) && string.IsNullOrWhiteSpace(r.Translation)) continue;
             rows.Add(new HistoryRow(day + tod, r));
         }
         return rows;

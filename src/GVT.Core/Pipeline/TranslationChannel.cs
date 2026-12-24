@@ -1,8 +1,9 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using GVT.Core.Aliyun;
 using GVT.Core.Audio;
 using GVT.Core.Config;
+using GVT.Core.Language;
 using GVT.Core.Speakers;
 
 using static GVT.Core.Localization.Loc;
@@ -12,13 +13,16 @@ namespace GVT.Core.Pipeline;
 public sealed class ChannelOptions
 {
     public string Name { get; init; } = "";
-    public Direction Direction { get; init; }
+    /// <summary>设置里的翻译方向（原话语种 → 目标语种）。切换语种时改，从下一句生效。接收方向的原话语种是队友主要说的语言，每句实际按识别结果。</summary>
+    public Direction Direction { get; set; } = Direction.ZhToEn;
+    /// <summary>队友那一路（收到的声音）。影响提示文字、记录的归类和每句判断原话语种。</summary>
+    public bool Incoming { get; init; }
     /// <summary>识别模型，空 = 用 DashScope.AsrModel。</summary>
     public string? AsrModel { get; init; }
-    public string? AsrLanguageHint { get; init; }
+    public string? AsrLanguageHint { get; set; }
     public string? AsrContext { get; set; }
     /// <summary>识别热词（词 → 权重）。</summary>
-    public IReadOnlyDictionary<string, int>? AsrHotwords { get; init; }
+    public IReadOnlyDictionary<string, int>? AsrHotwords { get; set; }
     public bool AsrDisfluencyRemoval { get; init; }
     /// <summary>说话过程中显示用的识别模型（另开一路，只用来显示）；空 = 显示主识别的中间结果。</summary>
     public string? PreviewAsrModel { get; init; }
@@ -40,7 +44,7 @@ public sealed class ChannelOptions
     /// <summary>只是附和的语气词（yeah/okay/yep…）和不成句的单个词只显示字幕、不播报。</summary>
     public bool FilterBackchannel { get; init; }
     /// <summary>翻译模型自评“没把握”时，播报前加的前缀（如“可能是，”）。空 = 不加。</summary>
-    public string LowConfidencePrefix { get; init; } = "";
+    public string LowConfidencePrefix { get; set; } = "";
     /// <summary>非空时把每句识别用的音频和识别结果保存到这个目录（调试用）。</summary>
     public string? SaveAudioDir { get; init; }
     /// <summary>备用请求的等待阈值（毫秒；0 = 不并行发备用，只在失败时重试一次），见 DashScopeConfig.AsrBackupAfterMs。</summary>
@@ -49,8 +53,8 @@ public sealed class ChannelOptions
     public int TtsBackupAfterMs { get; init; } = 1200;
     /// <summary>单独说出来也要播报的词（术语表里的游戏词，如 contract、chopper），小写。</summary>
     public IReadOnlySet<string>? KeepSingleWords { get; set; }
-    /// <summary>识别不指定语种时，另开一路指定英文的识别，纠正把英文认成中文 / 别的语言的情况（接收方向，见 ResolveReceiveLanguageAsync）。</summary>
-    public bool AsrEnglishCheck { get; init; }
+    /// <summary>识别不指定语种时，另开一路指定队友主要语言的识别，纠正认错语种的情况（接收方向，见 ResolveReceiveLanguageAsync）。</summary>
+    public bool CheckMainLanguage { get; set; }
     /// <summary>边说边翻：按住说话期间每识别出一个完整分句就先翻译播出（只对能给出分句终稿的识别有效，即 fun-asr）。</summary>
     public bool StreamSentences { get; init; }
     /// <summary>边说边翻时服务端断句的静音时长（毫秒）。</summary>
@@ -71,8 +75,8 @@ public sealed class ChannelOptions
     public bool Speculate { get; init; }
     /// <summary>一句话最多推测几次。</summary>
     public int MaxSpeculations { get; init; } = 2;
-    /// <summary>短报点快查（英译中）；null = 不用。</summary>
-    public QuickTranslations? Quick { get; init; }
+    /// <summary>短报点快查（按它自己的方向）；null = 不用。</summary>
+    public QuickTranslations? Quick { get; set; }
     /// <summary>快查命中的短句，同一局里再出现时复用合成好的声音；null = 不缓存。</summary>
     public SpeechClipCache? ClipCache { get; init; }
 }
@@ -162,14 +166,14 @@ public sealed class TranslationChannel
         if (!_enabled) return;
         if (IsOffline?.Invoke() == true)
         {
-            if (_opt.Direction == Direction.ZhToEn) Notice(T("网络还没恢复，这句没有翻译"));
+            if (!_opt.Incoming) Notice(T("网络还没恢复，这句没有翻译"));
             return;
         }
         Utterance u;
         lock (_lock)
         {
             if (_current != null) EndUtteranceLocked();
-            u = new Utterance(Interlocked.Increment(ref _nextId), Epoch, _epochCts.Token);
+            u = new Utterance(Interlocked.Increment(ref _nextId), Epoch, _epochCts.Token) { Direction = _opt.Direction };
             u.Recorded = new List<float>(); // 反馈时附上这句的录音（最近 60 句留在内存里）
             try
             {
@@ -199,7 +203,7 @@ public sealed class TranslationChannel
                 if (paused) TrySpeculate(u, SpeculationText(u));
             };
             if (u.Asr is DualLanguageAsr dual)
-                dual.EnglishPartialChanged += _ =>
+                dual.ForcedPartialChanged += _ =>
                 {
                     bool paused;
                     lock (_lock) paused = u.Paused && _current == u;
@@ -345,13 +349,14 @@ public sealed class TranslationChannel
     }
 
     /// <summary>
-    /// 推测用哪段中间结果：自动判断语种那一路是拉丁字母（多半是英文）就用它；否则（认成了阿拉伯文、中文等）
-    /// 用指定英文那一路的，因为最终多半也会改用英文读法。
+    /// 推测用哪段中间结果：自动判断语种那一路写出来的像队友主要语言就用它；否则（认成了阿拉伯文、中文等）
+    /// 用指定主要语言那一路的，因为最终多半也会改用那个读法。
     /// </summary>
     private static string SpeculationText(Utterance u)
     {
         var p = u.LastPartial;
-        if (u.Asr is DualLanguageAsr d && !LooksLatin(p) && d.EnglishPartial.Trim().Length > 0) return d.EnglishPartial;
+        if (u.Asr is DualLanguageAsr d && !(d.MainLanguage == Lang.En ? LooksLatin(p) : Rules(d.MainLanguage).Matches(p)) && d.ForcedPartial.Trim().Length > 0)
+            return d.ForcedPartial;
         return p;
     }
 
@@ -455,49 +460,58 @@ public sealed class TranslationChannel
         SetStage(_enabled ? ChannelStage.Idle : ChannelStage.Off);
     }
 
-    /// <summary>识别模型判断出的语种既不是英文也不是中文（多半是噪声被认成了别的语言）。</summary>
+    /// <summary>识别模型判断出的语种不在支持范围（多半是噪声被认成了别的语言）。</summary>
     internal static bool IsOtherLanguage(string? language)
-        => !string.IsNullOrWhiteSpace(language) && language is not ("en" or "zh" or "yue");
-
-    private const string CjkFillers = "嗯啊呃哦额唉哈呵嘿哎耶哇呀吧喔噢哟呦咳嘻诶欸";
+        => !string.IsNullOrWhiteSpace(language) && Lang.FromAsr(language) == null;
 
     /// <summary>去掉语气字后的汉字数（“呃，嘿嘿嘿” = 0，“对呀” = 1）。</summary>
-    internal static int MeaningfulCjk(string text) => text.Count(c => TextUtil.IsCjk(c) && !CjkFillers.Contains(c));
+    internal static int MeaningfulCjk(string text) => ChineseRules.Meaningful(text);
 
     /// <summary>
-    /// 队友语音的语种：自动判断常把口音重、经过游戏压缩的英文认成中文（Three → 对，Two → 去）或别的语言（Ambush → Em pux），
-    /// 然后被当成“对方说中文 / 不是英文”丢掉。所以同时用指定英文再识别一次，按下面的规则选：
-    /// 判断是英文 → 用自动结果；判断是中英以外的语言 → 用英文读法；判断是中文但只有一两个字 → 用英文读法；
-    /// 更长的中文 → 让翻译模型看两种读法哪种通顺、合场景。How 说明走了哪条规则（日志和回放统计用）。
+    /// 队友语音的语种：自动判断常把口音重、经过游戏压缩的英文认成中文（Three → 对，Two → 去）或别的语言（Ambush → Em pux）。
+    /// 所以同时用指定“队友主要语言”（main，默认英文）再识别一次，按下面的规则选：
+    /// 判断就是主要语言 → 用自动结果；指定那一路写出来的不像主要语言（英文读法里有汉字等）→ 用自动结果；
+    /// 判断是支持范围以外的语言 → 用指定读法；这个队友常说判断出的那种语言（usuallyOther，见 SpeakerLanguages）→ 用自动结果；
+    /// 主要语言是英文、判断成中日韩但只有一两个字 → 用英文读法；其余让翻译模型看两种读法哪种是对方说的。
+    /// How 说明走了哪条规则（日志和回放统计用）。
     /// </summary>
     internal static async Task<(string Text, string? Language, string How)> ResolveReceiveLanguageAsync(
-        string autoText, string? autoLanguage, string? englishText, ITranslator judge, CancellationToken ct)
+        string autoText, string? autoLanguage, string? forcedText, ITranslator judge, CancellationToken ct,
+        bool usuallyOther = false, string main = Lang.En)
     {
-        if (autoLanguage is null or "en") return (autoText, autoLanguage, "auto-en");
-        if (string.IsNullOrWhiteSpace(englishText) || IsNoise(englishText)) return (autoText, autoLanguage, "keep:英文读法为空");
-        if (IsOtherLanguage(autoLanguage)) return (englishText, "en", "other→en");
-        if (MeaningfulCjk(autoText) <= 2 && !autoText.Any(char.IsAsciiLetter)) return (englishText, "en", "short→en");
+        var auto = Lang.FromAsr(autoLanguage);
+        if (autoLanguage is null || auto == main) return (autoText, autoLanguage, "auto-" + main);
+        bool english = main == Lang.En;
+        if (string.IsNullOrWhiteSpace(forcedText) || IsNoise(forcedText))
+            return (autoText, autoLanguage, english ? "keep:英文读法为空" : "keep:指定读法为空");
+        if (english ? forcedText.Any(LanguageText.IsEastAsian) : !Rules(main).Matches(forcedText))
+            return (autoText, autoLanguage, english ? "keep:英文读法是中文" : "keep:指定读法是别的语言");
+        if (auto == null) return (forcedText, main, "other→" + main);
+        if (usuallyOther) return (autoText, autoLanguage, auto == Lang.Zh ? "keep:这个队友常说中文" : "keep:这个队友常说这种话");
+        if (english && !autoText.Any(char.IsAsciiLetter)
+            && (auto == Lang.Zh ? MeaningfulCjk(autoText) : autoText.Count(LanguageText.IsEastAsian)) <= 2)
+            return (forcedText, main, "short→en");
         try
         {
-            return await judge.SpokeEnglishAsync(autoText, englishText, ct).ConfigureAwait(false)
-                ? (englishText, "en", "judge→en")
-                : (autoText, autoLanguage, "judge→zh");
+            return await judge.SpokeForcedAsync(autoText, auto, forcedText, main, ct).ConfigureAwait(false)
+                ? (forcedText, main, "judge→" + main)
+                : (autoText, autoLanguage, "judge→" + auto);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             return (autoText, autoLanguage, "keep:判断失败");
         }
     }
-
     /// <summary>开一句话的识别；需要核对语种时同时开一路指定英文的（见 DualLanguageAsr）。</summary>
     private IAsrSession StartAsrSession()
     {
         var main = _services.StartAsr(AsrRequestFor());
-        if (!_opt.AsrEnglishCheck) return main;
-        try { return new DualLanguageAsr(main, _services.StartAsr(AsrRequestFor() with { LanguageHint = "en" })); }
+        if (!_opt.CheckMainLanguage) return main;
+        var language = _opt.Direction.From;
+        try { return new DualLanguageAsr(main, _services.StartAsr(AsrRequestFor() with { LanguageHint = language }), language); }
         catch (Exception ex)
         {
-            Log.Warn("无法开英文识别那一路，只用自动判断：" + ex.Message);
+            Log.Warn("无法开指定语种识别那一路，只用自动判断：" + ex.Message);
             return main;
         }
     }
@@ -521,7 +535,7 @@ public sealed class TranslationChannel
         {
             Utterance? u;
             lock (_lock) u = _current;
-            return u != null && EndsWithFunctionWord(u.LastPartial);
+            return u != null && Rules(GuessLanguage(u.LastPartial, u.Direction.From)).EndsUnfinished(u.LastPartial);
         }
     }
 
@@ -534,12 +548,50 @@ public sealed class TranslationChannel
         {
             asr.Push(audio);
             var text = await asr.FinishAsync(ct).ConfigureAwait(false);
-            return (text.Trim(), asr.Language, (asr as DualLanguageAsr)?.EnglishText);
+            return (text.Trim(), asr.Language, (asr as DualLanguageAsr)?.ForcedText);
         }
         finally
         {
             _ = asr.DisposeAsync().AsTask();
         }
+    }
+
+    // ---------- 按住说原声的记录 ----------
+
+    /// <summary>
+    /// 按住说原声发出的一段：声音已经直接给队友了，这里只识别成文字记一笔（控制台、浮窗、历史、本局总结），不翻译也不合成。
+    /// 不受取消 / 停止发送影响：那段话已经发出去了。
+    /// </summary>
+    /// <param name="audio16k">发出去的声音（16 kHz 单声道）。</param>
+    /// <param name="playback">界面上重听用的同一段（TtsSampleRate 单声道）。</param>
+    /// <param name="recognize">false = 不识别（到花费上限时），只记时长。</param>
+    public Task RecordRawVoice(float[] audio16k, float[] playback, bool recognize)
+    {
+        var id = Interlocked.Increment(ref _nextId);
+        var seconds = audio16k.Length / 16000.0;
+        var placeholder = T("原声 {0} 秒", seconds.ToString("0.0"));
+        var rec = new LatencyRecord { Channel = _opt.Name, Id = id, AudioSeconds = seconds, Outcome = "raw", Languages = _opt.Direction.From + ">" + _opt.Direction.From };
+        recognize &= IsOffline?.Invoke() != true;
+        Emit(id, SubtitleKind.Raw, placeholder, pending: recognize);
+        return Task.Run(async () =>
+        {
+            var text = "";
+            if (recognize)
+            {
+                try
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                    var r = await RetryAsrAsync(audio16k, timeout.Token).ConfigureAwait(false);
+                    if (!IsNoise(r.Text)) text = r.Text;
+                }
+                catch (Exception ex) { Log.Warn($"{_opt.Name}#{id} 原声没识别出来：{ex.Message}"); }
+            }
+            rec.Source = text;
+            Emit(id, SubtitleKind.Raw, text.Length > 0 ? text : placeholder);
+            if (_opt.SaveAudioDir != null) SaveRecording(id, audio16k, text);
+            AudioReady?.Invoke(id, playback);
+            Completed?.Invoke(rec);
+        });
     }
 
     // ---------- 处理侧 ----------
@@ -565,7 +617,7 @@ public sealed class TranslationChannel
                 {
                     var text = (await asr.FinishAsync(ct).ConfigureAwait(false)).Trim();
                     if (consumed.Count > 0 && asr is ISentenceAsr sa) text = sa.FinalTextExcept(consumed);
-                    return (text, asr.Language, (asr as DualLanguageAsr)?.EnglishText);
+                    return (text, asr.Language, (asr as DualLanguageAsr)?.ForcedText);
                 },
                 async ct =>
                 {
@@ -581,11 +633,14 @@ public sealed class TranslationChannel
             _ = asr.DisposeAsync().AsTask();
         }
         rec.EndToAsrMs = MsSinceEnd(u);
-        if (_opt.AsrEnglishCheck && !IsStale(u))
+        if (_opt.CheckMainLanguage && !IsStale(u))
         {
-            var r = await ResolveReceiveLanguageAsync(source, language, english, _services.Translator, u.Token).ConfigureAwait(false);
-            if (r.How != "auto-en") Log.Info($"{_opt.Name}#{u.Id} 语种 {language}：{source} / 英文读法：{english} → {r.How}");
+            var main = (asr as DualLanguageAsr)?.MainLanguage ?? u.Direction.From;
+            var r = await ResolveReceiveLanguageAsync(source, language, english, _services.Translator, u.Token,
+                _speakerLanguages.Usually(u.Speaker, Lang.FromAsr(language), main), main).ConfigureAwait(false);
+            if (r.How != "auto-" + main) Log.Info($"{_opt.Name}#{u.Id} 语种 {language}：{source} / 指定 {main} 的读法：{english} → {r.How}");
             (source, language) = (r.Text, r.Language);
+            _speakerLanguages.Learn(u.Speaker, source, language, r.How, main);
         }
         if (u.Recorded != null && _opt.SaveAudioDir != null) SaveRecording(u, consumedText + source);
         if (u.Recorded != null && !IsNoise(source)) _opt.Urgency?.Learn(UrgencyMeter.Measure(u.Recorded, consumedText + source));
@@ -611,7 +666,7 @@ public sealed class TranslationChannel
             if (u.Urgent)
             {
                 u.Voice = UrgencyMeter.Urgent(u.Voice);
-                Log.Info($"{_opt.Name}#{u.Id} 听出你喊得急，英文读快一点、响一点");
+                Log.Info($"{_opt.Name}#{u.Id} 听出你喊得急，读快一点、响一点");
             }
             tts = _services.PrepareTts(u.Voice);
             await body(tts).ConfigureAwait(false);
@@ -666,53 +721,62 @@ public sealed class TranslationChannel
             Drop(slot, rec, "echo");
             return;
         }
-        if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(source))
+        var dir = DirectionFor(u.Direction, source, language);
+        rec.Languages = dir.From + ">" + dir.To;
+        if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(dir, source))
         {
-            Emit(u.Id, SubtitleKind.Info, _opt.Direction == Direction.EnToZh ? T("对方说的是中文，不播报") : T("已是英文，不翻译"));
+            if (u.Direction.From == u.Direction.To)
+            {
+                // 设置里就选了不翻译（要听的和队友说的是同一种语言）：只记录，不当成跳过
+                Emit(u.Id, SubtitleKind.Heard, source);
+                Drop(slot, rec, "original");
+                return;
+            }
+            var target = T(Lang.Get(dir.To).Name);
+            Emit(u.Id, SubtitleKind.Info, _opt.Incoming ? T("对方说的是{0}，不播报", target) : T("已是{0}，不翻译", target));
             Drop(slot, rec, "already-target");
             return;
         }
-        if (_opt.Direction == Direction.EnToZh && IsOtherLanguage(language))
+        if (_opt.Incoming && IsOtherLanguage(language))
         {
-            Emit(u.Id, SubtitleKind.Info, T("对方说的不是英文（{0}），不播报", language));
+            Emit(u.Id, SubtitleKind.Info, T("对方说的语言暂不支持（{0}），不播报", language!));
             Drop(slot, rec, "other-language");
             return;
         }
-        if (_opt.FilterBackchannel && IsBackchannel(source, _opt.KeepSingleWords))
+        if (_opt.FilterBackchannel && Rules(dir.From).IsBackchannel(source, _opt.KeepSingleWords))
         {
             Emit(u.Id, SubtitleKind.Info, T("语气词，不播报"));
             Drop(slot, rec, "backchannel");
             return;
         }
-        if (_opt.FilterBackchannel && IsDanglingFragment(source))
+        if (_opt.FilterBackchannel && Rules(dir.From).IsDanglingFragment(source))
         {
             Emit(u.Id, SubtitleKind.Info, T("半句话，不播报"));
             Drop(slot, rec, "fragment");
             return;
         }
-
         var context = RecentContext(source, u.Speaker);
-        var tr = await TranslateAsync(u, rec, source, context).ConfigureAwait(false);
-        if (rec.Quick == "") _opt.Quick?.Observe(source, tr.Text, tr.Confidence);
+        var tr = await TranslateAsync(u, rec, source, context, dir).ConfigureAwait(false);
+        if (rec.Quick == "") QuickFor(dir)?.Observe(source, tr.Text, tr.Confidence);
         rec.EndToMtMs = MsSinceEnd(u);
         rec.Translation = tr.Text;
         if (IsStale(u)) { Drop(slot, rec, "cancelled"); return; }
         if (tr.Confidence == TranslationConfidence.Blocked)
         {
-            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? T("内容被平台审核拦截，未播报") : T("内容被平台审核拦截，未发送"));
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Incoming ? T("内容被平台审核拦截，未播报") : T("内容被平台审核拦截，未发送"));
             Drop(slot, rec, "blocked");
             return;
         }
         if (tr.Confidence == TranslationConfidence.Garbled)
         {
-            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? T("没听清，未播报") : T("没听清，未发送，请再说一遍"));
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Incoming ? T("没听清，未播报") : T("没听清，未发送，请再说一遍"));
             Drop(slot, rec, "garbled");
             return;
         }
-        if (tr.Confidence == TranslationConfidence.Low && IsTooShortToGuess(source))
+        if (tr.Confidence == TranslationConfidence.Low && Rules(dir.From).IsTooShortToGuess(source))
         {
             // 一两个词还没把握：多半是噪音或听错的碎片，硬翻只会编出一句话
-            Emit(u.Id, SubtitleKind.Dropped, _opt.Direction == Direction.EnToZh ? T("没听清，未播报") : T("没听清，未发送，请再说一遍"));
+            Emit(u.Id, SubtitleKind.Dropped, _opt.Incoming ? T("没听清，未播报") : T("没听清，未发送，请再说一遍"));
             Drop(slot, rec, "garbled");
             return;
         }
@@ -723,7 +787,7 @@ public sealed class TranslationChannel
         slot.Text = spoken;
         if (_opt.FollowPan && u.EnergySum > 1e-6f) slot.Pan = Math.Clamp(u.PanSum / u.EnergySum, -0.8f, 0.8f);
         bool asked = _opt.AddressedToMe?.Invoke(source) == true;
-        Emit(u.Id, SubtitleKind.Translation, spoken, holdMs: _opt.HoldBeforeSendMs, askedYou: asked);
+        Emit(u.Id, SubtitleKind.Translation, spoken, holdMs: _opt.HoldBeforeSendMs, askedYou: asked, languages: rec.Languages);
         Translated?.Invoke(tr.Text);
         // 提示音接在这句前面放（排队时也对得上是哪一句）；后面空一小段再开口
         if (asked)
@@ -734,7 +798,7 @@ public sealed class TranslationChannel
         // 前一句卡住太久时播放器会先跳过它、播后面的；已经跳过就不必再合成
         if (slot.Cancelled) { Drop(slot, rec, slot.EndReason ?? "cancelled"); return; }
 
-        // 前面排着的中文还没播完：这句读快一点（反正要排队，这时换一条合成连接不耽误什么）
+        // 前面排着的播报还没播完：这句读快一点（反正要排队，这时换一条合成连接不耽误什么）
         var warmed = u.Voice ?? _opt.Tts;
         var voice = u.Voice = Paced(warmed);
 
@@ -816,7 +880,7 @@ public sealed class TranslationChannel
             if (_current != u || u.Epoch != Epoch) return;
             u.PendingSentences.Add((sentenceId, text));
             var joined = string.Concat(u.PendingSentences.Select(p => p.Text)).Trim();
-            if (!IsCompleteSegment(joined)) return;
+            if (!Rules(GuessLanguage(joined, u.Direction.From)).IsCompleteSegment(joined)) return;
 
             var segId = u.Id;
             u.Id = Interlocked.Increment(ref _nextId);
@@ -826,6 +890,7 @@ public sealed class TranslationChannel
 
             var seg = new Utterance(segId, u.Epoch, u.Token)
             {
+                Direction = u.Direction,
                 EndTicks = Stopwatch.GetTimestamp(),
                 PanSum = u.PanSum,
                 EnergySum = u.EnergySum,
@@ -841,15 +906,8 @@ public sealed class TranslationChannel
         }
     }
 
-    /// <summary>能单独发出去的分句：以句末标点结尾，去掉语气字后至少两个字（英文至少两个词），且不是停在半截的虚词结尾。</summary>
-    internal static bool IsCompleteSegment(string text)
-    {
-        text = text.Trim();
-        if (text.Length == 0 || !SentenceEnds.Contains(text[^1])) return false;
-        if (TextUtil.CjkRatio(text) > 0.5) return MeaningfulCjk(text) >= 2;
-        return System.Text.RegularExpressions.Regex.Matches(text, @"[A-Za-z']+").Count >= 2 && !EndsWithFunctionWord(text.TrimEnd(SentenceEnds.ToCharArray()));
-    }
-
+    /// <summary>能单独发出去的分句：以句末标点结尾、内容够多，且不是停在半截（见各语言的 LanguageRules）。</summary>
+    internal static bool IsCompleteSegment(string text) => Rules(LanguageText.Guess(text)).IsCompleteSegment(text);
     /// <summary>识别中间结果里去掉已经单独发出去的部分（卡片上只显示还没发的）。</summary>
     internal static string RemoveSpokenPrefix(string text, string spoken)
     {
@@ -985,16 +1043,17 @@ public sealed class TranslationChannel
         while (_recentAudioOrder.Count > RecentAudioMax && _recentAudioOrder.TryDequeue(out var old)) _recentAudio.TryRemove(old, out _);
     }
 
-    private void SaveRecording(Utterance u, string recognized)
+    private void SaveRecording(Utterance u, string recognized) => SaveRecording(u.Id, u.Recorded!.ToArray(), recognized);
+
+    private void SaveRecording(long id, float[] samples, string recognized)
     {
-        var samples = u.Recorded!.ToArray();
         var dir = _opt.SaveAudioDir!;
         _ = Task.Run(() =>
         {
             try
             {
                 Directory.CreateDirectory(dir);
-                var name = $"{DateTime.Now:yyyyMMdd-HHmmss}-{(_opt.Direction == Direction.EnToZh ? "recv" : "send")}-{u.Id}";
+                var name = $"{DateTime.Now:yyyyMMdd-HHmmss}-{(_opt.Incoming ? "recv" : "send")}-{id}";
                 using (var w = new NAudio.Wave.WaveFileWriter(Path.Combine(dir, name + ".wav"), new NAudio.Wave.WaveFormat(16000, 16, 1)))
                     w.Write(PcmConvert.FloatToPcm16(samples));
                 File.WriteAllText(Path.Combine(dir, name + ".txt"), recognized);
@@ -1004,6 +1063,7 @@ public sealed class TranslationChannel
     }
 
     private readonly Dictionary<string, List<string>> _recentBySpeaker = new();
+    private readonly Speakers.SpeakerLanguages _speakerLanguages = new();
 
     /// <summary>
     /// 翻译参考的前几句，并把这句记进去。区分队友时按队友分开（不把两个人的话串在一起理解）；判断不了是谁时用所有人的。
@@ -1039,9 +1099,10 @@ public sealed class TranslationChannel
     // ---------- 推测翻译 ----------
 
     /// <summary>停顿时先发出的一次翻译。</summary>
-    private sealed class Speculation(string source, CancellationTokenSource cts)
+    private sealed class Speculation(string source, Direction direction, CancellationTokenSource cts)
     {
         public string Source { get; } = source;
+        public Direction Direction { get; } = direction;
         public CancellationToken Token => cts.Token;
         public Task<TranslationResult> Task { get; set; } = null!;
         /// <summary>译文出来后马上开始合成的声音（只对有把握的译文）；没合成为 null。</summary>
@@ -1149,9 +1210,10 @@ public sealed class TranslationChannel
     {
         if (!_opt.Speculate) return;
         var text = partial.Trim();
-        if (!WorthTranslating(text) || EndsWithFunctionWord(text)) return;
+        var dir = DirectionFor(u.Direction, text, null);
+        if (!WorthTranslating(text, dir) || Rules(dir.From).EndsUnfinished(text)) return;
         // 快查能查到的：不用翻译，只提前合成
-        string? quick = _opt.Quick != null && _opt.Quick.TryLookup(text, out var q, out _) ? q : null;
+        string? quick = QuickFor(dir) is { } table && table.TryLookup(text, out var q, out _) ? q : null;
 
         Speculation? old;
         Speculation spec;
@@ -1161,14 +1223,14 @@ public sealed class TranslationChannel
             if (u.Spec != null && SameText(u.Spec.Source, text)) return;
             if (u.SpecCount >= _opt.MaxSpeculations) return;
             old = u.Spec;
-            spec = new Speculation(text, CancellationTokenSource.CreateLinkedTokenSource(u.Token));
+            spec = new Speculation(text, dir, CancellationTokenSource.CreateLinkedTokenSource(u.Token));
             var ctx = PeekContext(u.Speaker);
             if (quick == null) u.SpecCount++;
             spec.Task = quick != null
                 ? Task.FromResult(new TranslationResult(quick, 0, 0))
                 : Task.Run(async () =>
                 {
-                    var r = await _services.Translator.TranslateAsync(text, _opt.Direction, ctx, spec.Token).ConfigureAwait(false);
+                    var r = await _services.Translator.TranslateAsync(text, dir, ctx, spec.Token).ConfigureAwait(false);
                     // 有把握的译文马上开始合成；放在这个任务里，等它返回的一方拿到结果时合成已经开始了
                     if (r.Confidence == TranslationConfidence.High && !string.IsNullOrWhiteSpace(r.Text)) StartSpeculativeSpeech(u, spec, r.Text);
                     return r;
@@ -1182,35 +1244,38 @@ public sealed class TranslationChannel
     }
 
     /// <summary>值得翻译（推测和正式处理共用的过滤）：不是噪声、回声、已经是目标语言、语气词或半句话。</summary>
-    private bool WorthTranslating(string source)
+    private bool WorthTranslating(string source, Direction dir)
     {
         if (IsNoise(source)) return false;
         if (ShouldDropSource?.Invoke(source) == true) return false;
-        if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(source)) return false;
-        if (_opt.FilterBackchannel && (IsBackchannel(source, _opt.KeepSingleWords) || IsDanglingFragment(source))) return false;
+        if (_opt.SkipIfAlreadyTarget && IsAlreadyTarget(dir, source)) return false;
+        if (_opt.FilterBackchannel && (Rules(dir.From).IsBackchannel(source, _opt.KeepSingleWords) || Rules(dir.From).IsDanglingFragment(source))) return false;
         return true;
     }
+
+    /// <summary>快查只在方向一致时用（报点表、术语、快取都是按方向的）。</summary>
+    private QuickTranslations? QuickFor(Direction dir) => _opt.Quick is { } quick && quick.Direction == dir ? quick : null;
 
     /// <summary>
     /// 翻译这句：快查命中直接用；推测过且最终文字相同就等推测的结果（迟迟不来时照常再发一次，谁先到用谁）；
     /// 否则作废推测，照常翻译。
     /// </summary>
-    private async Task<TranslationResult> TranslateAsync(Utterance u, LatencyRecord rec, string source, List<string> context)
+    private async Task<TranslationResult> TranslateAsync(Utterance u, LatencyRecord rec, string source, List<string> context, Direction dir)
     {
         Speculation? spec;
         lock (_lock) { spec = u.Spec; u.Spec = null; rec.Speculations = u.SpecCount; }
 
-        if (_opt.Quick != null && _opt.Quick.TryLookup(source, out var quick, out var how))
+        if (QuickFor(dir) is { } table && table.TryLookup(source, out var quick, out var how))
         {
             // 停顿时已经按同一句提前合成了：留着用
-            if (spec != null && SameText(spec.Source, source)) u.Ready = spec; else spec?.Cancel();
+            if (spec != null && spec.Direction == dir && SameText(spec.Source, source)) u.Ready = spec; else spec?.Cancel();
             rec.Quick = how;
             Log.Info($"{_opt.Name}#{u.Id} 快查（{how}）：{source} → {quick}");
             return new TranslationResult(quick, 0, 0);
         }
 
-        Func<CancellationToken, Task<TranslationResult>> fresh = ct => _services.Translator.TranslateAsync(source, _opt.Direction, context, ct);
-        if (spec != null && SameText(spec.Source, source) && !spec.Task.IsFaulted && !spec.Task.IsCanceled)
+        Func<CancellationToken, Task<TranslationResult>> fresh = ct => _services.Translator.TranslateAsync(source, dir, context, ct);
+        if (spec != null && spec.Direction == dir && SameText(spec.Source, source) && !spec.Task.IsFaulted && !spec.Task.IsCanceled)
         {
             rec.Speculation = "hit";
             u.Ready = spec;
@@ -1256,122 +1321,50 @@ public sealed class TranslationChannel
     /// <summary>某句话是哪个队友（区分队友时）。</summary>
     public string? SpeakerOf(long id) => _opt.Speakers?.Clusterer.SpeakerOf(id);
 
-    private bool IsAlreadyTarget(string text)
+    /// <summary>
+    /// 这句实际的翻译方向。发送方向就是设置里的方向；队友那一路按识别出的语种（没给语种时看文字）。
+    /// </summary>
+    private Direction DirectionFor(Direction set, string source, string? language)
+        => _opt.Incoming ? new Direction(Lang.FromAsr(language) ?? GuessLanguage(source, set.From), set.To) : set;
+
+    /// <summary>按文字猜语言；只写了汉字、而对方应该说日语时按日语算。</summary>
+    internal static string GuessLanguage(string text, string expected)
     {
-        var r = TextUtil.CjkRatio(text);
-        return _opt.Direction == Direction.EnToZh ? r > 0.6 : r < 0.1 && text.Any(char.IsLetter);
+        var guess = LanguageText.Guess(text);
+        return guess == Lang.Zh && expected == Lang.Ja ? Lang.Ja : guess;
     }
+
+    private static LanguageRules Rules(string language) => Lang.Get(language).Rules;
+
+    /// <summary>这句原话已经是要听（要发）的语言。中日韩汉字相通，原话是日语或韩语时只按识别出的语种判断。</summary>
+    private static bool IsAlreadyTarget(Direction dir, string text)
+        => dir.From == dir.To || dir.From is not (Lang.Ja or Lang.Ko) && Rules(dir.To).Matches(text);
 
     private static readonly HashSet<string> Fillers = new(StringComparer.OrdinalIgnoreCase)
     {
         "hmm", "hm", "mm", "mmm", "uh", "um", "uhm", "er", "erm", "ah", "eh", "oh", "huh", "ha",
         "嗯", "啊", "呃", "哦", "额", "唉", "哈", "嗯嗯", "啊啊",
+        "えっと", "えーと", "ええと", "あの", "あのー", "あー", "うー", "うーん", "んー", "えー",
+        "음", "으음", "어어", "아", "아아", "에", "엄",
     };
 
-    private static readonly HashSet<string> Backchannel = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "yeah", "yea", "ya", "yep", "yup", "yes", "yeh", "ok", "okay", "alright", "right", "sure", "cool", "nice", "good", "great",
-        "awesome", "perfect", "excellent", "sweet", "thanks", "thank", "you", "sir", "no", "nope", "nah", "oh", "ah", "well", "so",
-        "but", "the", "and", "a", "um", "uh", "em", "er", "hmm", "mm", "wow", "what", "huh", "haha", "lol", "bro", "dude", "man",
-        "damn", "gg", "exactly", "true", "copy", "that", "roger", "got", "it", "my", "god", "gosh", "lets", "let's", "go", "hey",
-        "hi", "hello", "yo", "hell", "jesus", "okay.", "mhm", "uhh", "ohh", "hmm.", "is", "this", "thing",
-    };
+    // 下面几个按英语规则判断，回放工具、赛后复盘用（识别出的队友英文）
+    /// <summary>附和类语气词（yeah / okay / thank you sir…）或不成句的单个词。</summary>
+    internal static bool IsBackchannel(string text, IReadOnlySet<string>? keepSingleWords = null) => Rules(Lang.En).IsBackchannel(text, keepSingleWords);
 
-    /// <summary>单个词时只有这些战术词才值得播报（其余单词多半是半截话或听错）。</summary>
-    private static readonly HashSet<string> Tactical = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "behind", "left", "right", "front", "back", "up", "down", "upstairs", "downstairs", "roof", "rooftop", "sniper", "snipers",
-        "enemy", "enemies", "contact", "reloading", "reload", "cracked", "help", "revive", "wait", "stop", "go", "push", "pushing",
-        "run", "hold", "cover", "here", "there", "north", "south", "east", "west", "grenade", "nade", "uav", "chopper", "helicopter",
-        "exfil", "extract", "plates", "ammo", "medic", "car", "truck", "boat", "gas", "mine", "mines", "trap", "careful", "watch",
-        "moving", "coming", "rushing", "flank", "flanking", "hurry", "fall", "retreat", "downed", "dead", "two", "three", "four",
-        "five", "drone", "bomb", "boss", "juggernaut", "hostile", "hostiles", "friendly", "friendlies", "don't", "shoot",
-    };
+    internal static bool EndsWithFunctionWord(string text) => Rules(Lang.En).EndsUnfinished(text);
 
-    /// <summary>
-    /// 附和类语气词（yeah / okay / thank you sir / oh my god…）或不成句的单个词：只显示字幕，不播报。
-    /// keepSingleWords：单独说也要播的游戏词（术语表里的 contract、chopper 之类），小写。
-    /// </summary>
-    internal static bool IsBackchannel(string text, IReadOnlySet<string>? keepSingleWords = null)
-    {
-        var words = System.Text.RegularExpressions.Regex.Matches(text.ToLowerInvariant(), @"[a-z']+").Select(m => m.Value).ToList();
-        if (words.Count == 0) return false;
-        // 问话（What is it? / You good? / Where is he?）要播；单独的 What? / Right? 和 Yeah, yeah? 还是附和
-        var t = text.TrimEnd();
-        if (words.Count >= 2 && (t.EndsWith('?') || t.EndsWith('？')) && words.Any(QuestionWords.Contains)) return false;
-        // 单独一个 right 几乎都是“对/好”，不是方向（方向会说 go right / on the right）
-        if (words.Count == 1)
-            return words[0] == "right" || !(Tactical.Contains(words[0]) || (keepSingleWords?.Contains(words[0]) == true && !Backchannel.Contains(words[0])));
-        // “go right”“yeah behind”之类含方向/战术词的不算语气词（“let's go”除外）
-        return words.Count <= 4 && words.All(Backchannel.Contains) && !words.Any(w => w != "go" && Tactical.Contains(w));
-    }
+    internal static bool IsDanglingFragment(string text) => Rules(Lang.En).IsDanglingFragment(text);
 
-    private static readonly HashSet<string> QuestionWords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "what", "what's", "where", "where's", "who", "who's", "how", "why", "when", "which", "you", "is", "are", "do", "did",
-        "can", "have", "got", "any", "it",
-    };
+    internal static bool IsTooShortToGuess(string text) => Rules(LanguageText.Guess(text)).IsTooShortToGuess(text);
 
-    // you / so 结尾基本是完整的句子（I got you / I think so），不算停在半截
-    private static readonly HashSet<string> FunctionWords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "the", "a", "an", "of", "for", "to", "with", "and", "or", "but", "on", "in", "at", "from", "into", "about", "by",
-        "my", "your", "his", "her", "their", "our", "its", "this", "that", "these", "those", "some", "any", "is", "are",
-        "was", "were", "be", "i", "i'm", "we", "he", "she", "they", "it's", "there's", "if", "because",
-        "cause", "'cause", "like", "than", "then", "gonna", "wanna", "gotta", "can", "can't", "will", "would", "should",
-    };
-
-    /// <summary>以虚词结尾但本身是完整说法的：come on / hold on / I'm in / I can / got that / look at this。</summary>
-    private static readonly HashSet<string> CompleteEndings = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "come on", "hold on", "hang on", "go on", "move on", "carry on", "get on", "log on", "come in", "get in", "i'm in",
-        "we're in", "you're in", "jump in", "log in", "sign in", "count me in", "stand by", "at this", "at that",
-        "i can", "we can", "you can", "i can't", "we can't", "you can't", "i will", "we will", "i would", "i should", "we should", "you should",
-    };
-
-    private static readonly HashSet<string> TakesObject = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "got", "get", "see", "saw", "do", "did", "like", "check", "take", "grab", "need", "want", "love", "hear", "heard", "said",
-        "say", "kill", "use", "try", "buy", "have", "had", "open", "loot", "hold", "watch", "mean", "know", "knew", "remember", "ping",
-    };
-
-    internal static bool EndsWithFunctionWord(string text)
-    {
-        var m = System.Text.RegularExpressions.Regex.Matches(text.ToLowerInvariant(), @"[a-z']+");
-        if (m.Count == 0 || !FunctionWords.Contains(m[^1].Value)) return false;
-        if (m.Count >= 2)
-        {
-            string last = m[^1].Value, prev = m[^2].Value;
-            if (CompleteEndings.Contains(prev + " " + last)) return false;
-            if (m.Count >= 3 && CompleteEndings.Contains(m[^3].Value + " " + prev + " " + last)) return false;
-            // got that / check this：动词后面的 this / that 是宾语，不是没说完的从句
-            if (last is "this" or "that" or "these" or "those" && TakesObject.Contains(prev)) return false;
-        }
-        return true;
-    }
-
-    /// <summary>三个词以内、停在半截的片段（going with / code of / stock up on）：单独翻出来没有意义，模型还会自己补全瞎编。</summary>
-    internal static bool IsDanglingFragment(string text)
-    {
-        var words = System.Text.RegularExpressions.Regex.Matches(text, @"[A-Za-z']+").Count;
-        var t = text.TrimEnd();
-        if (t.EndsWith('?') || t.EndsWith('？') || t.EndsWith('!') || t.EndsWith('！')) return false;
-        return words is > 0 and <= 3 && EndsWithFunctionWord(text);
-    }
-
-    internal static bool IsTooShortToGuess(string text)
-        => TextUtil.CjkRatio(text) > 0.5
-            ? text.Count(TextUtil.IsCjk) <= 3
-            : System.Text.RegularExpressions.Regex.Matches(text, @"[A-Za-z']+").Count <= 2;
-
-    /// <summary>空内容、纯标点或纯语气词（hmm、uh、嗯、呃……）不翻译也不播报。</summary>
+    /// <summary>空内容、纯标点或纯语气词（hmm、uh、嗯、呃、えっと……）不翻译也不播报。</summary>
     internal static bool IsNoise(string text)
     {
         if (string.IsNullOrWhiteSpace(text) || text.All(c => !char.IsLetterOrDigit(c))) return true;
         var parts = text.Split(new[] { ' ', ',', '.', '!', '?', '，', '。', '！', '？', '…', '、' }, StringSplitOptions.RemoveEmptyEntries);
         return parts.Length > 0 && parts.All(Fillers.Contains);
     }
-
     private float[] LeadIn(int rate)
     {
         var n = rate * _opt.LeadInMs / 1000;
@@ -1381,8 +1374,8 @@ public sealed class TranslationChannel
         return buf;
     }
 
-    private void Emit(long id, SubtitleKind kind, string text, string tail = "", int holdMs = 0, bool askedYou = false)
-        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now) { Tail = tail, HoldMs = holdMs, AskedYou = askedYou });
+    private void Emit(long id, SubtitleKind kind, string text, string tail = "", int holdMs = 0, bool askedYou = false, bool pending = false, string languages = "")
+        => Subtitle?.Invoke(new SubtitleEvent(_opt.Name, id, kind, text, DateTime.Now) { Tail = tail, HoldMs = holdMs, AskedYou = askedYou, Pending = pending, Languages = languages });
 
     private void SetStage(ChannelStage s)
     {
@@ -1397,6 +1390,8 @@ public sealed class TranslationChannel
         public long Id { get; set; } = id;
         public int Epoch { get; } = epoch;
         public CancellationToken Token { get; } = token;
+        /// <summary>开始说这句时设置的翻译方向。</summary>
+        public Direction Direction { get; init; }
         public IAsrSession? Asr { get; set; }
         /// <summary>说话过程中显示用的识别（只用来显示，松键时关掉）。</summary>
         public IAsrSession? Preview { get; set; }

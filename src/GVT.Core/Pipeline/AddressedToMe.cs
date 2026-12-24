@@ -1,9 +1,10 @@
 using System.Text.RegularExpressions;
+using GVT.Core.Language;
 
 namespace GVT.Core.Pipeline;
 
 /// <summary>
-/// 队友这句话是不是在找我：叫了我的名字、对我（或大家）提问、请人帮忙。只看英文原文，用固定规则判断，
+/// 队友这句话是不是在找我：叫了我的名字、对我（或大家）提问、请人帮忙。只看队友说的原话（中英日韩各一套固定规则），
 /// 不问翻译模型（不影响翻译准确率，也不多花钱、不拖慢）。宁可少提醒，口头禅和常见反问不算。
 /// </summary>
 public static partial class AddressedToMe
@@ -30,18 +31,60 @@ public static partial class AddressedToMe
     [GeneratedRegex(@"[a-z0-9]+(?:'[a-z]+)?")]
     private static partial Regex Words();
 
-    public static bool Check(string english, IReadOnlyList<string>? myNames = null)
+    // 中日韩：请求直接算；提问要带上“你 / 有人吗”这类指向对方的说法
+    [GeneratedRegex(@"帮我|帮一下|帮个忙|拉我|扶我|救我|给我|来救|来帮|过来一下|掩护我|等等我|等我一下")]
+    private static partial Regex ChineseRequest();
+    [GeneratedRegex(@"你知道(吗|吧)|你懂的|你说呢|谢谢你|我爱你|看到了吗|你看")]
+    private static partial Regex ChineseFiller();
+    [GeneratedRegex(@"你|有人|谁|有没有|兄弟们")]
+    private static partial Regex ChineseAsking();
+
+    [GeneratedRegex(@"助けて|たすけて|起こして|蘇生して|そせいして|ちょうだい|お願い|おねがい|カバーして|援護して|来てくれ|きてくれ|待ってくれ|ください|くれない[？?]|くれる[？?]")]
+    private static partial Regex JapaneseRequest();
+    [GeneratedRegex(@"持ってる|もってる|ある[？?]|ない[？?]|そっち|誰か|だれか|君|きみ|お前|おまえ|大丈夫|だいじょうぶ|みんな|いける[？?]")]
+    private static partial Regex JapaneseAsking();
+
+    [GeneratedRegex(@"살려|일으켜|도와줘|도와 줘|도와주|커버해|와줘|와 줘|주세요|줄래|줄 수|기다려 줘|기다려줘")]
+    private static partial Regex KoreanRequest();
+    [GeneratedRegex(@"너|니가|네가|누가|누구|혹시|있어[？?]|있냐|있니|괜찮|얘들아")]
+    private static partial Regex KoreanAsking();
+
+    [GeneratedRegex(@"[^.?!。？！]+[.?!。？！]*")]
+    private static partial Regex AnySentences();
+
+    public static bool Check(string said, IReadOnlyList<string>? myNames = null)
     {
-        if (string.IsNullOrWhiteSpace(english)) return false;
-        var text = english.ToLowerInvariant().Replace('’', '\'');
+        if (string.IsNullOrWhiteSpace(said)) return false;
+        var text = said.ToLowerInvariant().Replace('’', '\'');
         if (myNames is { Count: > 0 } && NameIn(text, myNames)) return true;
 
+        var lang = LanguageText.Guess(said);
+        if (lang != Lang.En) return AsksEastAsian(text, lang);
         foreach (Match m in Sentences().Matches(text))
         {
             // 抠掉的地方留个记号：“what the heck, bro?” 剩下的 “, bro?” 不能当成在叫人
             var sentence = Filler().Replace(Tag().Replace(m.Value, "."), "~");
             if (Request().IsMatch(sentence)) return true;
             if (sentence.TrimEnd().EndsWith('?') && Asking().IsMatch(sentence)) return true;
+        }
+        return false;
+    }
+
+    private static bool AsksEastAsian(string text, string lang)
+    {
+        var (request, asking) = lang switch
+        {
+            Lang.Zh => (ChineseRequest(), ChineseAsking()),
+            Lang.Ja => (JapaneseRequest(), JapaneseAsking()),
+            _ => (KoreanRequest(), KoreanAsking()),
+        };
+        foreach (Match m in AnySentences().Matches(text))
+        {
+            var sentence = lang == Lang.Zh ? ChineseFiller().Replace(m.Value, "~") : m.Value;
+            if (request.IsMatch(sentence)) return true;
+            var t = sentence.TrimEnd();
+            bool question = t.EndsWith('?') || t.EndsWith('？') || lang == Lang.Zh && (t.TrimEnd('。').EndsWith('吗') || t.TrimEnd('。').EndsWith('呢'));
+            if (question && asking.IsMatch(sentence)) return true;
         }
         return false;
     }
@@ -53,6 +96,12 @@ public static partial class AddressedToMe
         foreach (var name in names)
         {
             var key = new string(name.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+            // 中日韩的叫法（老王、たなか）按原文包含判断，两个字就够
+            if (LanguageText.HasEastAsian(key))
+            {
+                if (key.Length >= 2 && lowerText.Contains(key, StringComparison.Ordinal)) return true;
+                continue;
+            }
             if (key.Length < 3) continue;
             for (int i = 0; i < words.Count; i++)
             {

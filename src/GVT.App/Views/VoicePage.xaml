@@ -76,20 +76,22 @@
             <!-- 两个方向分成两个标签，一次只看一个 -->
             <Border Style="{StaticResource SegmentHost}" HorizontalAlignment="Left" Margin="0,0,0,14">
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton Style="{StaticResource Segment}" GroupName="VoiceTab" Content="{l:T '队友听到的英文声音'}" IsChecked="{Binding ShowChinese, Converter={StaticResource EnumEq}, ConverterParameter=False}"/>
-                    <RadioButton Style="{StaticResource Segment}" GroupName="VoiceTab" Content="{l:T '我听到的中文声音'}" IsChecked="{Binding ShowChinese, Converter={StaticResource EnumEq}, ConverterParameter=True}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="VoiceTab" Content="{Binding SendTabText}" IsChecked="{Binding ShowReceive, Converter={StaticResource EnumEq}, ConverterParameter=False}"/>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="VoiceTab" Content="{Binding RecvTabText}" IsChecked="{Binding ShowReceive, Converter={StaticResource EnumEq}, ConverterParameter=True}"/>
                 </StackPanel>
             </Border>
 
-            <!-- ========== 队友听到的英文声音 ========== -->
-            <StackPanel Visibility="{Binding ShowChinese, Converter={StaticResource VisInv}}">
+            <!-- ========== 队友听到的声音 ========== -->
+            <StackPanel Visibility="{Binding ShowReceive, Converter={StaticResource VisInv}}">
+                <TextBlock Text="{l:T '现在发给队友的是你的原声（不翻译），下面的声音暂时用不上。'}" Foreground="{StaticResource B.Warn}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Visibility="{Binding SendsOriginal, Converter={StaticResource Vis}}"/>
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{l:T '音色'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
                             <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '旧版 Qwen3 音色不支持说话风格和语速调节。'}"/>
                         </StackPanel>
-                        <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Me}" Margin="0,14,0,0" ItemsSource="{Binding EnglishVoices}" SelectedItem="{Binding SendVoice}"/>
+                        <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Me}" Margin="0,14,0,0" ItemsSource="{Binding SendVoices}" SelectedItem="{Binding SendVoice}"/>
                     </StackPanel>
                 </Border>
 
@@ -100,7 +102,7 @@
                                 <TextBlock DockPanel.Dock="Right" Text="{l:T '试验'}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"/>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{l:T '个人音色'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '录约 30 秒，生成一个像你本人的英文音色。生成免费，朗读按用量计费。&#x0a;说话风格对个人音色不生效。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '录约 30 秒，生成一个像你本人的音色。生成免费，朗读按用量计费。&#x0a;说话风格对个人音色不生效。'}"/>
                                 </StackPanel>
                             </DockPanel>
         
@@ -220,10 +222,10 @@
                             <TextBlock Text="{l:T '语速'}" Style="{StaticResource SettingLabel}"/>
                         </DockPanel>
                         <DockPanel Style="{StaticResource SettingRow}">
-                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding UrgentTone}" VerticalAlignment="Center" AutomationProperties.Name="{l:T '我喊得急，英文也读得急一点'}"/>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding UrgentTone}" VerticalAlignment="Center" AutomationProperties.Name="{l:T '我喊得急，译音也读得急一点'}"/>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{l:T '我喊得急，英文也读得急一点'}" Style="{StaticResource SettingLabel}" Margin="0"/>
-                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '你喊得又响又急时，英文译音也读得更快、更响。音色不变，不另收费。旧版 Qwen3 音色不支持。'}"/>
+                                <TextBlock Text="{l:T '我喊得急，译音也读得急一点'}" Style="{StaticResource SettingLabel}" Margin="0"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '你喊得又响又急时，译音也读得更快、更响。音色不变，不另收费。旧版 Qwen3 音色不支持。'}"/>
                             </StackPanel>
                         </DockPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,6">
@@ -234,11 +236,11 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource Card}" Visibility="{Binding CanDesign, Converter={StaticResource Vis}}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                            <TextBlock Text="{l:T '用一句话设计新的英文声音'}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
-                            <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '描述性别、年龄、口音和语气，例如“二十出头的美国男生，嗓音略沙哑，语速偏快”。约 10 秒生成。'}"/>
+                            <TextBlock Text="{Binding DesignTitle}" Style="{StaticResource T.H2}" VerticalAlignment="Center"/>
+                            <ContentControl Style="{StaticResource HelpTip}" ToolTip="{l:T '描述性别、年龄、口音和语气（只支持中文或英文），例如“二十出头的美国男生，嗓音略沙哑，语速偏快”。约 10 秒生成。'}"/>
                         </StackPanel>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="{Binding DesignButtonText}" Margin="10,0,0,0"
@@ -249,12 +251,12 @@
                 </Border>
             </StackPanel>
 
-            <!-- ========== 我听到的中文声音 ========== -->
-            <StackPanel Visibility="{Binding ShowChinese, Converter={StaticResource Vis}}">
+            <!-- ========== 我听到的声音 ========== -->
+            <StackPanel Visibility="{Binding ShowReceive, Converter={StaticResource Vis}}">
                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                     <StackPanel>
                         <TextBlock Text="{l:T '音色'}" Style="{StaticResource T.H2}"/>
-                        <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Mate}" Margin="0,14,0,0" ItemsSource="{Binding ChineseVoices}" SelectedItem="{Binding RecvVoice}"/>
+                        <ListBox Style="{StaticResource VoiceList}" Tag="{StaticResource B.Mate}" Margin="0,14,0,0" ItemsSource="{Binding RecvVoices}" SelectedItem="{Binding RecvVoice}"/>
                     </StackPanel>
                 </Border>
 
@@ -297,8 +299,8 @@
                     <StackPanel>
                         <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding PerSpeaker}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{l:T '不同队友用不同的中文音色'}" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
-                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '给每位队友分配不同的中文音色，听声即可分辨。&#x0a;需先在“设备与接入”开启“区分不同队友”。'}"/>
+                                <TextBlock Text="{l:T '不同队友用不同的音色'}" Foreground="{StaticResource B.Text}" FontWeight="Medium" VerticalAlignment="Center"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '给每位队友分配不同的音色，听声即可分辨。&#x0a;需先在“设备与接入”开启“区分不同队友”。'}"/>
                             </StackPanel>
                         </CheckBox>
                         <ItemsControl ItemsSource="{Binding Speakers}" Margin="0,12,0,0" IsEnabled="{Binding PerSpeaker}">

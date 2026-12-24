@@ -150,8 +150,8 @@
                                 </Button>
                             </StackPanel>
                             <TextBlock x:Name="Primary" FontSize="16" FontWeight="Medium"
-                                       Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="23"><Run Text="{Binding Primary, Mode=OneWay}"/><Run Text="{Binding PendingTail, Mode=OneWay}" Foreground="{StaticResource B.Text3}" FontWeight="Normal"/></TextBlock>
-                            <TextBlock Text="{Binding Secondary}" FontSize="12.5" Foreground="{StaticResource B.Text3}" TextWrapping="Wrap"
+                                       Foreground="{StaticResource B.Text}" TextWrapping="Wrap" LineHeight="23" Language="{Binding PrimaryCulture}"><Run Text="{Binding Primary, Mode=OneWay}"/><Run Text="{Binding PendingTail, Mode=OneWay}" Foreground="{StaticResource B.Text3}" FontWeight="Normal"/></TextBlock>
+                            <TextBlock Text="{Binding Secondary}" Language="{Binding SecondaryCulture}" FontSize="12.5" Foreground="{StaticResource B.Text3}" TextWrapping="Wrap"
                                        Margin="0,4,0,0" Visibility="{Binding HasSecondary, Converter={StaticResource BoolVis}}"/>
                         </StackPanel>
                     </Grid>
@@ -293,14 +293,33 @@
                             <TextBlock Text="{Binding SendSub}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                         </StackPanel>
                     </DockPanel>
-                    <c:LevelMeter x:Name="MicMeter" Height="24" Margin="0,12,0,8" Accent="{StaticResource B.MeGradient}"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{l:T '我说'}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Grid.Column="1" Height="30" ItemsSource="{Binding LanguageChoices}" SelectedValuePath="Code" SelectedValue="{Binding SpeakLanguage}"/>
+                        <TextBlock Grid.Column="2" Text="{l:T '队友听'}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                        <ComboBox Grid.Column="3" Height="30" ItemsSource="{Binding LanguageChoices}" SelectedValuePath="Code" SelectedValue="{Binding SendLanguage}"/>
+                    </Grid>
+                    <c:LevelMeter x:Name="MicMeter" Height="24" Margin="0,10,0,8" Accent="{StaticResource B.MeGradient}"/>
+                    <DockPanel Margin="0,0,0,8" Background="Transparent" ToolTip="{l:T '译音和按住说的原声一起调。调得太低时，游戏的开放麦克风可能收不到。'}">
+                        <TextBlock Text="{l:T '队友听到的音量'}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text2}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding SendVolumeText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"
+                                   MinWidth="38" TextAlignment="Right" Margin="10,0,0,0"/>
+                        <Slider Minimum="0" Maximum="2" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                Value="{Binding SendVolume}"/>
+                    </DockPanel>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding SendLatency}" Style="{StaticResource T.Caption}" Margin="8,0,0,0"/>
                         <TextBlock Text="{Binding SendHint}" Style="{StaticResource T.Caption}"/>
                     </DockPanel>
                     <Border Height="1" Background="{StaticResource B.Border}" Margin="0,10,0,8"/>
                     <CheckBox Style="{StaticResource Toggle}" MinHeight="32" IsChecked="{Binding SendOn}">
-                        <TextBlock><Run Text="{l:T '发送英文给队友'}" Foreground="{StaticResource B.Text}"/><Run Text="{Binding SendKeyText, Mode=OneWay}" Foreground="{StaticResource B.Text3}" FontSize="11"/></TextBlock>
+                        <TextBlock><Run Text="{Binding SendToggleText, Mode=OneWay}" Foreground="{StaticResource B.Text}"/><Run Text="{Binding SendKeyText, Mode=OneWay}" Foreground="{StaticResource B.Text3}" FontSize="11"/></TextBlock>
                     </CheckBox>
                 </StackPanel>
             </Border>
@@ -320,7 +339,28 @@
                             <TextBlock Text="{Binding RecvSub}" Style="{StaticResource T.Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                         </StackPanel>
                     </DockPanel>
-                    <c:LevelMeter x:Name="SrcMeter" Height="24" Margin="0,12,0,8" Accent="{StaticResource B.MateGradient}"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{l:T '队友说'}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                   Background="Transparent" ToolTip="{l:T '队友主要说的语言。每句话仍会自动判断语种，判断和这里不一致时再核对一遍。'}"/>
+                        <ComboBox Grid.Column="1" Height="30" ItemsSource="{Binding LanguageChoices}" SelectedValuePath="Code" SelectedValue="{Binding MateLanguage}"
+                                  ToolTip="{l:T '队友主要说的语言。每句话仍会自动判断语种，判断和这里不一致时再核对一遍。'}"/>
+                        <TextBlock Grid.Column="2" Text="{l:T '我听'}" Style="{StaticResource T.Caption}" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                        <ComboBox Grid.Column="3" Height="30" ItemsSource="{Binding LanguageChoices}" SelectedValuePath="Code" SelectedValue="{Binding HearLanguage}"/>
+                    </Grid>
+                    <c:LevelMeter x:Name="SrcMeter" Height="24" Margin="0,10,0,8" Accent="{StaticResource B.MateGradient}"/>
+                    <DockPanel Margin="0,0,0,8" Background="Transparent" ToolTip="{l:T '队友原声和翻译播报一起调。'}">
+                        <TextBlock Text="{l:T '我听到的音量'}" Style="{StaticResource T.Caption}" Foreground="{StaticResource B.Text2}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ReceiveVolumeText}" Style="{StaticResource T.Caption}" VerticalAlignment="Center"
+                                   MinWidth="38" TextAlignment="Right" Margin="10,0,0,0"/>
+                        <Slider Minimum="0" Maximum="2" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                Value="{Binding ReceiveVolume}"/>
+                    </DockPanel>
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding RecvLatency}" Style="{StaticResource T.Caption}" Margin="8,0,0,0"/>
                         <TextBlock Text="{Binding RecvHint}" Style="{StaticResource T.Caption}"/>
@@ -329,7 +369,7 @@
                     <!-- 窗口窄或英文界面放不下时，“队友原声”换到第二行 -->
                     <WrapPanel>
                         <CheckBox Style="{StaticResource Toggle}" MinHeight="32" Margin="0,0,16,0" IsChecked="{Binding ReceiveOn}">
-                            <TextBlock><Run Text="{l:T '中文播报'}" Foreground="{StaticResource B.Text}"/><Run Text="{Binding ReceiveKeyText, Mode=OneWay}" Foreground="{StaticResource B.Text3}" FontSize="11"/></TextBlock>
+                            <TextBlock><Run Text="{l:T '翻译播报'}" Foreground="{StaticResource B.Text}"/><Run Text="{Binding ReceiveKeyText, Mode=OneWay}" Foreground="{StaticResource B.Text3}" FontSize="11"/></TextBlock>
                         </CheckBox>
                         <StackPanel Orientation="Horizontal">
                             <Border Style="{StaticResource SegmentHost}">

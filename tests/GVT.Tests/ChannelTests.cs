@@ -181,16 +181,50 @@ public class ChannelTests
         Assert.Equal([true, false], marks);
     }
 
+    /// <summary>按住说原声发出的话：只识别成文字记一笔，不翻译不合成。</summary>
+    [Fact]
+    public async Task RawVoice_IsRecorded_WithoutTranslating()
+    {
+        var (ch, _, svc, done) = Make();
+        svc.AsrResults.Enqueue(() => Task.FromResult("能听到我说话吗？"));
+        var events = new List<SubtitleEvent>();
+        ch.Subtitle += events.Add;
+
+        await ch.RecordRawVoice(new float[16000], new float[16000], recognize: true);
+
+        var r = Assert.Single(done);
+        Assert.Equal(("raw", "能听到我说话吗？", "", 1.0), (r.Outcome, r.Source, r.Translation, r.AudioSeconds));
+        Assert.All(events, e => Assert.Equal(SubtitleKind.Raw, e.Kind));
+        Assert.Equal([true, false], events.Select(e => e.Pending));
+        Assert.Equal("能听到我说话吗？", events[^1].Text);
+        Assert.Empty(svc.Voices);
+    }
+
+    [Fact]
+    public async Task RawVoice_NotRecognized_KeepsItsLength()
+    {
+        var (ch, _, svc, done) = Make();
+        var events = new List<SubtitleEvent>();
+        ch.Subtitle += events.Add;
+
+        await ch.RecordRawVoice(new float[32000], new float[32000], recognize: false);
+
+        Assert.Equal("", Assert.Single(done).Source);
+        Assert.Equal("原声 2.0 秒", events[^1].Text);
+        Assert.False(events[^1].Pending);
+        Assert.Empty(svc.Asrs);
+    }
+
     private static (TranslationChannel ch, SpeechQueuePlayer player, FakeServices svc, List<LatencyRecord> done) Make(
-        Direction dir = Direction.ZhToEn, bool skipIfTarget = false, int backupMs = 1200, bool englishCheck = false, UrgencyMeter? urgency = null)
+        Direction? dir = null, bool skipIfTarget = false, int backupMs = 1200, bool englishCheck = false, UrgencyMeter? urgency = null)
     {
         var svc = new FakeServices();
         var player = new SpeechQueuePlayer(16000, 1, 16000) { SynchronousEvents = true };
         var ch = new TranslationChannel(new ChannelOptions
             {
-                Name = "t", Direction = dir, SkipIfAlreadyTarget = skipIfTarget,
+                Name = "t", Direction = dir ?? Direction.ZhToEn, Incoming = dir == Direction.EnToZh, SkipIfAlreadyTarget = skipIfTarget,
                 AsrBackupAfterMs = backupMs, MtBackupAfterMs = backupMs, TtsBackupAfterMs = backupMs,
-                AsrEnglishCheck = englishCheck, Urgency = urgency, MatchTone = urgency != null,
+                CheckMainLanguage = englishCheck, Urgency = urgency, MatchTone = urgency != null,
             },
             svc, player, new UsageMeter(new BudgetConfig()));
         var done = new List<LatencyRecord>();

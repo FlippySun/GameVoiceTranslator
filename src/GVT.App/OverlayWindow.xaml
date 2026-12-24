@@ -34,10 +34,10 @@
                     </StackPanel>
                     <!-- 识别中还没确认的尾巴淡色显示在后面（可能还会变） -->
                     <TextBlock x:Name="Primary" Foreground="{Binding DataContext.MateBrush, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap"
-                               FontSize="{Binding DataContext.FontSize, RelativeSource={RelativeSource AncestorType=Window}}" FontWeight="Medium"><Run Text="{Binding Primary, Mode=OneWay}"/><Run Text="{Binding PendingTail, Mode=OneWay}" Foreground="#80FFFFFF" FontWeight="Normal"/>
+                               FontSize="{Binding DataContext.FontSize, RelativeSource={RelativeSource AncestorType=Window}}" FontWeight="Medium" Language="{Binding PrimaryCulture}"><Run Text="{Binding Primary, Mode=OneWay}"/><Run Text="{Binding PendingTail, Mode=OneWay}" Foreground="#80FFFFFF" FontWeight="Normal"/>
                         <TextBlock.Effect><DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.8" Color="Black"/></TextBlock.Effect>
                     </TextBlock>
-                    <TextBlock x:Name="Secondary" Text="{Binding Secondary}" Foreground="{Binding DataContext.SecondaryBrush, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap"
+                    <TextBlock x:Name="Secondary" Text="{Binding Secondary}" Language="{Binding SecondaryCulture}" Foreground="{Binding DataContext.SecondaryBrush, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap"
                                FontSize="{Binding DataContext.SmallFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
                                Visibility="{Binding HasSecondary, Converter={StaticResource BoolVis}}"/>
                 </StackPanel>

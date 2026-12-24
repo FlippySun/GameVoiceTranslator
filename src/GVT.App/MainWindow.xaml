@@ -90,16 +90,10 @@
                     </Popup>
                 </Grid>
 
-                <!-- 界面语言：中 / EN（运行状态卡片上方） -->
+                <!-- 界面语言（运行状态卡片上方） -->
                 <DockPanel DockPanel.Dock="Bottom" Margin="10,0,2,10">
-                    <Border x:Name="SideLang" DockPanel.Dock="Right" Style="{StaticResource SegmentHost}" Height="30" Padding="1">
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="SideLangZh" Style="{StaticResource Segment}" GroupName="SideLang" Content="中" IsChecked="{Binding IsChinese, Mode=OneWay}" Command="{Binding SetLanguageCommand}" CommandParameter="zh"
-                                         FontSize="12" ToolTip="中文界面"/>
-                            <RadioButton x:Name="SideLangEn" Style="{StaticResource Segment}" GroupName="SideLang" Content="EN" IsChecked="{Binding IsEnglish, Mode=OneWay}" Command="{Binding SetLanguageCommand}" CommandParameter="en"
-                                         FontSize="12" ToolTip="English interface"/>
-                        </StackPanel>
-                    </Border>
+                    <ComboBox x:Name="SideLang" DockPanel.Dock="Right" Width="112" Height="30" FontSize="12"
+                              ItemsSource="{Binding UiLanguages}" SelectedValuePath="Code" SelectedValue="{Binding UiLanguage}"/>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="&#xE774;" FontFamily="{StaticResource F.Icon}" FontSize="12" Foreground="{StaticResource B.Text3}" VerticalAlignment="Center"/>
                         <TextBlock Text="{l:T '语言'}" Style="{StaticResource T.Caption}" Margin="7,0,0,0" VerticalAlignment="Center"/>

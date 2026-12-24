@@ -138,7 +138,7 @@ public partial class SoundCheckDialog : UserControl
             case 1:
                 StepTitle.Text = T("译音能不能送进游戏");
                 StepDesc.Text = T("向虚拟麦克风播放提示音进行检测，队友可能会听到。");
-                DeviceText.Text = T("英文译音发送到：{0}", OutName);
+                DeviceText.Text = T("译音发送到：{0}", OutName);
                 PlayText.Text = T("放一段提示音");
                 Say(1, Wait, T("点上面的按钮开始"));
                 break;

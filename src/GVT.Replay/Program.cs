@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using GVT.Core.Aliyun;
@@ -16,7 +16,7 @@ using NAudio.Wave;
 //                    翻译回归测试：跑 corpus/ 的全部固定语料（只用内置术语包），和 corpus/baseline.json 比较，变差返回 1
 //   GVT.Replay synth <corpus.tsv> --out <dir> [--voice longanyang]
 //                    用合成语音把语料读成 16 kHz WAV，作为识别测试音频
-//   GVT.Replay run   <wav目录> [--dir zh2en|en2zh] [--fast]
+//   GVT.Replay run   <wav目录> [--dir zh2en|en2zh|ja2zh|zh2ko…] [--fast]
 //                    完整链路：按真实速度推流 → 识别 → 翻译 → 合成，记录每一步耗时，输出译音 WAV
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -38,12 +38,17 @@ if (modelOpt != "") cfg.DashScope.LlmModel = modelOpt;
 var translatorOpt = Opt("--translator", "");
 if (translatorOpt == "llm") cfg.DashScope.Translator = TranslatorKind.Llm;
 if (translatorOpt == "mt") cfg.DashScope.Translator = TranslatorKind.Mt;
-var direction = Opt("--dir", "zh2en") == "en2zh" ? Direction.EnToZh : Direction.ZhToEn;
+// --dir 原话语种2目标语种（zh/en/ja/ko）。原话是我说的语言时按发送链路跑，否则按接收链路
+var direction = Opt("--dir", "zh2en").Split('2') is [var dirFrom, var dirTo] && GVT.Core.Language.Lang.IsSupported(dirFrom) && GVT.Core.Language.Lang.IsSupported(dirTo)
+    ? new Direction(dirFrom, dirTo)
+    : Direction.ZhToEn;
 
 try
 {
     switch (args[0])
     {
+        case "lang-support":
+            return await LangSupport.RunAsync(cfg, SecretStore.GetApiKey()!, Opt("--out", "samples/lang-probe"), Flag("--preview"));
         case "devices":
             Console.WriteLine("播放设备：");
             foreach (var d in DeviceCatalog.ListRender()) Console.WriteLine("  " + d);
@@ -212,6 +217,15 @@ try
         }
         case "lang-judge" when args.Length > 1:
             return await LangJudge.RunAsync(cfg, SecretStore.GetApiKey()!, args[1]);
+        case "lang-cases":
+            return LangCompare.Cases(cfg, Opt("--logs", GVT.Core.Pipeline.Log.LogDirectory), Opt("--out", "samples/lang-compare/rows.tsv"));
+        case "lang-eval" when args.Length > 1:
+            return await LangCompare.EvalAsync(cfg, SecretStore.GetApiKey()!, args[1], Opt("--out", "samples/lang-compare/eval.tsv"),
+                Opt("--kind", "text"), Opt("--model", cfg.DashScope.LlmModel), Opt("--prompt", ""),
+                Opt("--keys", "") is { Length: > 0 } keys ? keys : null, int.Parse(Opt("--par", "6")));
+        case "lang-score" when args.Length > 2:
+            // lang-score rows.tsv labels.tsv 名字=结果.tsv …
+            return LangCompare.Score(args[1], args[2], args.Skip(3).Where(a => a.Contains('=')).Select(a => (a.Split('=')[0], a.Split('=')[1])).ToList(), args.Contains("--verbose"));
         case "env-check":
         {
             var issues = GVT.Core.Setup.EnvironmentCheck.Run(cfg, SecretStore.HasApiKey);
@@ -473,7 +487,7 @@ async Task<int> RunPipeline(string wavDir, bool fast)
 {
     var useVad = Flag("--vad");
     var (glossary, svc) = Services();
-    var isSend = direction == Direction.ZhToEn;
+    var isSend = direction.From == cfg.Languages.Speak;
     var rate = svc.TtsSampleRate;
     var usage = new UsageMeter(cfg.Budget);
     svc.Charged += usage.Add;
@@ -483,25 +497,26 @@ async Task<int> RunPipeline(string wavDir, bool fast)
         Name = isSend ? "发送" : "接收",
         Direction = direction,
         AsrModel = isSend ? cfg.Send.AsrModel : cfg.Receive.AsrModel,
-        AsrLanguageHint = isSend ? cfg.Send.AsrLanguageHint
-            : Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel) || Qwen3AsrFlashSession.Handles(cfg.Receive.AsrModel) ? null : cfg.Receive.AsrLanguageHint,
+        Incoming = !isSend,
+        AsrLanguageHint = isSend ? direction.From
+            : Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel) || Qwen3AsrFlashSession.Handles(cfg.Receive.AsrModel) ? null : direction.From,
         AsrContext = cfg.DashScope.UseGlossaryAsAsrContext ? glossary.AsrContextFor(direction) : null,
         PreviewAsrModel = isSend && !Flag("--no-preview") ? cfg.Send.PreviewAsrModel : null,
         PreviewHotwords = cfg.DashScope.UseAsrHotwords ? glossary.HotwordsFor(direction) : null,
         FilterBackchannel = !isSend && cfg.Receive.SkipBackchannel,
-        LowConfidencePrefix = isSend ? "" : cfg.Receive.LowConfidencePrefix,
-        Tts = isSend ? cfg.Send.ToTts(cfg.DashScope.TtsModel) : cfg.Receive.ToTts(cfg.DashScope.TtsModel),
+        LowConfidencePrefix = isSend ? "" : cfg.Receive.PrefixFor(direction.To),
+        Tts = isSend ? cfg.Send.ToTts(cfg.DashScope.TtsModel, direction.To) : cfg.Receive.ToTts(cfg.DashScope.TtsModel, direction.To),
         SkipIfAlreadyTarget = !isSend,
-        KeepSingleWords = isSend ? null : glossary.SingleWordTerms(Direction.EnToZh),
-        AsrEnglishCheck = !isSend && cfg.Receive.AsrEnglishCheck && Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel),
+        KeepSingleWords = isSend ? null : glossary.SingleWordTerms(direction),
+        CheckMainLanguage = !isSend && cfg.Receive.AsrEnglishCheck && Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel),
         // 1.0.5 接收方向提速（--no-spec / --no-quick 关掉做对比；快查不用本机快取，结果可重复）
         Speculate = !isSend && useVad && !Flag("--no-spec"),
         MaxSpeculations = cfg.Receive.MaxSpeculationsPerUtterance,
-        Quick = !isSend && !Flag("--no-quick") ? new QuickTranslations(glossary, null) : null,
+        Quick = !isSend && !Flag("--no-quick") ? new QuickTranslations(glossary, null) { Direction = direction } : null,
         ClipCache = !isSend && !Flag("--no-quick") ? new SpeechClipCache() : null,
     }, svc, player, usage);
     if (cfg.DashScope.UseAsrHotwords && (isSend ? cfg.Send.AsrModel : cfg.Receive.AsrModel).StartsWith("fun-asr"))
-        ch.Options.AsrVocabularyId = await svc.EnsureVocabularyAsync(glossary.HotwordsFor(direction), isSend ? "zh" : "en");
+        ch.Options.AsrVocabularyId = await svc.EnsureVocabularyAsync(glossary.HotwordsFor(direction), direction.From);
 
     var outDir = Path.Combine(wavDir, "out");
     Directory.CreateDirectory(outDir);
@@ -716,7 +731,7 @@ static void PrintUsage() => Console.WriteLine("""
   GVT.Replay mt    <corpus.tsv> [--dir zh2en|en2zh] [--translator mt|llm]
   GVT.Replay regress [--runs 2] [--par 4] [--pack <id>] [--model <m>] [--update-baseline]
   GVT.Replay synth <corpus.tsv> --out <dir> [--voice longanyang]
-  GVT.Replay run   <wav目录> [--dir zh2en|en2zh] [--fast]
+  GVT.Replay run   <wav目录> [--dir zh2en|en2zh|ja2zh|zh2ko…] [--fast]
 """);
 
 // 英文音色试听包：多个引擎 / 音色 / 设计音色读同样三句开黑口语，记录首包延迟，输出 WAV 供人耳对比

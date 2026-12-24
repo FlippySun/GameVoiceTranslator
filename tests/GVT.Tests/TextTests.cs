@@ -121,20 +121,20 @@ public class RecognitionQualityTests
 public class Round3Tests
 {
     [Theory]
-    [InlineData("they're upstairs, right?", "2103.547", Direction.EnToZh, true)]
-    [InlineData("the same thing.", "-1", Direction.EnToZh, true)]
-    [InlineData("26", "26", Direction.EnToZh, false)]
-    [InlineData("three three", "33", Direction.EnToZh, false)]
-    [InlineData("Oh, definitely.", "嗯， definitely。", Direction.EnToZh, true)]
-    [InlineData("Right.", "right", Direction.EnToZh, true)]
-    [InlineData("Oh shit.", "哦 shit。", Direction.EnToZh, true)]
-    [InlineData("We need a UAV over at Florio's place", "我们需要在 Florio 那边放个UAV", Direction.EnToZh, false)]
-    [InlineData("DMZ orders for it.", "DMZ的任务是这个。", Direction.EnToZh, false)]
-    [InlineData("因为他们有卡，所以他们也能刷卡进来。", "They got cards, so they can刷 too.", Direction.ZhToEn, true)]
-    [InlineData("你来守着", "you守 it", Direction.ZhToEn, true)]
-    [InlineData("走吧", "Let's go.", Direction.ZhToEn, false)]
-    public void Problem_DetectsMixedLanguageAndNumberGarbage(string src, string tr, Direction d, bool bad)
-        => Assert.Equal(bad, GVT.Core.Aliyun.QwenTranslator.Problem(src, tr, d) != null);
+    [InlineData("they're upstairs, right?", "2103.547", "en", true)]
+    [InlineData("the same thing.", "-1", "en", true)]
+    [InlineData("26", "26", "en", false)]
+    [InlineData("three three", "33", "en", false)]
+    [InlineData("Oh, definitely.", "嗯， definitely。", "en", true)]
+    [InlineData("Right.", "right", "en", true)]
+    [InlineData("Oh shit.", "哦 shit。", "en", true)]
+    [InlineData("We need a UAV over at Florio's place", "我们需要在 Florio 那边放个UAV", "en", false)]
+    [InlineData("DMZ orders for it.", "DMZ的任务是这个。", "en", false)]
+    [InlineData("因为他们有卡，所以他们也能刷卡进来。", "They got cards, so they can刷 too.", "zh", true)]
+    [InlineData("你来守着", "you守 it", "zh", true)]
+    [InlineData("走吧", "Let's go.", "zh", false)]
+    public void Problem_DetectsMixedLanguageAndNumberGarbage(string src, string tr, string from, bool bad)
+        => Assert.Equal(bad, GVT.Core.Aliyun.QwenTranslator.Problem(src, tr, from == "zh" ? Direction.ZhToEn : Direction.EnToZh) != null);
 
     [Theory]
     [InlineData("going with.", true)]

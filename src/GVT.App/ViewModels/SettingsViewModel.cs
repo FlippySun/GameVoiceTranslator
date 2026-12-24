@@ -41,8 +41,13 @@ public sealed partial class SettingsViewModel : PageViewModel
     private bool _checkingUpdate;
 
     public bool CanCheckUpdate => !CheckingUpdate;
-    public bool IsChinese => Loc.Instance.IsChinese;
-    public bool IsEnglish => !IsChinese;
+    /// <summary>界面语言下拉框（左下角和设置页各一个）。</summary>
+    public IReadOnlyList<LanguageChoice> UiLanguages { get; } = Loc.Languages.Select(l => new LanguageChoice(l.Code, l.Name)).ToList();
+    public string UiLanguage
+    {
+        get => Loc.Instance.Language;
+        set { if (value != null && value != Loc.Instance.Language) SetLanguage(value); }
+    }
     public string VersionText => T("当前版本 {0}", UpdateChecker.CurrentVersion.ToString(3));
 
     /// <summary>从配置重新读一遍（别处改了配置时）。</summary>
@@ -64,17 +69,11 @@ public sealed partial class SettingsViewModel : PageViewModel
     [RelayCommand]
     private void SetLanguage(string code)
     {
-        if (code == Loc.Instance.Language) { RaiseLanguage(); return; }
+        if (code == Loc.Instance.Language) { OnPropertyChanged(nameof(UiLanguage)); return; }
         S.Config.General.Language = code;
         S.Config.Save();
         Loc.Instance.SetLanguage(code);
-        RaiseLanguage();
-    }
-
-    private void RaiseLanguage()
-    {
-        OnPropertyChanged(nameof(IsChinese));
-        OnPropertyChanged(nameof(IsEnglish));
+        OnPropertyChanged(nameof(UiLanguage));
     }
 
     partial void OnCloseActionChanged(CloseAction value)
@@ -149,7 +148,7 @@ public sealed partial class SettingsViewModel : PageViewModel
 
     public override void RefreshLanguage()
     {
-        RaiseLanguage();
+        OnPropertyChanged(nameof(UiLanguage));
         OnPropertyChanged(nameof(VersionText));
         _ = CleanLogsAsync(silent: true);
     }

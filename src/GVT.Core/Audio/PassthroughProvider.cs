@@ -20,6 +20,8 @@ public sealed class PassthroughProvider : ISampleProvider
     public float TargetGain { get; set; } = 1f;
     public int PrefillMs { get; set; } = 40;
     public int MaxBufferMs { get; set; } = 160;
+    /// <summary>写进来的声音本身可能超过满幅时打开。增益大于 1 时不用设，自动压。</summary>
+    public bool SoftLimit { get; set; }
 
     public PassthroughProvider(int outRate, int outChannels, float initialGain = 1f)
     {
@@ -97,7 +99,9 @@ public sealed class PassthroughProvider : ISampleProvider
                         _head = (_head + 1) % _ring.Length;
                         _count--;
                     }
-                    buffer[offset + i + c] = v * _gain;
+                    v *= _gain;
+                    if (SoftLimit || _gain > 1f) v = SoftClip.Apply(v);
+                    buffer[offset + i + c] = v;
                 }
                 if (!_prefilling && _count == 0) _prefilling = true;
             }

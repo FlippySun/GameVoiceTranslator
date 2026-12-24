@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GVT.App.Services;
 using GVT.Core.Config;
+using GVT.Core.Language;
 using GVT.Core.Pipeline;
 
 using static GVT.Core.Localization.Loc;
@@ -25,6 +26,11 @@ public sealed class TermRow
 
     public string Zh => Entry.KeepOriginal && Entry.Zh == Entry.En ? T("（保留原名）") : Entry.Zh;
     public string En => Entry.En;
+    /// <summary>日语、韩语叫法（有的话）。</summary>
+    public string OtherNames => string.Join(" · ", new[] { Lang.Ja, Lang.Ko }
+        .Select(l => (Short: Lang.Get(l).Short, Name: Entry.NameIn(l), Aliases: Entry.AliasesIn(l)))
+        .Where(x => x.Name.Length > 0 || x.Aliases.Count > 0)
+        .Select(x => x.Short + " " + string.Join(" / ", new[] { x.Name }.Concat(x.Aliases).Where(n => n.Length > 0))));
     public string ZhExtra => string.Join("、", Entry.ZhAliases.Concat(Entry.Misheard.Where(HasCjk).Select(m => m + T("（听错）"))));
     public string EnExtra => string.Join(", ", Entry.EnAliases.Concat(Entry.Misheard.Where(m => !HasCjk(m)).Select(m => m + T("（听错）"))));
     /// <summary>分类（存的是中文，用来筛选和排序）。</summary>
@@ -56,8 +62,9 @@ public sealed class TermRow
 }
 
 /// <summary>分类下拉框的一项：Key 是存储用的中文分类（空 = 全部），显示翻译后的名字。</summary>
-public sealed record CategoryChoice(string Key)
+public sealed class CategoryChoice(string key) // 不能用 record：换界面语言后新旧两项“相等”，下拉框就停在旧语言的文字上
 {
+    public string Key { get; } = key;
     public override string ToString() => Key.Length == 0 ? T("全部分类") : T(Key);
 }
 
@@ -218,7 +225,7 @@ public sealed partial class TermsViewModel : PageViewModel
         if (MineOnly) rows = rows.Where(r => r.Kind != TermRow.RowKind.BuiltIn);
         if (!string.IsNullOrEmpty(cat)) rows = rows.Where(r => r.Category == cat);
         if (q.Length > 0)
-            rows = rows.Where(r => new[] { r.Entry.Zh, r.Entry.En, r.ZhExtra, r.EnExtra, r.Entry.Note }.Any(s => s?.Contains(q, StringComparison.OrdinalIgnoreCase) == true));
+            rows = rows.Where(r => new[] { r.Entry.Zh, r.Entry.En, r.ZhExtra, r.EnExtra, r.OtherNames, r.Entry.Note }.Any(s => s?.Contains(q, StringComparison.OrdinalIgnoreCase) == true));
         var list = rows.OrderBy(r => r.Kind == TermRow.RowKind.BuiltIn ? 1 : 0).ThenBy(r => Array.IndexOf(Categories, r.Category) is var i && i < 0 ? 99 : i).ToList();
         Rows = list;
         int total = S.Terms.Current.Entries.Count(e => !PlayerNames.IsPerson(e));
@@ -249,6 +256,12 @@ public sealed partial class TermsViewModel : PageViewModel
     [ObservableProperty] private string _edZhAliases = "";
     [ObservableProperty] private string _edEnAliases = "";
     [ObservableProperty] private string _edMisheard = "";
+    [ObservableProperty] private string _edJa = "";
+    [ObservableProperty] private string _edKo = "";
+    [ObservableProperty] private string _edJaAliases = "";
+    [ObservableProperty] private string _edKoAliases = "";
+    /// <summary>展开日语、韩语叫法那一行。</summary>
+    [ObservableProperty] private bool _edShowOthers;
     [ObservableProperty] private CategoryChoice? _edCategory;
     [ObservableProperty] private bool _edKeep;
     [ObservableProperty] private bool _edHotword;
@@ -281,11 +294,11 @@ public sealed partial class TermsViewModel : PageViewModel
                 d.Disabled = true;
                 d.Pack = S.Terms.Current.PackId;
                 S.Terms.UpsertMy(d);
-                S.Shell.Toast(T("已屏蔽“{0}”", row.Entry.En));
+                S.Shell.Toast(T("已屏蔽“{0}”", row.Entry.Label));
                 break;
             default:
                 S.Terms.RemoveMy(row.My!);
-                S.Shell.Toast(row.Kind == TermRow.RowKind.Disabled ? T("已恢复“{0}”", row.Entry.En) : T("已删除“{0}”", row.Entry.En));
+                S.Shell.Toast(row.Kind == TermRow.RowKind.Disabled ? T("已恢复“{0}”", row.Entry.Label) : T("已删除“{0}”", row.Entry.Label));
                 break;
         }
     }
@@ -300,6 +313,13 @@ public sealed partial class TermsViewModel : PageViewModel
         EdZhAliases = string.Join("，", e.ZhAliases);
         EdEnAliases = string.Join(", ", e.EnAliases);
         EdMisheard = string.Join(", ", e.Misheard);
+        EdJa = e.NameIn(Lang.Ja);
+        EdKo = e.NameIn(Lang.Ko);
+        EdJaAliases = string.Join(", ", e.AliasesIn(Lang.Ja));
+        EdKoAliases = string.Join(", ", e.AliasesIn(Lang.Ko));
+        // 用到日语、韩语时默认展开；只玩中英时不占地方
+        EdShowOthers = new[] { S.Config.Languages.Speak, S.Config.Languages.Send, S.Config.Languages.Mate, S.Config.Languages.Hear }
+            .Any(l => l is Lang.Ja or Lang.Ko);
         var catKey = Categories.Contains(e.Category) ? e.Category! : "其他";
         EdCategory = EditorCategories.First(c => c.Key == catKey);
         EdKeep = e.KeepOriginal;
@@ -319,12 +339,17 @@ public sealed partial class TermsViewModel : PageViewModel
     {
         var en = EdEn.Trim();
         var zh = EdZh.Trim();
-        if (en.Length == 0) { EditorError = T("请填写英文说法"); return; }
-        if (zh.Length == 0 && !EdKeep) { EditorError = T("请填写中文说法，或者勾选“中文里保留英文原名”"); return; }
+        int others = (zh.Length > 0 ? 1 : 0) + (EdJa.Trim().Length > 0 ? 1 : 0) + (EdKo.Trim().Length > 0 ? 1 : 0);
+        // 不填英文时（例如队友说日语、我听中文），至少要有两种语言的叫法
+        if (en.Length == 0 && (EdKeep || others < 2)) { EditorError = T("请填写英文说法"); return; }
+        if (zh.Length == 0 && !EdKeep && others == 0) { EditorError = T("请填写中文说法，或者勾选“中文里保留英文原名”"); return; }
 
         var entry = new GlossaryEntry
         {
-            Zh = zh.Length == 0 ? en : zh,
+            Zh = zh.Length == 0 && EdKeep ? en : zh,
+            // 界面上没有的语言照原样带着
+            Names = _editingRow?.Entry.Names is { } names ? new(names) : null,
+            Aliases = _editingRow?.Entry.Aliases?.ToDictionary(p => p.Key, p => p.Value.ToList()),
             En = en,
             ZhAliases = SplitList(EdZhAliases),
             EnAliases = SplitList(EdEnAliases),
@@ -335,6 +360,8 @@ public sealed partial class TermsViewModel : PageViewModel
             Pack = EdThisPack ? S.Terms.Current.PackId : null,
             Note = _editingRow?.Entry.Note ?? "",
         };
+        entry.SetNames(Lang.Ja, EdJa, SplitList(EdJaAliases));
+        entry.SetNames(Lang.Ko, EdKo, SplitList(EdKoAliases));
         S.Terms.UpsertMy(entry, _editingRow?.Kind == TermRow.RowKind.Mine ? _editingRow.My : null);
         EditorOpen = false;
         S.Shell.Toast(S.Shell.EngineRunning && entry.Hotword ? T("已保存。翻译立即生效，识别几秒后生效") : T("已保存到我的术语"));

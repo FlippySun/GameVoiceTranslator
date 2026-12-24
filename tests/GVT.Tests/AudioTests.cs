@@ -141,6 +141,28 @@ public class AudioTests
     }
 
     [Fact]
+    public void Player_TimeSpentPausedDoesNotExpireQueuedSpeech()
+    {
+        // 2026-12-23：发出译音后紧接着按住原声 28 秒，这句被当成“排队太久”丢掉了
+        var now = DateTime.UtcNow;
+        var p = NewPlayer(() => now);
+        p.MaxSlotAgeSeconds = 10;
+        p.KeepQueuedWhilePaused = true;
+        string? reason = null;
+        p.SlotEnded += s => reason = s.EndReason;
+        var s1 = p.Enqueue(1, 0);
+        p.Append(s1, Const(0.4f, 100));
+        p.Complete(s1);
+        p.Paused = true;
+        now = now.AddSeconds(28);
+        ReadN(p, 100);
+        p.Paused = false;
+        Assert.All(ReadN(p, 100), v => Assert.Equal(0.4f, v, 4));
+        ReadN(p, 100);
+        Assert.Equal("done", reason);
+    }
+
+    [Fact]
     public void Player_PausedOutputsSilenceAndKeepsAudio()
     {
         var p = NewPlayer();
@@ -237,6 +259,71 @@ public class RawVoiceTests
         p.Read(buf, 0, buf.Length);
         Assert.True(buf.Take(10).Max(Math.Abs) < 0.1f);    // 淡入：开头不会突然很响
         Assert.True(buf.Skip(1200).Max(Math.Abs) > 0.3f);
+    }
+
+    [Fact]
+    public void Leveler_KeepsQuietSentenceEndUp()
+    {
+        // 长句越说越轻：后半句比开头低 14 dB，处理后应该只差几 dB，否则游戏的开放麦克风收不到
+        var leveler = new GVT.Core.Audio.VoiceLeveler();
+        float[] Tone(float amp) => Enumerable.Range(0, 16000).Select(i => amp * MathF.Sin(i * 0.2f)).ToArray();
+        float Rms(float[] x) => MathF.Sqrt(x.Skip(4000).Average(v => v * v));
+        float speech = 0.05f, match = 3f;
+        var loud = leveler.Process(Tone(0.07f), 1, 16000, speech, match);
+        var quiet = leveler.Process(Tone(0.014f), 1, 16000, speech, match);
+        Assert.InRange(Rms(loud), speech * match * 0.7f, speech * match * 1.4f);
+        Assert.True(Rms(quiet) > Rms(loud) * 0.6f);
+    }
+
+    [Fact]
+    public void Leveler_DoesNotPumpUpNoiseFloor()
+    {
+        var leveler = new GVT.Core.Audio.VoiceLeveler();
+        var noise = Enumerable.Range(0, 16000).Select(i => 0.001f * MathF.Sin(i * 0.2f)).ToArray();
+        var output = leveler.Process(noise, 1, 16000, speechRms: 0.05f, match: 3f);
+        Assert.True(output.Max(Math.Abs) < 0.001f * 3f * 1.5f);
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(0.2f)]
+    [InlineData(1f)]
+    [InlineData(2f)]
+    public void RawMatch_FollowsTheVolumeSlider(float volume)
+    {
+        float RawMatch(float tts, float mic) => GVT.Core.Pipeline.Engine.RawMatch(tts, mic, volume);
+        Assert.Equal(3f * volume, RawMatch(0.09f, 0.03f), 3);  // 先对齐译音，再乘音量
+        Assert.Equal(10f * volume, RawMatch(0.5f, 0.001f), 3); // 对齐倍数顶到上下限时，音量照样起作用
+        Assert.Equal(0.5f * volume, RawMatch(0.01f, 0.5f), 3);
+    }
+
+    [Fact]
+    public void BoostedVolume_DoesNotClip()
+    {
+        var loud = Enumerable.Repeat(0.9f, 160).ToArray();
+        var buf = new float[160];
+
+        var player = new GVT.Core.Audio.SpeechQueuePlayer(16000, 1, 16000) { Volume = 2f };
+        var slot = player.Enqueue(1, 0);
+        player.Append(slot, loud);
+        player.Complete(slot);
+        player.Read(buf, 0, buf.Length);
+        Assert.InRange(buf.Max(), 0.9f, 1f);
+
+        var pass = new GVT.Core.Audio.PassthroughProvider(16000, 1, initialGain: 2f) { PrefillMs = 0 };
+        pass.Write(loud, 1, 16000);
+        pass.Read(buf, 0, buf.Length);
+        Assert.InRange(buf.Max(), 0.9f, 1f);
+    }
+
+    [Fact]
+    public void VolumeSettings_StayInRange()
+    {
+        var cfg = new GVT.Core.Config.AppConfig();
+        cfg.Send.OutputVolume = 5f;
+        cfg.Receive.TranslationVolume = -1f;
+        Assert.Equal(2f, cfg.Send.OutputVolume);
+        Assert.Equal(0f, cfg.Receive.TranslationVolume);
     }
 
     [Fact]

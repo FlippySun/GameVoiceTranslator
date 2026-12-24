@@ -17,12 +17,7 @@
                 <StackPanel>
                     <TextBlock Text="{l:T '常规'}" Style="{StaticResource T.H2}" Margin="0,0,0,4"/>
                     <DockPanel Style="{StaticResource SettingRow}">
-                        <Border DockPanel.Dock="Right" Style="{StaticResource SegmentHost}">
-                            <StackPanel Orientation="Horizontal">
-                                <RadioButton Style="{StaticResource Segment}" GroupName="SetLang" Content="{l:T '中文'}" IsChecked="{Binding IsChinese, Mode=OneWay}" Command="{Binding SetLanguageCommand}" CommandParameter="zh"/>
-                                <RadioButton Style="{StaticResource Segment}" GroupName="SetLang" Content="English" IsChecked="{Binding IsEnglish, Mode=OneWay}" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
-                            </StackPanel>
-                        </Border>
+                        <ComboBox DockPanel.Dock="Right" Width="160" Height="32" ItemsSource="{Binding UiLanguages}" SelectedValuePath="Code" SelectedValue="{Binding UiLanguage}"/>
                         <TextBlock Text="{l:T '界面语言'}" Style="{StaticResource SettingLabel}"/>
                     </DockPanel>
                     <DockPanel Style="{StaticResource SettingRow}">

@@ -36,6 +36,36 @@ public class SessionSummaryTests
     }
 
     [Fact]
+    public void RawVoice_IsListedAsSentInMyOwnVoice()
+    {
+        var lines = SessionTranscript.From(new[] { Row("发送", 1, "你们先走", "", "raw"), Row("发送", 2, "", "", "raw") });
+        Assert.Equal(("你们先走", "原声直发"), (lines[0].Source, lines[0].Note));
+        Assert.Equal("原声 0.0 秒", lines[1].Source);
+
+        var rep = new SessionReport(DateTime.Now);
+        rep.Add(new LatencyRecord { Channel = "发送", Outcome = "done" });
+        rep.Add(new LatencyRecord { Channel = "发送", Outcome = "raw" });
+        Assert.Contains("我 2 句：发出 1 · 原声直发 1 句", rep.Build(DateTime.Now, 0, 0));
+        Assert.Empty(rep.Stats("发送").Skipped);
+    }
+
+    /// <summary>没识别出文字的原声在历史记录里也要看得到。</summary>
+    [Fact]
+    public void History_KeepsRawVoiceWithoutText()
+    {
+        var dir = Directory.CreateTempSubdirectory("gvt-raw").FullName;
+        try
+        {
+            var csv = new LatencyCsv(Path.Combine(dir, $"latency-{DateTime.Now:yyyyMMdd-HHmmss}.csv"));
+            csv.Append(new LatencyRecord { Channel = "发送", Id = 1, Outcome = "raw", AudioSeconds = 2 });
+            csv.Append(new LatencyRecord { Channel = "发送", Id = 2, Outcome = "empty" });
+            var row = Assert.Single(HistoryLog.Load(csv.FilePath));
+            Assert.Equal((1, "raw"), (row.Record.Id, row.Record.Outcome));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void Csv_QuotesText_AndDefusesFormulas()
     {
         var csv = SessionTranscript.ToCsv(SessionTranscript.From(new[] { Row("接收", 1, "=HYPERLINK(\"x\")", "他说 \"快跑\", 然后") }));
@@ -53,22 +83,38 @@ public class SessionSummaryTests
             Row("接收", 2, "yeah", "", "backchannel"),
             Row("发送", 3, "我绕后", "Flanking."),
         });
-        var (system, user) = SessionSummarizer.BuildMessages(lines, "Call of Duty", english: false);
+        var (system, user) = SessionSummarizer.BuildMessages(lines, "Call of Duty", "zh");
         Assert.Contains("Call of Duty", system);
         Assert.Contains("简体中文", system);
         Assert.Equal("21:00 队友: Two on the roof. => 楼顶有两个人。\n21:00 我: 我绕后 => Flanking.", user);
-        Assert.Contains("plain English", SessionSummarizer.BuildMessages(lines, "Call of Duty", english: true).System);
+        Assert.Contains("plain English", SessionSummarizer.BuildMessages(lines, "Call of Duty", "en").System);
 
         // 全是语气词：总得有点内容给模型
         var fillers = SessionTranscript.From(new[] { Row("接收", 1, "yeah", "", "backchannel") });
-        Assert.Contains("yeah", SessionSummarizer.BuildMessages(fillers, "x", false).User);
+        Assert.Contains("yeah", SessionSummarizer.BuildMessages(fillers, "x", "zh").User);
 
         var many = SessionTranscript.From(Enumerable.Range(1, 2000).Select(i => Row("接收", i, $"line {i} " + new string('a', 40), "")));
-        var trimmed = SessionSummarizer.BuildMessages(many, "x", false).User;
+        var trimmed = SessionSummarizer.BuildMessages(many, "x", "zh").User;
         Assert.True(trimmed.Length <= SessionSummarizer.MaxTranscriptChars + 20);
         Assert.StartsWith("（前面部分从略）", trimmed);
         Assert.Contains("line 2000 ", trimmed);
         Assert.DoesNotContain("line 1 ", trimmed);
+    }
+
+    [Fact]
+    public void SummaryRequest_IncludesLinesHeardInTheOriginalVoice()
+    {
+        var lines = SessionTranscript.From(new[]
+        {
+            Row("发送", 1, "快撤", "", "raw"),
+            Row("发送", 2, "", "", "raw"), // 没识别出文字的原声没有内容可总结
+            Row("接收", 3, "二楼有人", "", "original"),
+            Row("接收", 4, "我去拿空投", "", "already-target"),
+            Row("接收", 5, "Behind us.", "我们后面。"),
+            Row("接收", 6, "yeah", "", "backchannel"),
+        });
+        var user = SessionSummarizer.BuildMessages(lines, "x", "zh").User;
+        Assert.Equal("21:00 我: 快撤\n21:00 队友: 二楼有人\n21:00 队友: 我去拿空投\n21:00 队友: Behind us. => 我们后面。", user);
     }
 
     [Fact]

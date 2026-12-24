@@ -133,15 +133,18 @@ public sealed partial class OverlayViewModel : PageViewModel
         Rows.Clear();
         void Row(string key, string title, string desc)
             => Rows.Add(new HotkeyRow { Key = key, Title = title, Description = desc, Display = KeyNames.Of(Get(key)) });
-        Row(nameof(HotkeyConfig.PushToTalk), T("按住说话"), S.Config.Send.DoubleTapCancel
-            ? T("按住录音，松开后翻译并发送；松开后快速双击可取消")
-            : T("按住录音，松开后翻译并发送"));
-        Row(nameof(HotkeyConfig.CancelSentence), T("取消本句"), T("丢弃正在录的和还没发出的英文（已播出的无法撤回）"));
+        Row(nameof(HotkeyConfig.PushToTalk), T("按住说话"), S.Config.Languages.SendsOriginalVoice
+            // 队友和我说同一种语言：按住就是发原声，没有翻译和取消这一步
+            ? T("按住时直接发送你的原声（不翻译），松开后记进控制台和历史")
+            : S.Config.Send.DoubleTapCancel
+                ? T("按住录音，松开后翻译并发送；松开后快速双击可取消")
+                : T("按住录音，松开后翻译并发送"));
+        Row(nameof(HotkeyConfig.CancelSentence), T("取消本句"), T("丢弃正在录的和还没发出的译音（已播出的无法撤回）"));
         Row(nameof(HotkeyConfig.ToggleSend), T("停止 / 恢复发送"), T("立即静音虚拟麦克风，清空待发内容"));
-        Row(nameof(HotkeyConfig.HoldRawVoice), T("按住说原声（不翻译）"), T("按住时直接发送你的原声，译音暂停，松开后继续。"));
-        Row(nameof(HotkeyConfig.HoldOriginal), T("按住听原声"), T("暂停中文播报，队友原声恢复正常音量"));
-        Row(nameof(HotkeyConfig.ReplayLast), T("重播上一句中文"), T("只在自己耳机里重播，不会发给队友"));
-        Row(nameof(HotkeyConfig.ToggleReceive), T("停止 / 恢复中文播报"), T("队友原声照常能听到"));
+        Row(nameof(HotkeyConfig.HoldRawVoice), T("按住说原声（不翻译）"), T("按住时直接发送你的原声，译音暂停；松开后继续播，并把你说的话记进控制台和历史。"));
+        Row(nameof(HotkeyConfig.HoldOriginal), T("按住听原声"), T("暂停翻译播报，队友原声恢复正常音量"));
+        Row(nameof(HotkeyConfig.ReplayLast), T("重播上一句译音"), T("只在自己耳机里重播，不会发给队友"));
+        Row(nameof(HotkeyConfig.ToggleReceive), T("停止 / 恢复翻译播报"), T("队友原声照常能听到"));
         Row(nameof(HotkeyConfig.FlagLast), T("刚才那句不对"), T("标记最近一句（响提示音），停止后在复盘中处理"));
         Row(nameof(HotkeyConfig.SoundWheel), T("语音包轮盘"), T("按住打开轮盘，滑动选择后松开发送；停在中间松开为取消或停止。游戏视角会略有移动。"));
         Row(nameof(HotkeyConfig.OverlayEdit), T("编辑浮窗"), T("可拖动、缩放并调整样式，再按一次锁定"));
