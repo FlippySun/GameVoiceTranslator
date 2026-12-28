@@ -144,6 +144,18 @@ public sealed class TimelineItem : Observable
     /// <summary>识别中：还没确认、可能还会变的尾巴（淡色跟在 Source 后面）。</summary>
     public string Tail { get => _tail; set { if (Set(ref _tail, value)) RaiseTexts(); } }
     public string Translation { get => _translation; set { if (Set(ref _translation, value)) RaiseTexts(); } }
+
+    private string _draft = "", _draftTail = "";
+
+    /// <summary>队友还没说完时的草稿译文：稳定部分和可能还会变的尾巴。正式译文出来后不再显示。</summary>
+    public void SetDraft(string stable, string tail)
+    {
+        _draft = stable;
+        _draftTail = tail;
+        RaiseTexts();
+    }
+
+    private bool HasDraft => string.IsNullOrEmpty(Translation) && State is ItemState.Listening or ItemState.Translating && _draft.Length + _draftTail.Length > 0;
     public string Note { get => _note; set { if (Set(ref _note, value)) RaiseTexts(); } }
     public ItemState State { get => _state; set { if (Set(ref _state, value)) RaiseTexts(); } }
 
@@ -171,22 +183,24 @@ public sealed class TimelineItem : Observable
     /// <summary>浮窗淡出用。</summary>
     public double Opacity { get => _opacity; set => Set(ref _opacity, value); }
 
-    /// <summary>大字：有译文显示译文（这才是对方听到 / 我听到的内容），否则显示正在识别的原文。</summary>
+    /// <summary>大字：有译文显示译文（这才是对方听到 / 我听到的内容），其次是草稿译文，否则显示正在识别的原文。</summary>
     public string Primary => !string.IsNullOrEmpty(Translation) ? Translation
         : IsSystem ? Note
+        : HasDraft ? _draft
         : !string.IsNullOrEmpty(Source) ? Source
         : string.IsNullOrEmpty(PendingTail) ? "…" : "";
 
-    /// <summary>大字后面淡色显示的部分：正在听、还没确认的文字。</summary>
-    public string PendingTail => State == ItemState.Listening && string.IsNullOrEmpty(Translation) && !IsSystem ? _tail : "";
+    /// <summary>大字后面淡色显示的部分：草稿译文里还会变的尾巴，或正在听、还没确认的文字。</summary>
+    public string PendingTail => HasDraft ? _draftTail
+        : State == ItemState.Listening && string.IsNullOrEmpty(Translation) && !IsSystem ? _tail : "";
 
     /// <summary>小字：原文。</summary>
-    public string Secondary => !string.IsNullOrEmpty(Translation) ? Source : "";
+    public string Secondary => !string.IsNullOrEmpty(Translation) ? Source : HasDraft ? Source + _tail : "";
 
     public bool HasSecondary => !string.IsNullOrEmpty(Secondary);
 
     // 中文和日语共用汉字但字形不同：大字、小字各按自己的语种选字体（系统提示跟界面语言）
-    public XmlLanguage PrimaryCulture => IsSystem ? UiCulture.Of(Loc.Instance.Language) : CultureOf(string.IsNullOrEmpty(Translation) ? 0 : 1);
+    public XmlLanguage PrimaryCulture => IsSystem ? UiCulture.Of(Loc.Instance.Language) : CultureOf(string.IsNullOrEmpty(Translation) && !HasDraft ? 0 : 1);
     public XmlLanguage SecondaryCulture => CultureOf(0);
 
     /// <param name="side">“zh&gt;en”里的第几个：0 原话，1 译文。</param>
@@ -305,6 +319,8 @@ public sealed class TimelineStore
         var key = (e.Channel, e.UtteranceId);
         if (!_index.TryGetValue(key, out var item))
         {
+            // 迟到的草稿（那句已经被清掉了）不要再造出一张卡片
+            if (e.Kind == SubtitleKind.Draft) return;
             item = new TimelineItem(e.Channel, e.UtteranceId) { Session = Session, Languages = e.Channel == "发送" ? SendLanguages : ReceiveLanguages };
             _index[key] = item;
             Add(item);
@@ -314,6 +330,9 @@ public sealed class TimelineStore
         {
             case SubtitleKind.Partial:
                 if (item.State is ItemState.Listening) { item.Source = e.Text; item.Tail = e.Tail; }
+                break;
+            case SubtitleKind.Draft:
+                item.SetDraft(e.Text, e.Tail);
                 break;
             case SubtitleKind.Source:
                 item.Source = e.Text;

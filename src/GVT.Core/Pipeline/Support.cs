@@ -175,8 +175,9 @@ public sealed class UsageMeter(BudgetConfig budget)
 /// Holding：译音准备好了，正在“发出前等一下”（HoldMs 毫秒后开始播）；Playing：等待结束，开始播给队友（只在设了等待时出现）。
 /// Raw：原声直接发给队友的一段（Text 是识别出的原话，没识别出来是“原声 N 秒”；Pending 表示还在识别）。
 /// Heard：队友说的就是我要听的语言（设置里选了不翻译），只记录原话。
+/// Draft：队友话还没说完时的草稿译文（Text 是稳定部分，Tail 是还可能变的部分），正式译文出来后被覆盖。
 /// </summary>
-public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker, Holding, Playing, Raw, Heard }
+public enum SubtitleKind { Partial, Source, Translation, Info, Dropped, Error, Speaker, Holding, Playing, Raw, Heard, Draft }
 
 public sealed record SubtitleEvent(string Channel, long UtteranceId, SubtitleKind Kind, string Text, DateTime At)
 {

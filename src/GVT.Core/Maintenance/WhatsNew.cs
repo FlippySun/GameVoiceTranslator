@@ -18,6 +18,12 @@ public static class WhatsNew
 
     private static IReadOnlyList<VersionHighlights> All => new VersionHighlights[]
     {
+        new(new Version(1, 1, 1), new Highlight[]
+        {
+            new("\uE8BD", T("长句边听边出译文"), T("队友话还没说完，浮窗就先出译文；淡色部分可能还会变")),
+            new("\uE76E", T("译音带上情绪"), T("激动、生气、慌张、喊叫时，队友听到的声音也带上")),
+            new("\uE724", T("长句分段发给队友"), T("打开“边说边翻”后，按着键说话时说完的分句就先发出去")),
+        }),
         new(new Version(1, 1, 0), new Highlight[]
         {
             new("\uE774", T("中英日韩互相翻译"), T("在控制台上分别选：你说什么、队友听什么、队友说什么、你听什么")),

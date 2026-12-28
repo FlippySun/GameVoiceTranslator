@@ -228,6 +228,13 @@
                                 <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '你喊得又响又急时，译音也读得更快、更响。音色不变，不另收费。旧版 Qwen3 音色不支持。'}"/>
                             </StackPanel>
                         </DockPanel>
+                        <DockPanel Style="{StaticResource SettingRow}">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Toggle}" IsChecked="{Binding Emotion}" VerticalAlignment="Center" AutomationProperties.Name="{l:T '译音带上我的情绪'}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{l:T '译音带上我的情绪'}" Style="{StaticResource SettingLabel}" Margin="0"/>
+                                <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '按你说的话和音量判断激动、生气、慌张、喊叫等情绪，让队友听到的声音也带上；平静的话不变。听不出只靠语气表达的讽刺或低落。只支持 qwen-audio 系列音色（含个人音色）。'}"/>
+                            </StackPanel>
+                        </DockPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,6">
                             <TextBlock Text="{l:T '自定义风格'}" Style="{StaticResource SettingLabel}" Margin="0"/>
                             <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '可选。用英文描述语气，如 Speak like a calm squad leader。填写后覆盖说话风格。'}"/>

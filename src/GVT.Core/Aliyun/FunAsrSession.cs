@@ -235,20 +235,6 @@ public sealed class FunAsrSession : ISentenceAsr
         }
     }
 
-    public string FinalTextExcept(IReadOnlySet<long> sentenceIds)
-    {
-        if (sentenceIds.Count == 0) return FinalText();
-        float[] pcm;
-        lock (_pcm) pcm = _pcm.ToArray();
-        lock (_lock)
-        {
-            var ids = _finals.Keys.Where(id => !sentenceIds.Contains(id)).ToList();
-            if (ids.All(_finalWords.ContainsKey))
-                return string.Join(" ", ids.Select(id => GVT.Core.Pipeline.PauseRestorer.Restore(_finalWords[id], pcm))).Trim();
-            return string.Concat(ids.Select(id => _finals[id])).Trim();
-        }
-    }
-
     private string CurrentText(bool includePartial)
     {
         lock (_lock)

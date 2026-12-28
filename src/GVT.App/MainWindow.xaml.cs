@@ -122,6 +122,7 @@ public partial class MainWindow : Window, IShell
         _overlay.StyleChanged += () => Dispatcher.BeginInvoke(() => { _overlayVm.Sync(); _cfg.Save(); });
         _overlay.EditModeChanged += editing => Dispatcher.BeginInvoke(() => _overlayVm.OnEditModeChanged(editing));
         _overlayVm.HotkeysChanged += () => { _homeVm.Refresh(); _soundboardVm.RefreshWheel(); };
+        _overlayVm.DraftSubtitlesChanged += on => _host.Engine?.SetDraftSubtitles(on);
 
         _settingsVm.AutoCheckEnabled += () => _ = AutoCheckUpdateAsync();
         _settingsVm.CheckUpdateRequested += () => _ = CheckUpdateAsync(manual: true);
@@ -555,6 +556,9 @@ public partial class MainWindow : Window, IShell
         _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Translation, "我倒在楼梯那儿了，能拉我一下吗？", DateTime.Now) { AskedYou = true });
         _timeline.Apply(new SubtitleEvent("接收", 4, SubtitleKind.Speaker, "B", DateTime.Now));
         _timeline.Apply(new SubtitleEvent("接收", 3, SubtitleKind.Partial, "where is the exfil", DateTime.Now));
+        // 队友长句还没说完：草稿译文，尾巴淡色
+        _timeline.Apply(new SubtitleEvent("接收", 5, SubtitleKind.Partial, "They're pushing from the roof, two of them, and", DateTime.Now) { Tail = " one has a sniper" });
+        _timeline.Apply(new SubtitleEvent("接收", 5, SubtitleKind.Draft, "他们从屋顶压过来了，两个人，", DateTime.Now) { Tail = "还有一个拿着狙" });
         var tone = Enumerable.Range(0, 24000).Select(i => 0.1f * MathF.Sin(i * 0.05f)).ToArray();
         _timeline.AttachAudio("发送", 2, tone, 48000);
         _timeline.AttachAudio("接收", 1, tone, 48000);

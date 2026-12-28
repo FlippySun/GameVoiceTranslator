@@ -53,7 +53,22 @@ public sealed partial class QwenTranslator : ITranslator
     /// <summary>每个请求的用量（DashScopeServices 接上）。</summary>
     internal Action<Charge>? OnCharge { get; init; }
 
-    public async Task<TranslationResult> TranslateAsync(string text, Direction direction, IReadOnlyList<string> recentContext, CancellationToken ct)
+    public Task<TranslationResult> TranslateAsync(string text, Direction direction, IReadOnlyList<string> recentContext, CancellationToken ct)
+        => TranslateAsync(text, direction, recentContext, tone: false, ct);
+
+    public Task<TranslationResult> TranslateWithToneAsync(string text, Direction direction, IReadOnlyList<string> recentContext, CancellationToken ct)
+        => TranslateAsync(text, direction, recentContext, tone: true, ct);
+
+    /// <summary>语音合成认得的情绪标签（平静不加标签）。</summary>
+    private static readonly string[] Emotions = ["excited", "angry", "panicked", "shouting", "sad", "amazed", "sarcastic"];
+
+    // 追加在翻译提示词后面，只在发给队友、开了情绪播报时用；不改译文本身的要求
+    private const string ToneInstruction =
+        "Also add \"e\" to that JSON: the speaker's emotion as the words themselves show it, one of \"neutral\", \"excited\", \"angry\", " +
+        "\"panicked\", \"shouting\", \"sad\", \"amazed\", \"sarcastic\". Ordinary callouts, questions and chat are \"neutral\"; " +
+        "pick another only when the wording clearly shows it. \"e\" never changes the translation.";
+
+    private async Task<TranslationResult> TranslateAsync(string text, Direction direction, IReadOnlyList<string> recentContext, bool tone, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(_cfg.RequestTimeoutMs);
@@ -66,13 +81,15 @@ public sealed partial class QwenTranslator : ITranslator
             }
 
             var (system, user) = BuildLlmMessages(text, direction, recentContext);
+            if (tone) system += ToneInstruction;
             var messages = new List<object> { new { role = "system", content = system }, new { role = "user", content = user } };
             var (c1, in1, out1) = await CompleteAsync(_cfg.LlmModel, LlmBody(messages), timeout.Token).ConfigureAwait(false);
             var (t1, conf1) = ParseJson(c1);
             t1 = Clean(t1);
             var keep = _glossary.KeepOriginalWords();
             var problem = conf1 is TranslationConfidence.Garbled ? null : Problem(text, t1, direction, keep) ?? InventedProblem(text, t1, direction);
-            if (problem == null) return new TranslationResult(t1, in1, out1, conf1);
+            var emotion = tone ? ParseEmotion(c1) : "";
+            if (problem == null) return new TranslationResult(t1, in1, out1, conf1) { Emotion = emotion };
 
             // 译文混进了另一种语言、只剩一串数字、或者凭空多出原句没有的游戏词：指出问题让模型重翻一次
             Log.Info($"译文不合格（{problem}），重翻：{text} → {t1}");
@@ -84,7 +101,7 @@ public sealed partial class QwenTranslator : ITranslator
             // 重翻后还是多出了原句没有的词：照常播报，但标成“可能是……”
             if (result.Confidence == TranslationConfidence.High && InventedProblem(text, result.Text, direction) != null)
                 result = result with { Confidence = TranslationConfidence.Low };
-            return result;
+            return result with { Emotion = emotion };
         }
         catch (DashScopeException ex) when (ex.Message.Contains("data_inspection_failed"))
         {
@@ -264,6 +281,14 @@ public sealed partial class QwenTranslator : ITranslator
         {
             return (content, TranslationConfidence.High);
         }
+    }
+
+    /// <summary>取回复里的 "e"：认得的情绪标签原样返回，平静、没给或格式不对都是空串。</summary>
+    internal static string ParseEmotion(string content)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(content, "\"e\"\\s*:\\s*\"([A-Za-z]+)\"");
+        var e = m.Success ? m.Groups[1].Value.ToLowerInvariant() : "";
+        return Emotions.Contains(e) ? e : "";
     }
 
     /// <summary>只挑出这句话里真正出现的术语，避免整张术语表把模型往“撤离”之类的词上带。</summary>

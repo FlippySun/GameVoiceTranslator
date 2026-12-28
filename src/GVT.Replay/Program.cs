@@ -178,6 +178,15 @@ try
             return await ReleaseProbe.RunAsync(args, cfg, () => TermStore.LoadActive(cfg).HotwordsFor(Direction.ZhToEn), () => SecretStore.GetApiKey()!);
         case "tone":
             return await ToneProbe.RunAsync(cfg, Opt("--out", "samples/tone"));
+        case "emotion":
+            return await EmotionProbe.RunAsync(cfg, Opt("--out", "samples/emotion"));
+        case "segments" when args.Length > 1:
+            return await SegmentProbe.RunAsync(cfg, TermStore.LoadActive(cfg), Services().Item2, args[1],
+                Opt("--silence", "200,300,400,700").Split(',').Select(int.Parse).ToArray(), double.Parse(Opt("--min-seconds", "4")),
+                Opt("--since", "20261226"), Opt("--out", "samples/segments"), Flag("--reuse"), Opt("--translate", ""), int.Parse(Opt("--par", "6")),
+                Opt("--local-pause", "200,300,400").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray());
+        case "emotion-labels":
+            return await EmotionProbe.LabelsAsync(Services().Item2.Translator, Path.Combine(Log.LogDirectory, "utterances"));
         case "review":
             return await ReviewProbe.RunAsync(cfg, Services().Item2, Opt("--session", "") is { Length: > 0 } csv ? csv : null, int.Parse(Opt("--sample", "0")),
                 Opt("--model", GVT.Core.Feedback.SessionReview.Model), Opt("--out", "") is { Length: > 0 } outPath ? outPath : null);
@@ -511,7 +520,7 @@ async Task<int> RunPipeline(string wavDir, bool fast)
         CheckMainLanguage = !isSend && cfg.Receive.AsrEnglishCheck && Qwen3AsrRealtimeSession.Handles(cfg.Receive.AsrModel),
         // 1.0.5 接收方向提速（--no-spec / --no-quick 关掉做对比；快查不用本机快取，结果可重复）
         Speculate = !isSend && useVad && !Flag("--no-spec"),
-        MaxSpeculations = cfg.Receive.MaxSpeculationsPerUtterance,
+        MaxSpeculations = int.Parse(Opt("--max-spec", cfg.Receive.MaxSpeculationsPerUtterance.ToString())),
         Quick = !isSend && !Flag("--no-quick") ? new QuickTranslations(glossary, null) { Direction = direction } : null,
         ClipCache = !isSend && !Flag("--no-quick") ? new SpeechClipCache() : null,
     }, svc, player, usage);
@@ -525,8 +534,13 @@ async Task<int> RunPipeline(string wavDir, bool fast)
     TaskCompletionSource<LatencyRecord>? waiting = null;
     ch.Completed += r => { csv.Append(r); records.Add(r); waiting?.TrySetResult(r); };
     var showPartials = Flag("--partials");
+    // --drafts：打开边听边出译文，打印每版草稿和终稿出现的时间（从开始说话算起）
+    var speaking = new Stopwatch();
+    ch.Options.Drafts = !isSend && Flag("--drafts");
     ch.Subtitle += e =>
     {
+        if (ch.Options.Drafts && e.Kind == SubtitleKind.Draft) Console.WriteLine($"   +{speaking.Elapsed.TotalSeconds:F1}s 草稿 {e.Text}｜{e.Tail}");
+        if (ch.Options.Drafts && e.Kind == SubtitleKind.Translation) Console.WriteLine($"   +{speaking.Elapsed.TotalSeconds:F1}s 终稿 {e.Text}");
         if (e.Kind is SubtitleKind.Error or SubtitleKind.Dropped) Console.WriteLine($"   ! {e.Text}");
         else if (showPartials && e.Kind is SubtitleKind.Partial) Console.WriteLine($"   … {e.Text}［{e.Tail}］");
         else if (showPartials && e.Kind is SubtitleKind.Source) Console.WriteLine($"   = {e.Text}");
@@ -556,7 +570,7 @@ async Task<int> RunPipeline(string wavDir, bool fast)
         {
             PauseMs = Math.Clamp(cfg.Receive.SpeculateAfterSilenceMs, 64, Math.Max(64, cfg.Vad.EndSilenceMs - 64)),
         };
-        vad.SpeechStart += pre => ch.BeginUtterance(pre);
+        vad.SpeechStart += pre => { speaking.Restart(); ch.BeginUtterance(pre); };
         vad.SpeechAudio += a => ch.PushAudio(a);
         vad.SpeechPause += ms => ch.SpeechPaused(ms);
         vad.SpeechResume += () => ch.SpeechResumed();

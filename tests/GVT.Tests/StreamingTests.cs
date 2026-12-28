@@ -35,7 +35,6 @@ public class StreamingTests
             if (Tail != null) lock (_finals) _finals[_finals.Count == 0 ? 1 : _finals.Keys.Max() + 1] = Tail;
             return Task.FromResult(All());
         }
-        public string FinalTextExcept(IReadOnlySet<long> ids) { lock (_finals) return string.Concat(_finals.Where(kv => !ids.Contains(kv.Key)).Select(kv => kv.Value)); }
         public void Abort() { }
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
@@ -153,6 +152,50 @@ public class StreamingTests
     }
 
     [Fact]
+    public async Task LongSentence_IsSentClauseByClause_WithoutAPause()
+    {
+        var (ch, player, svc, asr, done, _) = Make();
+        ch.BeginUtterance(new float[160]);
+        asr.Interim("我开一架飞机过去，你把");            // 后面刚接着说了两个字：还不发
+        asr.Interim("我开一架飞机过去，你把我放到");
+        await WaitUntil(() => { lock (svc.T.Seen) return svc.T.Seen.Count == 1; });
+        Assert.Equal("我开一架飞机过去，", svc.T.Seen[0]);
+        asr.Tail = "我开一架飞机过去，你把我放到空军基地。";
+        ch.EndUtterance();
+        await DrainAsync(player, () => { lock (done) return done.Count == 2; });
+        // 松键后只翻没发过的部分
+        lock (svc.T.Seen) Assert.Equal(new[] { "我开一架飞机过去，", "你把我放到空军基地。" }, svc.T.Seen);
+    }
+
+    [Theory]
+    // 逗号处：分句够长、后面接着说了、连续两次一致才发
+    [InlineData("我开一架飞机过去，你把我", "我开一架飞机过去，你", false, "我开一架飞机过去，")]
+    [InlineData("我开一架飞机过去，你把我", "", false, "")]                       // 第一次看到
+    [InlineData("我开一架飞机过去，你", "我开一架飞机过去，你", false, "")]        // 后面还没接几个字
+    [InlineData("好的兄弟，我们走吧", "好的兄弟，我们走", false, "")]              // 分句太短
+    [InlineData("如果你过来的话，记得带烟雾弹", "如果你过来的话，记得带", false, "")] // 条件句，主句在后面
+    [InlineData("但是因为我的任务没做，我只能买", "但是因为我的任务没做，我只", false, "")]
+    // 停顿处（识别给了分句终稿）
+    [InlineData("别冲。", "", true, "别冲。")]
+    [InlineData("然后。", "", true, "")]
+    [InlineData("霰弹枪是。", "", true, "")]
+    [InlineData("一个中国的。", "", true, "")]
+    [InlineData("呃。", "", true, "")]
+    public void NextSegment(string pending, string previous, bool paused, string expected)
+        => Assert.Equal(expected, TranslationChannel.NextSegment(pending, previous, "zh", paused, clauses: true));
+
+    [Fact]
+    public void NextSegment_WithoutClauses_OnlyCutsAtPauses()
+        => Assert.Equal("", TranslationChannel.NextSegment("我开一架飞机过去，你把我", "我开一架飞机过去，你", "zh", paused: false, clauses: false));
+
+    [Theory]
+    [InlineData("你。之前那个车。", "之前那个车。")]
+    [InlineData("是。 啊，这是什么鬼？", "啊，这是什么鬼？")]
+    [InlineData("你。", "你。")]          // 只说了这个就原样保留
+    [InlineData("你好吗？", "你好吗？")]
+    public void TrimStray(string text, string expected) => Assert.Equal(expected, TranslationChannel.TrimStray(text));
+
+    [Fact]
     public async Task FillerOnlySentence_IsNotSentEarly()
     {
         var (ch, player, svc, asr, done, _) = Make();
@@ -225,6 +268,9 @@ public class StreamingTests
     [InlineData("左边二楼有人。别冲", "左边二楼有人。", "别冲")]
     [InlineData("左边二楼有人，别冲", "左边二楼有人。", "别冲")]   // 重新识别时标点不一样
     [InlineData("别冲", "", "别冲")]
+    [InlineData("我们去空军基地吧，你把我放下", "我们去空军基地，", "吧，你把我放下")]
+    [InlineData("我们就去空军基地，你把我放下", "我们去空军基地，", "你把我放下")]   // 识别后来在前面多认出一个字
+    [InlineData("左边二楼有人。", "左边二楼有人。", "")]
     public void RemoveSpokenPrefix(string text, string spoken, string expected)
         => Assert.Equal(expected, TranslationChannel.RemoveSpokenPrefix(text, spoken));
 }

@@ -171,6 +171,7 @@ public sealed class Engine : IDisposable
             StreamSentences = c.StreamWhileHolding && c.Gate == GateMode.PushToTalk && SupportsStreamWhileHolding(c.AsrModel),
             Urgency = new UrgencyMeter(),
             MatchTone = c.UrgentTone,
+            Emotion = c.Emotion,
         }, _services, player, _usage) { Enabled = c.Enabled };
         _sendWanted = c.Enabled;
         Wire(Send);
@@ -260,6 +261,7 @@ public sealed class Engine : IDisposable
             CatchUp = c.SpeedUpWhenBehind,
             AddressedToMe = c.AlertWhenAsked ? IsAddressedToMe : null,
             Speculate = c.SpeculativeTranslate,
+            Drafts = c.DraftSubtitles,
             MaxSpeculations = c.MaxSpeculationsPerUtterance,
             Quick = Quick = c.QuickCallouts ? new QuickTranslations(_glossary, LoadTranslationCache()) { Direction = incoming } : null,
             ClipCache = c.QuickCallouts ? new SpeechClipCache() : null,
@@ -780,6 +782,7 @@ public sealed class Engine : IDisposable
         {
             Send.Options.Tts = _cfg.Send.ToTts(_cfg.DashScope.TtsModel, Languages.Send);
             Send.Options.MatchTone = _cfg.Send.UrgentTone;
+            Send.Options.Emotion = _cfg.Send.Emotion;
         }
         if (Receive != null) Receive.Options.Tts = _cfg.Receive.ToTts(_cfg.DashScope.TtsModel, Languages.Hear);
     }
@@ -787,6 +790,11 @@ public sealed class Engine : IDisposable
     public void SetCatchUp(bool on)
     {
         if (Receive != null) Receive.Options.CatchUp = on;
+    }
+
+    public void SetDraftSubtitles(bool on)
+    {
+        if (Receive != null) Receive.Options.Drafts = on;
     }
 
     private bool IsAddressedToMe(string said) => AddressedToMe.Check(said, PlayerNames.Mine(_glossary.Entries, Languages.Mate));

@@ -76,6 +76,7 @@ public sealed partial class VoiceViewModel : PageViewModel
     [ObservableProperty][NotifyPropertyChangedFor(nameof(DesignButtonText))] private bool _designing;
     [ObservableProperty] private bool _perSpeaker;
     [ObservableProperty] private bool _urgentTone;
+    [ObservableProperty] private bool _emotion;
     [ObservableProperty] private bool _catchUp;
     [ObservableProperty] private bool _askedAlert;
     /// <summary>页面上的两个标签：队友听到的声音 / 我听到的声音。</summary>
@@ -103,6 +104,7 @@ public sealed partial class VoiceViewModel : PageViewModel
         SendInstruction = c.Send.CustomInstruction;
         PerSpeaker = c.Receive.PerSpeakerVoices;
         UrgentTone = c.Send.UrgentTone;
+        Emotion = c.Send.Emotion;
         CatchUp = c.Receive.SpeedUpWhenBehind;
         AskedAlert = c.Receive.AlertWhenAsked;
         var choices = VoiceCatalog.ReceiveCards(hear).Where(v => !v.Name.Contains("旧版"))
@@ -153,6 +155,7 @@ public sealed partial class VoiceViewModel : PageViewModel
     partial void OnSendInstructionChanged(string value) { if (!Loading) { S.Config.Send.CustomInstruction = value.Trim(); Apply(); } }
 
     partial void OnUrgentToneChanged(bool value) { if (!Loading) { S.Config.Send.UrgentTone = value; Apply(); } }
+    partial void OnEmotionChanged(bool value) { if (!Loading) { S.Config.Send.Emotion = value; Apply(); } }
     partial void OnCatchUpChanged(bool value) { if (!Loading) { S.Config.Receive.SpeedUpWhenBehind = value; Apply(); } }
     partial void OnAskedAlertChanged(bool value) { if (!Loading) { S.Config.Receive.AlertWhenAsked = value; Apply(); } }
 

@@ -23,7 +23,7 @@ public sealed class AppConfig
     public GeneralConfig General { get; set; } = new();
     /// <summary>设置升级到第几版（老配置文件没有这个字段 = 0）。见 Upgrade。</summary>
     public int SettingsRevision { get; set; }
-    public const int CurrentSettingsRevision = 3;
+    public const int CurrentSettingsRevision = 4;
     public TermsConfig Terms { get; set; } = new();
     public UpdateConfig Update { get; set; } = new();
     public SoundboardConfig Soundboard { get; set; } = new();
@@ -167,6 +167,11 @@ public sealed class AppConfig
             }
 
             bool IsClassic(string id) => CustomVoices.Any(v => v.IsClone && v.SampleVersion < 2 && string.Equals(v.Id, id, StringComparison.OrdinalIgnoreCase));
+        }
+        if (SettingsRevision < 4)
+        {
+            // 1.1.1：先翻的次数从 2 提到 4（两次常被还没出全的文字用掉，停顿后用得上的只有约四成）
+            if (Receive.MaxSpeculationsPerUtterance == 2) Receive.MaxSpeculationsPerUtterance = 4;
         }
         SettingsRevision = CurrentSettingsRevision;
     }
@@ -373,6 +378,8 @@ public sealed class SendConfig
     public double TtsRate { get; set; } = 1.05;
     /// <summary>语气跟着你走：按住说话时喊得急（比你平时响很多，或又响又快），这句英文读得快一点、响一点。音色和内容不变。</summary>
     public bool UrgentTone { get; set; } = true;
+    /// <summary>译音带情绪：激动、生气、慌张等时让队友听到的声音也带上（只有 qwen-audio 系列音色支持）。</summary>
+    public bool Emotion { get; set; } = true;
     /// <summary>发给队友某种语言时用哪个音色。没单独选过时：个人音色会说各种语言就继续用自己的声音，否则用那种语言的默认音色。</summary>
     public string VoiceFor(string language)
     {
@@ -472,7 +479,9 @@ public sealed class ReceiveConfig
     /// <summary>停顿多久就先翻（毫秒），应小于 Vad.EndSilenceMs。</summary>
     public int SpeculateAfterSilenceMs { get; set; } = 200;
     /// <summary>一句话最多推测几次（停顿后中间结果又变了会再推测一次）。</summary>
-    public int MaxSpeculationsPerUtterance { get; set; } = 2;
+    public int MaxSpeculationsPerUtterance { get; set; } = 4;
+    /// <summary>边听边出中文：队友说长句时，不等说完就在浮窗上显示草稿译文（快档模型），说完后换成正式译文。</summary>
+    public bool DraftSubtitles { get; set; } = true;
     /// <summary>短报点快查：三个词以内的常见报点直接查报点表、术语和本机快取，不调用翻译模型。</summary>
     public bool QuickCallouts { get; set; } = true;
 

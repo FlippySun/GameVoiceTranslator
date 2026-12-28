@@ -31,13 +31,14 @@
 - **队友叫你、问你时提醒**：队友叫你的名字、问你或请你帮忙时，播报前先响一声，这句在对话和浮窗里高亮。在“术语 → 我和队友”填上游戏 ID 和你那种语言的叫法，名字在翻译里保留原样。
 - **本局总结**：停止翻译后弹出时长、花费、双方句数和延迟，可以导出对话记录（文本或 CSV），或让 AI 总结这一局（点了才请求，按量计费，很便宜）。
 - **赛后复盘**：停止翻译后用更准的离线识别把这一局的录音重听一遍，挑出最可疑的约 10 句请你判对错，反复听错的词一键加进术语；游戏里按 F5 记下“刚才那句不对”。
-- **语气跟着你**：按住说话时喊得急，译音也读得急一点（语速和音量，音色不变）；队友连着说、播报排队时自动读快一点。
+- **语气跟着你**：激动、生气、慌张地说，队友听到的译音也带上情绪；喊得急时读得急一点（语速和音量，音色不变）；队友连着说、播报排队时自动读快一点。
+- **长句边听边看**：队友话还没说完，浮窗就先出译文（淡色部分可能还会变），说完换成正式译文，播报不变。
 - **语音包**：自带 38 段常用梗音频，点一下就放给队友听，也可以拖入自己的音频；设一个轮盘键，游戏里按住它滑动鼠标就能发，不用切窗口。
 - **区分不同队友（试验）**：在本机按声音特征把队友分成“队友 A / B / C”并用颜色标出，可以改名，也可以让不同队友用不同的音色。声纹只在内存里，不上传。
 - **对话记录里直接纠错**：鼠标移到某句话上点“反馈”，标记听错、翻错、不该跳过，或者直接改正这个词以后该怎么翻，下一句就生效。
 - **断线自己接上**：耳机、麦克风拔掉再插回，或者断网又恢复，翻译自动继续，不用重新点开始。只等原来那个设备回来，绝不偷偷换成别的设备。
 - **防误播**：只是附和的语气词（yeah / okay）、半截话、听不清的碎片不播报；翻译没把握时提示“可能是……”；译文混入别的语言会自动重翻。
-- **边说边翻（可选）**：按住说话期间每说完一句就先发给队友，长话不用等到松键。
+- **边说边翻（可选）**：按住说话期间每说完一个分句（停顿约 0.4 秒，或说到逗号）就先发给队友，长话不用等到松键。发出去的撤不回来。
 - **按住说原声**：按住鼠标后侧键说话时，原声直接发给队友、不翻译（例如和听得懂你的队友说话、喊名字）。音量自动对齐译音，长句说到后面变轻也会提起来。松开后这段话记成文字卡片，可以回看和重听（识别按量计费，很便宜）。
 - **两个音量滑块**：在控制台分别调队友听到的音量（译音和原声一起）和你听到的音量（队友原声和翻译播报一起），拖动立即生效。
 - **中文 / English / 日本語 / 한국어 界面**：第一次打开跟随系统语言（这四种以外用英文），之后在左下角随时换；安装包也有这四种语言。
@@ -193,7 +194,7 @@
 ## 已知问题
 
 - **声音设计不支持日语和韩语**：按阿里云官方文档，用一句话“设计”声音时，声音描述只支持中文或英文，暂时不支持日语和韩语。
-- **个人音色还不能模仿情绪**：声音复刻用的 Qwen 模型目前不支持模仿说话时的情绪，所以这项功能暂时没有（现在只能跟着你的语速和音量）。后续版本会尝试接入更多其他厂商的模型。
+- **情绪只能按内容和音量判断**：声音复刻模型不能照着你的原声模仿语气；译音的情绪是按你说的话和喊得急不急选的，只靠语气表达的讽刺或低落听不出来。Qwen3 和旧版 CosyVoice 音色不带情绪。
 
 ## 参与开发
 
@@ -246,7 +247,7 @@ installer/        Inno Setup 安装包脚本
 
 ## English
 
-**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. It works between Chinese, English, Japanese and Korean in any direction: you pick what you speak, what your teammates hear, what they speak and what you hear. For example, you speak Chinese and your teammates hear natural English in game voice chat; they speak Japanese and you hear Chinese in your headphones, while game audio stays untouched. When both sides of a direction use the same language, nothing is translated: your own voice goes out, and their lines only show up as text. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs such as Overwatch and Rainbow Six Siege can be downloaded in the app) and switches to the right pack when you launch a game. It answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, includes a soundboard with a hold-to-open mouse wheel, chimes when a teammate calls your name or asks you something, speaks your translation a bit faster and louder when you shout, shows a session summary when you stop (stats, transcript export, an optional AI recap) and lets you review it with a more accurate offline recognizer, can speak the translation in your own voice (experimental), can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases.
+**GameVoiceTranslator** is a Windows app for real-time, two-way voice translation in multiplayer games. It works between Chinese, English, Japanese and Korean in any direction: you pick what you speak, what your teammates hear, what they speak and what you hear. For example, you speak Chinese and your teammates hear natural English in game voice chat; they speak Japanese and you hear Chinese in your headphones, while game audio stays untouched. When both sides of a direction use the same language, nothing is translated: your own voice goes out, and their lines only show up as text. It routes audio through two virtual audio cables (VB-Audio VB-CABLE and Hi-Fi Cable, downloaded from the official site on demand), and uses Alibaba Cloud Model Studio (DashScope) for streaming ASR, LLM translation and TTS. It ships game terminology packs (Call of Duty, Delta Force, CS2, VALORANT, Apex Legends, PUBG and Marvel Rivals built in; community packs such as Overwatch and Rainbow Six Siege can be downloaded in the app) and switches to the right pack when you launch a game. It answers short callouts instantly from a lookup table and translates while a teammate pauses to cut latency, shows a draft translation of long sentences while a teammate is still talking, can send your own long sentences in parts while you still hold push-to-talk (off by default; what has been sent cannot be taken back), lets your translated voice sound excited, angry or panicked when you do (qwen-audio voices), includes a soundboard with a hold-to-open mouse wheel, chimes when a teammate calls your name or asks you something, speaks your translation a bit faster and louder when you shout, shows a session summary when you stop (stats, transcript export, an optional AI recap) and lets you review it with a more accurate offline recognizer, can speak the translation in your own voice (experimental), can tell teammates apart with an on-device speaker-embedding model, phrases translations the way native gamers actually talk (Fast / Balanced / Natural styles), lets you cancel a misheard sentence by double-clicking push-to-talk before it is sent, lets you correct any line right in the conversation view, and updates itself from GitHub Releases.
 
 Before you start, it makes one tiny real request to each service, so a wrong key, an overdue account or a network problem shows up right away, and a three-step sound check confirms that your mic, the translated voice and your teammates' audio all get through. If a headset is unplugged or the network drops, translation picks up again once it is back, without ever switching to a different device. Spending is calculated from the usage the platform reports, with totals for today and this month and an adjustable per-session limit.
 
@@ -255,4 +256,4 @@ Built with C# / .NET 10 / WPF, licensed under GPL-3.0. The interface and install
 **Known issues**
 
 - Voice design (describing a voice in one sentence) only accepts descriptions in Chinese or English, as documented by Alibaba Cloud; Japanese and Korean are not supported.
-- Your cloned personal voice cannot imitate emotion yet, because the Qwen model used for voice cloning does not support it (it only follows how fast and how loud you speak). We plan to try models from other vendors in a later version.
+- Emotion is picked from what you say and how loudly and fast you say it; the voice cannot copy your tone from the audio, so sarcasm or sadness expressed only by tone is missed. Qwen3 and legacy CosyVoice voices carry no emotion.

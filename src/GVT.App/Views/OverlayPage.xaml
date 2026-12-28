@@ -40,6 +40,8 @@
                             <RowDefinition/>
                             <RowDefinition Height="16"/>
                             <RowDefinition/>
+                            <RowDefinition Height="16"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <StackPanel>
                             <DockPanel><TextBlock Text="{Binding FontText, Mode=OneWay}" DockPanel.Dock="Right" Style="{StaticResource T.Caption}"/><TextBlock Text="{l:T '字号'}" Style="{StaticResource FieldLabel}"/></DockPanel>
@@ -56,6 +58,12 @@
                         <CheckBox Grid.Row="2" Grid.Column="2" Style="{StaticResource Toggle}" VerticalAlignment="Bottom" Margin="0,0,0,2" IsChecked="{Binding ShowOriginal}">
                             <TextBlock Text="{l:T '译文下方显示原文'}" Foreground="{StaticResource B.Text}"/>
                         </CheckBox>
+                        <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal">
+                            <CheckBox Style="{StaticResource Toggle}" IsChecked="{Binding DraftSubtitles}" VerticalAlignment="Center">
+                                <TextBlock Text="{l:T '队友长句边听边出译文'}" Foreground="{StaticResource B.Text}"/>
+                            </CheckBox>
+                            <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '队友一句话说了约 1 秒后，不等说完就先出译文：淡色部分可能还会变，说完后换成正式译文。语音播报不受影响；每句会多花一点翻译费用。'}"/>
+                        </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>

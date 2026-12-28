@@ -38,8 +38,6 @@ public interface ISentenceAsr : IAsrSession
 {
     /// <summary>一个分句的终稿（分句 id, 文字）。在识别连接的线程上触发。</summary>
     event Action<long, string>? SentenceFinal;
-    /// <summary>结束后的最终文本，去掉已经单独处理过的分句。</summary>
-    string FinalTextExcept(IReadOnlySet<long> sentenceIds);
 }
 
 /// <summary>一句话的语音合成会话。创建时即开始预连接。</summary>
@@ -54,11 +52,26 @@ public interface ITtsSession : IAsyncDisposable
 /// <summary>Blocked = 平台内容审核拦截了译文（多半是骂人的话）。</summary>
 public enum TranslationConfidence { High, Low, Garbled, Blocked }
 
-public sealed record TranslationResult(string Text, int InputTokens, int OutputTokens, TranslationConfidence Confidence = TranslationConfidence.High);
+public sealed record TranslationResult(string Text, int InputTokens, int OutputTokens, TranslationConfidence Confidence = TranslationConfidence.High)
+{
+    /// <summary>说话人的情绪（语音合成的行内标签名，如 angry、excited）；平静或没判断时是空串。</summary>
+    public string Emotion { get; init; } = "";
+}
 
 public interface ITranslator
 {
     Task<TranslationResult> TranslateAsync(string text, Direction direction, IReadOnlyList<string> recentContext, CancellationToken ct);
+
+    /// <summary>翻译的同时判断说话人的情绪（给译音用），结果在 <see cref="TranslationResult.Emotion"/>。</summary>
+    Task<TranslationResult> TranslateWithToneAsync(string text, Direction direction, IReadOnlyList<string> recentContext, CancellationToken ct)
+        => TranslateAsync(text, direction, recentContext, ct);
+
+    /// <summary>
+    /// 话还没说完时的草稿翻译（只显示在浮窗上）：要快，不追求完美。
+    /// earlier 是同一句话前面已经译好、显示在屏幕上的部分（不要重复翻它）。
+    /// </summary>
+    Task<TranslationResult> DraftAsync(string partial, Direction direction, IReadOnlyList<string> recentContext, string earlier, CancellationToken ct)
+        => TranslateAsync(partial, direction, recentContext, ct);
 
     /// <summary>
     /// 同一段队友语音被识别成了两种读法（自动判断语种得到中文，指定英文得到英文）：判断对方实际说的是不是英文。

@@ -1048,5 +1048,15 @@
   "重新打开翻译程序，或关闭此窗口，即可停止转发。": "Reopen the translator or close this window to stop forwarding.",
   "转发中：{0} → {1}": "Forwarding: {0} → {1}",
   "恢复原声失败：{0}": "Could not restore original voice: {0}",
-  "请在游戏里把“语音聊天输出设备”改回耳机。按回车关闭。": "In the game, set the voice chat output device back to your headphones. Press Enter to close."
+  "请在游戏里把“语音聊天输出设备”改回耳机。按回车关闭。": "In the game, set the voice chat output device back to your headphones. Press Enter to close.",
+  "长句边听边出译文": "Live translation of long sentences",
+  "队友话还没说完，浮窗就先出译文；淡色部分可能还会变": "The overlay starts translating before your teammate finishes; faded text may still change",
+  "译音带上情绪": "Emotion in your translated voice",
+  "激动、生气、慌张、喊叫时，队友听到的声音也带上": "When you're excited, angry, panicked or shouting, teammates hear it too",
+  "长句分段发给队友": "Long sentences reach teammates in parts",
+  "打开“边说边翻”后，按着键说话时说完的分句就先发出去": "With \"Translate while speaking\" on, each finished clause is sent while you still hold the key",
+  "队友长句边听边出译文": "Translate teammates' long sentences live",
+  "队友一句话说了约 1 秒后，不等说完就先出译文：淡色部分可能还会变，说完后换成正式译文。语音播报不受影响；每句会多花一点翻译费用。": "About 1 second into a teammate's sentence, a translation appears before they finish. Faded text may still change; the final translation replaces it. Spoken playback is unaffected. Costs a little extra per long sentence.",
+  "译音带上我的情绪": "Put my emotion into the translated voice",
+  "按你说的话和音量判断激动、生气、慌张、喊叫等情绪，让队友听到的声音也带上；平静的话不变。听不出只靠语气表达的讽刺或低落。只支持 qwen-audio 系列音色（含个人音色）。": "Detects excitement, anger, panic, shouting and more from your words and volume, and adds it to the voice your teammates hear. Calm speech is unchanged. Sarcasm or sadness carried only by tone is not detected. Works with qwen-audio voices only, including your own voice."
 }

@@ -55,10 +55,12 @@ public sealed class ChannelOptions
     public IReadOnlySet<string>? KeepSingleWords { get; set; }
     /// <summary>识别不指定语种时，另开一路指定队友主要语言的识别，纠正认错语种的情况（接收方向，见 ResolveReceiveLanguageAsync）。</summary>
     public bool CheckMainLanguage { get; set; }
-    /// <summary>边说边翻：按住说话期间每识别出一个完整分句就先翻译播出（只对能给出分句终稿的识别有效，即 fun-asr）。</summary>
+    /// <summary>边说边翻：按住说话期间每说完一个分句就先翻译播出（只对能给出分句终稿的识别有效，即 fun-asr）。</summary>
     public bool StreamSentences { get; init; }
-    /// <summary>边说边翻时服务端断句的静音时长（毫秒）。</summary>
-    public int StreamSentenceSilenceMs { get; init; } = 700;
+    /// <summary>边说边翻时服务端断句的静音时长（毫秒）。回放实测：比 400 更短时多出来的碎字变多（GVT.Replay segments）。</summary>
+    public int StreamSentenceSilenceMs { get; init; } = 400;
+    /// <summary>边说边翻时，一口气说下去也在逗号处分段。</summary>
+    public bool StreamClauses { get; init; } = true;
     /// <summary>区分队友（接收方向）：判断每句是哪个队友，按队友选音色、分开翻译上下文。空 = 不区分。</summary>
     public SpeakerTracker? Speakers { get; init; }
     /// <summary>某个队友（标签，判断不了为 null）用哪个音色；空 = 都用 Tts。每句调用，设置改了下一句生效。</summary>
@@ -69,16 +71,26 @@ public sealed class ChannelOptions
     public UrgencyMeter? Urgency { get; init; }
     /// <summary>喊得急的这句，英文读快一点、响一点。可在运行中改，下一句生效。</summary>
     public bool MatchTone { get; set; }
+    /// <summary>译音带情绪（发送方向）：按说的话和喊得急不急，在送去合成的文字前加情绪标签。可在运行中改，下一句生效。</summary>
+    public bool Emotion { get; set; }
     /// <summary>队友这句（英文原文）是不是在找我；是的话播报前响一声。null = 不提醒。可在运行中改。</summary>
     public Func<string, bool>? AddressedToMe { get; set; }
     /// <summary>推测翻译：停顿时（SpeechPaused）先用识别中间结果翻译，最终结果相同就直接用。</summary>
     public bool Speculate { get; init; }
     /// <summary>一句话最多推测几次。</summary>
-    public int MaxSpeculations { get; init; } = 2;
+    public int MaxSpeculations { get; init; } = 4;
     /// <summary>短报点快查（按它自己的方向）；null = 不用。</summary>
     public QuickTranslations? Quick { get; set; }
     /// <summary>快查命中的短句，同一局里再出现时复用合成好的声音；null = 不缓存。</summary>
     public SpeechClipCache? ClipCache { get; init; }
+    /// <summary>边听边出译文（接收方向）：长句还没说完就翻给浮窗看。可在运行中改，下一句生效。</summary>
+    public bool Drafts { get; set; }
+    /// <summary>一句话说了这么久（毫秒）才开始出草稿（中途停顿时不等这么久）。</summary>
+    public int DraftAfterMs { get; init; } = 900;
+    /// <summary>没凑出新的分句时，隔这么久（毫秒）有新字才再翻一次。</summary>
+    public int DraftIntervalMs { get; init; } = 500;
+    /// <summary>多久看一次识别结果（毫秒）。</summary>
+    public int DraftPollMs { get; init; } = 100;
 }
 
 public enum ChannelStage { Off, Idle, Listening, Processing, Speaking, Error }
@@ -87,7 +99,7 @@ public enum ChannelStage { Off, Idle, Listening, Processing, Speaking, Error }
 /// 单个翻译方向：一句话 = 识别 → 翻译 → 合成 → 按顺序播放。
 /// 取消靠 epoch：Cancel() 让 epoch 加一，之前所有句子的迟到结果都会在每一步被丢弃，播放队列里的也会被移除。
 /// </summary>
-public sealed class TranslationChannel
+public sealed partial class TranslationChannel
 {
     private readonly ChannelOptions _opt;
     private readonly ISpeechServices _services;
@@ -188,6 +200,7 @@ public sealed class TranslationChannel
             u.Asr.Partial += t =>
             {
                 u.LastPartial = t;
+                if (_opt.StreamSentences && u.Asr is ISentenceAsr) TrySendSegment(u, t, paused: false);
                 string shown;
                 long id;
                 bool paused, previewing;
@@ -209,12 +222,14 @@ public sealed class TranslationChannel
                     lock (_lock) paused = u.Paused && _current == u;
                     if (paused) TrySpeculate(u, SpeculationText(u));
                 };
-            if (_opt.StreamSentences && u.Asr is ISentenceAsr sentences) sentences.SentenceFinal += (sid, text) => OnSentenceFinal(u, sid, text);
+            // 分句终稿紧跟在它那次中间结果后面到，LastPartial 就是含这一句的全文
+            if (_opt.StreamSentences && u.Asr is ISentenceAsr sentences) sentences.SentenceFinal += (_, _) => TrySendSegment(u, u.LastPartial, paused: true);
             u.Asr.Push(preRoll16k);
             u.Recorded?.AddRange(preRoll16k.ToArray());
             StartPreviewLocked(u);
             u.Preview?.Push(preRoll16k);
             _current = u;
+            if (_opt.Incoming && _opt.Drafts) _ = Task.Run(() => DraftLoopAsync(u));
         }
         SetStage(ChannelStage.Listening);
     }
@@ -603,10 +618,9 @@ public sealed class TranslationChannel
     private Task ProcessAsync(Utterance u, LatencyRecord rec) => RunGuardedAsync(u, rec, voice: SpeakerVoiceAsync(u), body: async tts =>
     {
         var asr = u.Asr ?? throw new InvalidOperationException(T("没有识别会话"));
-        // 边说边翻：按着键时已经单独翻译播出的分句，松键后不再重复
-        HashSet<long> consumed;
+        // 边说边翻：按着键时已经单独翻译播出的部分，松键后不再重复
         string consumedText;
-        lock (_lock) { consumed = u.ConsumedSentences.ToHashSet(); consumedText = u.ConsumedText; }
+        lock (_lock) consumedText = u.ConsumedText;
         string source;
         string? language, english;
         try
@@ -616,13 +630,12 @@ public sealed class TranslationChannel
                 async ct =>
                 {
                     var text = (await asr.FinishAsync(ct).ConfigureAwait(false)).Trim();
-                    if (consumed.Count > 0 && asr is ISentenceAsr sa) text = sa.FinalTextExcept(consumed);
-                    return (text, asr.Language, (asr as DualLanguageAsr)?.ForcedText);
+                    return (RemoveSpokenPrefix(text, consumedText), asr.Language, (asr as DualLanguageAsr)?.ForcedText);
                 },
                 async ct =>
                 {
                     var r = await RetryAsrAsync(asr.CapturedAudio, ct).ConfigureAwait(false);
-                    return consumed.Count > 0 ? (RemoveSpokenPrefix(r.Text, consumedText), r.Language, r.English) : r;
+                    return (RemoveSpokenPrefix(r.Text, consumedText), r.Language, r.English);
                 },
                 TimeSpan.FromMilliseconds(_opt.AsrBackupAfterMs), u.Token,
                 why => Log.Warn($"{_opt.Name}#{u.Id} 识别{why}，用新连接再识别一次")).ConfigureAwait(false);
@@ -633,6 +646,7 @@ public sealed class TranslationChannel
             _ = asr.DisposeAsync().AsTask();
         }
         rec.EndToAsrMs = MsSinceEnd(u);
+        if (_opt.StreamSentences) source = TrimStray(source);
         if (_opt.CheckMainLanguage && !IsStale(u))
         {
             var main = (asr as DualLanguageAsr)?.MainLanguage ?? u.Direction.From;
@@ -663,7 +677,7 @@ public sealed class TranslationChannel
         {
             // 合成连接与识别收尾、翻译并行预热
             u.Voice = voice != null ? await voice.ConfigureAwait(false) : _opt.Tts;
-            if (u.Urgent)
+            if (u.Urgent && _opt.MatchTone)
             {
                 u.Voice = UrgencyMeter.Urgent(u.Voice);
                 Log.Info($"{_opt.Name}#{u.Id} 听出你喊得急，读快一点、响一点");
@@ -802,13 +816,18 @@ public sealed class TranslationChannel
         var warmed = u.Voice ?? _opt.Tts;
         var voice = u.Voice = Paced(warmed);
 
+        // 情绪标签只加在送去合成的文字前面：浮窗、记录和回声过滤用的仍是原译文
+        var tag = _opt.Emotion ? EmotionTag(voice.Model, tr.Emotion, u.Urgent) : "";
+        if (tag.Length > 0) Log.Info($"{_opt.Name}#{u.Id} 情绪 {tag}");
+        var said = tag + spoken;
+
         // 快查的短句：这一局合成过同样的话（同一个音色）就直接播上次的声音
         var clipKey = rec.Quick != "" && _opt.ClipCache != null && SpeechClipCache.Cacheable(spoken)
-            ? SpeechClipCache.Key(voice, spoken) : null;
+            ? SpeechClipCache.Key(voice, said) : null;
         Speculation? ready;
         lock (_lock) { ready = u.Ready; u.Ready = null; }
         bool played = false;
-        if (ready?.Audio != null && ready.Spoken == spoken && ready.Voice != null && FastEnough(ready.Voice, voice))
+        if (ready?.Audio != null && ready.Spoken == said && ready.Voice != null && FastEnough(ready.Voice, voice))
         {
             // 停顿时已经按同样的译文、同样的音色合成了（可能还在合成）：边取边播
             bool first = true;
@@ -833,7 +852,7 @@ public sealed class TranslationChannel
             int before = slot.History.Count;
             // 预热好的连接语速是定好的，要读快就另开一条
             var faster = voice == warmed ? null : _services.PrepareTts(voice);
-            try { await SpeakAsync(faster ?? tts, spoken, u, slot, rec).ConfigureAwait(false); }
+            try { await SpeakAsync(faster ?? tts, said, u, slot, rec).ConfigureAwait(false); }
             finally { if (faster != null) _ = faster.DisposeAsync().AsTask(); }
             Succeeded?.Invoke();
             if (clipKey != null && !IsStale(u) && !slot.Cancelled) _opt.ClipCache!.Put(clipKey, slot.History.Skip(before).ToList());
@@ -845,9 +864,22 @@ public sealed class TranslationChannel
 
     // ---------- 语气跟着你走 ----------
 
-    /// <summary>这段话和你平时比喊得急不急（开关关着时一律不急）。</summary>
+    /// <summary>这段话和你平时比喊得急不急（“读快一点”和“带情绪”两个开关都关着时一律不急）。</summary>
     private bool IsUrgent(IReadOnlyList<float>? audio, string text)
-        => _opt.MatchTone && _opt.Urgency is { } meter && audio is { Count: > 0 } && meter.IsUrgent(UrgencyMeter.Measure(audio, text));
+        => (_opt.MatchTone || _opt.Emotion) && _opt.Urgency is { } meter && audio is { Count: > 0 } && meter.IsUrgent(UrgencyMeter.Measure(audio, text));
+
+    // ---------- 译音带情绪 ----------
+
+    /// <summary>
+    /// 合成文字前面的情绪标签（如 [angry]）。文字看不出情绪、但喊得又响又急时按喊叫处理；平静不加。
+    /// 只有 qwen-audio 系列认得这种标签，别的模型会把它念出来。
+    /// </summary>
+    internal static string EmotionTag(string model, string emotion, bool urgent)
+    {
+        if (!model.StartsWith("qwen-audio", StringComparison.OrdinalIgnoreCase)) return "";
+        var tag = emotion.Length > 0 ? emotion : urgent ? "shouting" : "";
+        return tag.Length > 0 ? "[" + tag + "]" : "";
+    }
 
     // ---------- 积压时读快一点 ----------
 
@@ -863,62 +895,6 @@ public sealed class TranslationChannel
 
     /// <summary>提前合成好的能不能用：音色、风格一样，语速不比现在需要的慢（已经追上时，快一点的照样能播）。</summary>
     private static bool FastEnough(TtsVoice have, TtsVoice want) => have with { Rate = want.Rate } == want && have.Rate >= want.Rate - 0.001;
-
-    // ---------- 边说边翻 ----------
-
-    private const string SentenceEnds = "。？！?!.…";
-
-    /// <summary>
-    /// 按着说话键时识别服务给出了一个分句的终稿：凑成一个完整的句子（以句号、问号、感叹号结尾，至少两个字）就单独翻译播出，
-    /// 剩下的继续听。这张卡片（id）留给这个分句，按键这句换一个新 id 继续显示后面的内容。
-    /// </summary>
-    private void OnSentenceFinal(Utterance u, long sentenceId, string text)
-    {
-        lock (_lock)
-        {
-            // 已经松开按键（或被取消）：剩下的部分松键时一起处理
-            if (_current != u || u.Epoch != Epoch) return;
-            u.PendingSentences.Add((sentenceId, text));
-            var joined = string.Concat(u.PendingSentences.Select(p => p.Text)).Trim();
-            if (!Rules(GuessLanguage(joined, u.Direction.From)).IsCompleteSegment(joined)) return;
-
-            var segId = u.Id;
-            u.Id = Interlocked.Increment(ref _nextId);
-            foreach (var p in u.PendingSentences) u.ConsumedSentences.Add(p.Id);
-            u.ConsumedText += string.Concat(u.PendingSentences.Select(p => p.Text));
-            u.PendingSentences.Clear();
-
-            var seg = new Utterance(segId, u.Epoch, u.Token)
-            {
-                Direction = u.Direction,
-                EndTicks = Stopwatch.GetTimestamp(),
-                PanSum = u.PanSum,
-                EnergySum = u.EnergySum,
-            };
-            seg.Slot = _player.Enqueue(segId, seg.Epoch);
-            seg.Urgent = IsUrgent(u.Recorded, u.ConsumedText);
-            var rec = new LatencyRecord { Channel = _opt.Name, Id = segId };
-            _inFlight[segId] = (seg, rec);
-            Interlocked.Increment(ref _processing);
-            SetStage(ChannelStage.Processing);
-            Log.Info($"{_opt.Name}#{segId} 边说边翻：先发出“{joined}”");
-            _ = Task.Run(() => ProcessSegmentAsync(seg, rec, joined));
-        }
-    }
-
-    /// <summary>能单独发出去的分句：以句末标点结尾、内容够多，且不是停在半截（见各语言的 LanguageRules）。</summary>
-    internal static bool IsCompleteSegment(string text) => Rules(LanguageText.Guess(text)).IsCompleteSegment(text);
-    /// <summary>识别中间结果里去掉已经单独发出去的部分（卡片上只显示还没发的）。</summary>
-    internal static string RemoveSpokenPrefix(string text, string spoken)
-    {
-        if (string.IsNullOrEmpty(spoken)) return text;
-        if (text.StartsWith(spoken, StringComparison.Ordinal)) return text[spoken.Length..].TrimStart();
-        // 重新识别的文字和原来的不完全一样：按“去掉标点空格后的字数”对齐
-        int need = spoken.Count(char.IsLetterOrDigit), i = 0;
-        while (i < text.Length && need > 0) { if (char.IsLetterOrDigit(text[i])) need--; i++; }
-        while (i < text.Length && !char.IsLetterOrDigit(text[i])) i++;
-        return text[i..];
-    }
 
     /// <summary>
     /// 合成并把声音交给播放队列。第一段声音迟迟不来（合成服务偶尔会卡住好几秒，后面的句子也被堵住）或直接失败时，
@@ -1231,6 +1207,7 @@ public sealed class TranslationChannel
                 : Task.Run(async () =>
                 {
                     var r = await _services.Translator.TranslateAsync(text, dir, ctx, spec.Token).ConfigureAwait(false);
+                    ShowSpeculation(u, text, r);
                     // 有把握的译文马上开始合成；放在这个任务里，等它返回的一方拿到结果时合成已经开始了
                     if (r.Confidence == TranslationConfidence.High && !string.IsNullOrWhiteSpace(r.Text)) StartSpeculativeSpeech(u, spec, r.Text);
                     return r;
@@ -1239,7 +1216,11 @@ public sealed class TranslationChannel
             u.Spec = spec;
         }
         old?.Cancel();
-        if (quick != null) StartSpeculativeSpeech(u, spec, quick);
+        if (quick != null)
+        {
+            ShowSpeculation(u, text, new TranslationResult(quick, 0, 0));
+            StartSpeculativeSpeech(u, spec, quick);
+        }
         Log.Info($"{_opt.Name}#{u.Id} 停顿，先{(quick != null ? "合成" : "翻译")}：{text}");
     }
 
@@ -1274,7 +1255,9 @@ public sealed class TranslationChannel
             return new TranslationResult(quick, 0, 0);
         }
 
-        Func<CancellationToken, Task<TranslationResult>> fresh = ct => _services.Translator.TranslateAsync(source, dir, context, ct);
+        Func<CancellationToken, Task<TranslationResult>> fresh = ct => _opt.Emotion
+            ? _services.Translator.TranslateWithToneAsync(source, dir, context, ct)
+            : _services.Translator.TranslateAsync(source, dir, context, ct);
         if (spec != null && spec.Direction == dir && SameText(spec.Source, source) && !spec.Task.IsFaulted && !spec.Task.IsCanceled)
         {
             rec.Speculation = "hit";
@@ -1409,13 +1392,12 @@ public sealed class TranslationChannel
         public float EnergySum { get; set; }
         public List<float>? Recorded { get; set; }
         public volatile string LastPartial = "";
-        /// <summary>边说边翻：已经单独发出去的分句（识别分句 id）和它们的文字。</summary>
-        public HashSet<long> ConsumedSentences { get; } = new();
+        /// <summary>边说边翻：已经单独发出去的文字。</summary>
         public string ConsumedText { get; set; } = "";
+        /// <summary>边说边翻：上一次中间结果里还没发出去的部分（逗号处要连续两次一致才发）。</summary>
+        public string PendingBefore { get; set; } = "";
         /// <summary>区分队友：这句是哪个队友（判断不了为 null）。</summary>
         public volatile string? Speaker;
-        /// <summary>边说边翻：已经出终稿、但还没凑成完整句子的分句。</summary>
-        public List<(long Id, string Text)> PendingSentences { get; } = new();
         /// <summary>正在停顿（语音检测报告了停顿，还没恢复说话）。</summary>
         public bool Paused { get; set; }
         /// <summary>真正停止说话的时刻（最后一次停顿开始；没有停顿记录时等于 EndTicks）。</summary>
@@ -1425,6 +1407,11 @@ public sealed class TranslationChannel
         /// <summary>最终文字对上了的那次推测：它提前合成的声音在播报时可以直接用。</summary>
         public Speculation? Ready { get; set; }
         public int SpecCount { get; set; }
+        /// <summary>浮窗草稿：显示着的译文、它盖住了多少个原话字母、是不是正式模型翻的（见 ShowDraft）。</summary>
+        public object DraftLock { get; } = new();
+        public string DraftShown { get; set; } = "";
+        public int DraftCovers { get; set; }
+        public bool DraftCareful { get; set; }
         /// <summary>这句实际用的合成音色。</summary>
         public TtsVoice? Voice { get; set; }
         /// <summary>说话时比平时急（语气跟着你走）。</summary>

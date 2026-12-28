@@ -66,6 +66,13 @@ public class ConfigUpgradeTests
         return $$"""{ "SettingsRevision": {{revision}}, "Send": { "Voice": "{{voice}}", "CloneVoice": "{{remembered}}" }, "CustomVoices": [ {{mine}} ] }""";
     }
 
+    [Theory]
+    [InlineData(3, 2, 4)]   // 旧默认：换成新默认
+    [InlineData(3, 1, 1)]   // 自己改过的留着
+    [InlineData(4, 2, 2)]   // 升级过以后再改回 2 的不动
+    public void SpeculationLimit_RaisedOnce(int revision, int saved, int expected)
+        => Assert.Equal(expected, LoadFrom($$"""{ "SettingsRevision": {{revision}}, "Receive": { "MaxSpeculationsPerUtterance": {{saved}} } }""").Receive.MaxSpeculationsPerUtterance);
+
     [Fact]
     public void NewConfig_DefaultsToNatural_AndIsAlreadyCurrent()
     {

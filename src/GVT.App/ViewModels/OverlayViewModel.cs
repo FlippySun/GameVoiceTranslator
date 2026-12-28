@@ -48,6 +48,10 @@ public sealed partial class OverlayViewModel : PageViewModel
     /// <summary>快捷键改了（控制台提示、语音轮盘说明要跟着变）。</summary>
     public event Action? HotkeysChanged;
 
+    /// <summary>“边听边出译文”改了：正在翻译的话下一句生效。</summary>
+    public event Action<bool>? DraftSubtitlesChanged;
+
+    [ObservableProperty] private bool _draftSubtitles;
     [ObservableProperty] private bool _visible;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FontText))]
@@ -83,8 +87,17 @@ public sealed partial class OverlayViewModel : PageViewModel
             Opacity = o.Opacity;
             Hold = o.HoldSeconds <= 0 ? HoldForever : Math.Min(o.HoldSeconds, HoldForever - 5);
             ShowOriginal = o.ShowOriginal;
+            DraftSubtitles = S.Config.Receive.DraftSubtitles;
         }
         finally { Loading = false; }
+    }
+
+    partial void OnDraftSubtitlesChanged(bool value)
+    {
+        if (Loading) return;
+        S.Config.Receive.DraftSubtitles = value;
+        S.SaveConfig();
+        DraftSubtitlesChanged?.Invoke(value);
     }
 
     partial void OnVisibleChanged(bool value)
