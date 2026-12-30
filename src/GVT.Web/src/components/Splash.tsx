@@ -1,4 +1,4 @@
-// 启动动画：弧线甩着画出来，眼睛睁开左右张望，logo 边转边换四种形态，最后眼睛变回声波条。约 2.8 秒，点一下或按任意键跳过。
+// 启动动画：弧线甩着画出来，眼睛睁开左右张望，logo 边转边换四种形态，最后眼睛变回声波条。约 4 秒，点一下或按任意键跳过。
 import { animate } from "animejs";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -17,29 +17,29 @@ export function Splash({ onDone }: { onDone: () => void }) {
     if (reduced) at(500, () => setShow(false));
     else {
       Object.assign(s, { scripted: true, draw: 0, open: 0.04, angle: -540 });
-      animate(s, { draw: 1, duration: 820, ease: "inOutQuart" });
-      animate(s, { angle: 0, duration: 1000, ease: "outCubic" });
-      const look = (gx: number, gy = 0) => animate(s, { gx, gy, duration: 170, ease: "outQuad" });
-      const blink = () => animate(s, { open: [{ to: 0.08, duration: 80 }, { to: 1, duration: 130 }] });
-      at(380, () => animate(s, { open: 1, duration: 260, ease: "outBack(2.5)" }));
-      at(660, () => look(-6.5, -1));
-      at(880, () => look(6.5, -1));
-      at(1090, () => look(0));
-      at(1130, blink);
+      animate(s, { draw: 1, duration: 1200, ease: "inOutQuart" });
+      animate(s, { angle: 0, duration: 1600, ease: "outCubic" });
+      const look = (gx: number, gy = 0) => animate(s, { gx, gy, duration: 260, ease: "outQuad" });
+      const blink = () => animate(s, { open: [{ to: 0.08, duration: 110 }, { to: 1, duration: 170 }] });
+      at(560, () => animate(s, { open: 1, duration: 340, ease: "outBack(2)" }));
+      at(920, () => look(-6.5, -1));
+      at(1300, () => look(6.5, -1));
+      at(1640, () => look(0));
+      at(1720, blink);
       // 换形态时每次带半圈
       (["bold", "thin", "bubble", "main"] as const).forEach((shape, i) =>
-        at(1150 + i * 330, () => {
-          morph(s, shape, 330, "outBack(2)");
-          animate(s, { angle: (i + 1) * 180, duration: 320, ease: "outBack(1.6)" });
-          animate(s, { wide: [{ to: i % 2 ? 0.55 : 1.3, duration: 110 }, { to: 1, duration: 200 }] });
+        at(1700 + i * 520, () => {
+          morph(s, shape, 500);
+          animate(s, { angle: (i + 1) * 180, duration: 500, ease: "inOutBack(1.2)" });
+          animate(s, { wide: [{ to: i % 2 ? 0.6 : 1.25, duration: 180 }, { to: 1, duration: 300 }] });
         }),
       );
       // 气泡形态时开口说话
-      at(1800, () => {
-        animate(s, { eyes: 0, duration: 220, ease: "outQuad" });
-        animate(s, { fake: [{ to: 0.85, duration: 180 }, { to: 0.8, duration: 420 }, { to: 0, duration: 260 }] });
+      at(2740, () => {
+        animate(s, { eyes: 0, duration: 320, ease: "outQuad" });
+        animate(s, { fake: [{ to: 0.8, duration: 260 }, { to: 0.75, duration: 620 }, { to: 0, duration: 340 }] });
       });
-      at(2750, () => setShow(false));
+      at(4100, () => setShow(false));
     }
     const skip = () => setShow(false);
     window.addEventListener("keydown", skip);
@@ -60,7 +60,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
           <motion.h1 initial={{ opacity: 0, y: 10, letterSpacing: "0.5em" }} animate={{ opacity: 1, y: 0, letterSpacing: "0.18em" }} transition={{ delay: reduced ? 0 : 0.5, duration: 0.8, ease: "easeOut" }}>
             {t("游戏双译")}
           </motion.h1>
-          <motion.i className="splash-bar" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: reduced ? 0.5 : 2.75, ease: "easeInOut" }} />
+          <motion.i className="splash-bar" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: reduced ? 0.5 : 4.05, ease: "easeInOut" }} />
         </motion.div>
       )}
     </AnimatePresence>

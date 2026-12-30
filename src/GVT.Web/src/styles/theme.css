@@ -311,15 +311,24 @@ html[data-style="minimal"] .backdrop i {
 .logo .bars rect {
   fill: var(--bar);
 }
-.logo .me,
-.logo .mate {
-  transition: opacity 0.3s;
+.logo .arc,
+.logo .head {
+  transition: stroke 0.3s, fill 0.3s;
 }
-.logo.listening .mate {
-  opacity: 0.35;
+/* 调暗时和底色混合而不是变透明：半透明的箭头压在另一道弧上会像被盖住 */
+.logo.listening .mate .arc {
+  stroke: color-mix(in srgb, var(--mate) 40%, var(--core));
 }
-.logo.playing .me {
-  opacity: 0.35;
+.logo.listening .mate .head {
+  stroke: color-mix(in srgb, var(--mate) 40%, var(--core));
+  fill: color-mix(in srgb, var(--mate) 40%, var(--core));
+}
+.logo.playing .me .arc {
+  stroke: color-mix(in srgb, var(--me) 40%, var(--core));
+}
+.logo.playing .me .head {
+  stroke: color-mix(in srgb, var(--me) 40%, var(--core));
+  fill: color-mix(in srgb, var(--me) 40%, var(--core));
 }
 @keyframes spin {
   to {

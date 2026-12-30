@@ -4,15 +4,17 @@ import { useEffect, useRef, type MutableRefObject } from "react";
 import { audio, pointer, reducedMotion, useFrame } from "./motion.ts";
 
 /**
- * 四种形态（design/logo 里的主图和三个变体），画在 0–100 的画布上，圆心 (50,50)。
- * r 弧的半径，from / to 起止角（度，顺时针），w 线宽；箭头三个点用“相对弧末端的角度 + 半径”表示，
- * 所以弧在转、在伸缩时箭头一直接在末端，四种形态之间逐个数字插值就能平滑变形。
+ * 四种形态（来自 design/logo 里的主图和三个变体），画在 0–100 的画布上，圆心 (50,50)。
+ * r 弧的半径，from / to 起止角（度，顺时针），w 线宽。
+ * 箭头都朝弧前进的方向：tip 箭尖超出弧末端多少度，out / inn 外侧和内侧倒钩离弧中线多远。
+ * half = 1 是“半个箭头”：外缘顺着弧一直走到箭尖，只在内侧留倒钩。
+ * 四种形态逐个数字插值，朝向一致，变形时不会突然冒出尖角。
  */
 export const LOGO_SHAPES = {
-  main: { r: 34, from: 145, to: 310, w: 9, a1: 0, r1: 42, a2: 14, r2: 34.5, a3: 0, r3: 26 },
-  bold: { r: 32, from: 153, to: 308, w: 13, a1: 0, r1: 40, a2: -7, r2: 20, a3: -17, r3: 27 },
-  thin: { r: 34.5, from: 136, to: 306, w: 5.5, a1: 0, r1: 38, a2: -4, r2: 26, a3: -11, r3: 31 },
-  bubble: { r: 33, from: 154, to: 307, w: 12.5, a1: -8, r1: 49, a2: -1, r2: 36, a3: -19, r3: 36 },
+  main: { r: 34, from: 145, to: 310, w: 8.5, tip: 14, out: 8, inn: 8, half: 0 },
+  bold: { r: 33, from: 153, to: 309, w: 10.5, tip: 14, out: 8.8, inn: 8.8, half: 0 },
+  thin: { r: 34.5, from: 138, to: 308, w: 5.5, tip: 13, out: 6.5, inn: 6.5, half: 0 },
+  bubble: { r: 33.5, from: 154, to: 308, w: 10.5, tip: 17, out: 6, inn: 11, half: 1 },
 };
 export type LogoShape = keyof typeof LOGO_SHAPES;
 type Shape = (typeof LOGO_SHAPES)[LogoShape];
@@ -33,7 +35,7 @@ export type Rig = Shape & {
 
 const newRig = (): Rig => ({ ...LOGO_SHAPES.main, angle: 0, boost: 0, draw: 1, eyes: 1, open: 1, wide: 1, gx: 0, gy: 0, scripted: false, fake: 0, shape: "main" });
 
-export function morph(rig: Rig, shape: LogoShape, duration = 520, ease = "outBack(1.4)") {
+export function morph(rig: Rig, shape: LogoShape, duration = 520, ease = "inOutCubic") {
   if (rig.shape === shape) return;
   rig.shape = shape;
   animate(rig, { ...LOGO_SHAPES[shape], duration, ease });
@@ -43,6 +45,18 @@ const polar = (angle: number, r: number) => {
   const a = (angle * Math.PI) / 180;
   return `${(50 + r * Math.cos(a)).toFixed(2)} ${(50 + r * Math.sin(a)).toFixed(2)}`;
 };
+
+/** 弧和箭头的路径。箭头的三个点：外侧倒钩、箭尖、内侧倒钩。 */
+function outline(s: Shape, r: number, width: number, sweep: number) {
+  // 描边还会向外扩 1.25，半个箭头的外缘要刚好和弧的外缘对齐
+  const edge = width / 2 - 1.25;
+  const out = mix(s.out, edge, s.half);
+  const tip = mix(0, edge - 0.6, s.half);
+  return {
+    arc: `M${polar(s.to - sweep, r)} A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${polar(s.to, r)}`,
+    head: `M${polar(s.to, r + out)} L${polar(s.to + s.tip, r + tip)} L${polar(s.to, r - s.inn)} Z`,
+  };
+}
 
 const BAR = [
   { x: 41.5, h: 16 },
@@ -75,7 +89,7 @@ export function Logo({
   if (rigRef) rigRef.current = rig.current;
   const parts = useRef<{ ring: SVGGElement; arcs: SVGPathElement[]; heads: SVGPathElement[]; face: SVGGElement; bars: SVGRectElement[] } | null>(null);
   // 眨眼、张望、变身各自的下一次时间
-  const next = useRef({ blink: 1.2, blinks: 0, look: 0.6, mood: 7, show: 5, whoosh: 4, tx: 0, ty: 0, wink: -1, wave: 0 });
+  const next = useRef({ blink: 1.2, blinks: 0, look: 0.6, mood: 7, show: 5, whoosh: 6, tx: 0, ty: 0, wink: -1, wave: 0 });
   const busy = useRef(state);
   busy.current = state;
 
@@ -108,24 +122,24 @@ export function Logo({
       const sway = 1 + 0.85 * Math.sin((t * Math.PI * 2) / 4.6) + 0.35 * Math.sin((t * Math.PI * 2) / 1.9);
       if (awake && t > n.whoosh) {
         n.whoosh = t + random(5, 9);
-        s.boost = 560;
+        s.boost = 420;
       }
       s.boost *= Math.exp(-2.4 * dt);
       s.angle = (s.angle + (base * sway + s.boost + level * 320 + (audio.mic.hit + audio.mate.hit) * 260) * dt) % 360;
 
       // 形态：我在说话 = 粗弧，队友在说话 = 对话气泡，都安静 = 主图（大 logo 偶尔轮着变一遍）
       if (mate > 0.12) {
-        morph(s, "bubble", 320);
+        morph(s, "bubble", 420);
         n.wave = t + 0.9;
       } else if (mic > 0.12) {
-        morph(s, "bold", 320);
+        morph(s, "bold", 420);
         n.wave = t + 0.9;
       } else if (showoff && awake && t > n.show) {
         const order: LogoShape[] = ["main", "thin", "bubble", "bold"];
         const to = order[(order.indexOf(s.shape) + 1) % order.length];
-        morph(s, to, 620);
-        s.boost = 420;
-        n.show = t + (to === "main" ? random(6, 9) : 1.7);
+        morph(s, to, 900);
+        s.boost = 300;
+        n.show = t + (to === "main" ? random(7, 10) : 2.8);
       } else if (t > n.wave && !showoff && s.shape !== "main") morph(s, "main");
 
       // 有声音时眼睛变回声波条
@@ -183,13 +197,10 @@ export function Logo({
 
     // 弧：长短、粗细、半径一起呼吸，音量大时再撑开一点
     const full = s.to - s.from;
-    const sweep = Math.max(0.01, Math.min(172, full + (s.scripted || still ? 0 : breathe * 20 - 6) + level * 14) * s.draw);
-    const r = s.r + breathe * 0.7 + level * 1.6;
-    const width = s.w * (1 + breathe * 0.1 + level * 0.22);
-    const to = s.to;
-    const arc = `M${polar(to - sweep, r)} A${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${polar(to, r)}`;
-    const grow = r - s.r;
-    const head = `M${polar(to + s.a1, s.r1 + grow)} L${polar(to + s.a2, s.r2 + grow)} L${polar(to + s.a3, s.r3 + grow)} Z`;
+    const sweep = Math.max(0.01, Math.min(168, full + (s.scripted || still ? 0 : breathe * 18 - 6) + level * 12) * s.draw);
+    const r = s.r + breathe * 0.7 + level * 1.4;
+    const width = s.w * (1 + breathe * 0.06 + level * 0.1);
+    const { arc, head } = outline(s, r, width, sweep);
     for (const path of p.arcs) {
       path.setAttribute("d", arc);
       path.setAttribute("stroke-width", width.toFixed(2));
@@ -232,13 +243,20 @@ export function Logo({
   useFrame(step);
 
   const s = LOGO_SHAPES.main;
+  const first = outline(s, s.r, s.w, s.to - s.from);
+  const turn = (side: string) => (side === "mate" ? "rotate(180 50 50)" : undefined);
   return (
     <svg ref={svg} className={`logo ${state}`} width={size} height={size} viewBox="0 0 100 100" aria-hidden>
+      {/* 先画两道弧，再画两个箭头：箭头永远在最上面，不会被另一道弧的尾巴盖住 */}
       <g className="arcs">
         {["me", "mate"].map((side) => (
-          <g key={side} className={side} transform={side === "mate" ? "rotate(180 50 50)" : undefined}>
-            <path className="arc" d={`M${polar(s.from, s.r)} A${s.r} ${s.r} 0 0 1 ${polar(s.to, s.r)}`} fill="none" strokeWidth={s.w} strokeLinecap="round" />
-            <path className="head" d={`M${polar(s.to, s.r1)} L${polar(s.to + s.a2, s.r2)} L${polar(s.to, s.r3)} Z`} strokeWidth="2.5" strokeLinejoin="round" />
+          <g key={side} className={side} transform={turn(side)}>
+            <path className="arc" d={first.arc} fill="none" strokeWidth={s.w} strokeLinecap="round" />
+          </g>
+        ))}
+        {["me", "mate"].map((side) => (
+          <g key={`${side}-head`} className={side} transform={turn(side)}>
+            <path className="head" d={first.head} strokeWidth="2.5" strokeLinejoin="round" />
           </g>
         ))}
       </g>
