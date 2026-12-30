@@ -211,39 +211,45 @@ button:disabled {
 .backdrop i {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
-  animation: drift 14s ease-in-out infinite alternate;
+  opacity: calc(var(--a) * var(--lift, 1));
+  will-change: transform, opacity;
+}
+.backdrop b {
+  position: absolute;
+  border-radius: 50%;
+}
+/* 外层铺得开、很虚；内层聚在中间。两层的明暗和大小由 fx.tsx 逐帧调 */
+.backdrop .soft {
+  inset: -32%;
+  background: radial-gradient(closest-side, var(--glow), color-mix(in srgb, var(--glow) 55%, transparent) 42%, color-mix(in srgb, var(--glow) 18%, transparent) 70%, transparent);
+}
+.backdrop .core {
+  inset: -6%;
+  background: radial-gradient(closest-side, var(--glow), color-mix(in srgb, var(--glow) 70%, transparent) 40%, transparent 92%);
 }
 .backdrop i:nth-child(1) {
   width: 520px;
   height: 520px;
   left: 40px;
   top: -190px;
-  background: #1aa9d6;
-  opacity: var(--a1);
+  --glow: #1aa9d6;
+  --a: var(--a1);
 }
 .backdrop i:nth-child(2) {
   width: 480px;
   height: 480px;
   right: -110px;
   top: -120px;
-  background: #e8701f;
-  opacity: var(--a2);
-  animation-delay: -5s;
+  --glow: #e8701f;
+  --a: var(--a2);
 }
 .backdrop i:nth-child(3) {
   width: 640px;
   height: 420px;
   left: 300px;
   bottom: -250px;
-  background: #5a3fd0;
-  opacity: var(--a3);
-  animation-delay: -9s;
-}
-@keyframes drift {
-  to {
-    transform: translate(50px, 30px) scale(1.08);
-  }
+  --glow: #5a3fd0;
+  --a: var(--a3);
 }
 /* 流光：点阵底纹，光晕更靠顶部 */
 html[data-style="aurora"] .backdrop::before {
@@ -259,7 +265,7 @@ html[data-style="aurora"] .backdrop i:nth-child(1) {
   top: -340px;
 }
 html[data-style="aurora"] .backdrop i:nth-child(2) {
-  background: #8b4dff;
+  --glow: #8b4dff;
   right: 8%;
   top: -300px;
 }
@@ -304,55 +310,19 @@ html[data-style="minimal"] .backdrop i {
 }
 .logo .bars rect {
   fill: var(--bar);
-  transform-box: fill-box;
-  transform-origin: center;
 }
-.logo .arcs,
 .logo .me,
 .logo .mate {
   transition: opacity 0.3s;
 }
-.logo .arcs {
-  transform-box: view-box;
-  transform-origin: 50px 50px;
-}
-.logo.running .arcs {
-  animation: spin 14s linear infinite;
-}
-.logo.listening .arcs {
-  animation: spin 3.2s linear infinite;
-}
 .logo.listening .mate {
-  opacity: 0.25;
-}
-.logo.playing .arcs {
-  animation: spin 3.2s linear infinite reverse;
+  opacity: 0.35;
 }
 .logo.playing .me {
-  opacity: 0.25;
-}
-.logo.listening .bars rect,
-.logo.playing .bars rect {
-  animation: beat 0.7s ease-in-out infinite alternate;
-}
-.logo.listening .bars rect:nth-child(2),
-.logo.playing .bars rect:nth-child(2) {
-  animation-delay: -0.35s;
-}
-.logo.listening .bars rect:nth-child(3),
-.logo.playing .bars rect:nth-child(3) {
-  animation-delay: -0.55s;
+  opacity: 0.35;
 }
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes beat {
-  from {
-    transform: scaleY(0.45);
-  }
-  to {
-    transform: scaleY(1.2);
   }
 }

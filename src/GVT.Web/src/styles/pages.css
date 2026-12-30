@@ -225,6 +225,8 @@
 }
 .orb .halo {
   inset: 12px;
+  /* 跟着音量撑开（--beat 由 Home.tsx 逐帧写） */
+  scale: calc(1 + var(--beat, 0) * 0.42);
   background: conic-gradient(from 0deg, var(--me), #6b4dff, var(--mate), var(--me));
   filter: blur(26px);
   opacity: 0.22;

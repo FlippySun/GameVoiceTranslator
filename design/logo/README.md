@@ -15,4 +15,4 @@
 dotnet run --project tools/IconGen
 ```
 
-这几张都是位图。界面里的变形动效用的是按它们重画的矢量形状，在 `src/GVT.Web/src/components/fx.tsx` 的 `LOGO_SHAPES`；换图后那里也要跟着改。
+这几张都是位图。界面里的变形动效用的是按它们重画的矢量形状，在 `src/GVT.Web/src/components/logo.tsx` 的 `LOGO_SHAPES`；换图后那里也要跟着改。

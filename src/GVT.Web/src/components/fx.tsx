@@ -1,57 +1,8 @@
-// 动效：logo 变形、控制台圆环、声音波形、背景光。
-// 背景光、边框流光参考 Magic UI（MIT）的做法用纯 CSS 实现；logo 四种形态之间用 anime.js 做路径变形。
-import { animate } from "animejs";
+// 动效：声音波形、背景光晕；logo 在 logo.tsx，共用的时钟和音量在 motion.ts。
+// 背景光、边框流光参考 Magic UI（MIT）的做法用纯 CSS 渐变实现。
 import { useEffect, useRef } from "react";
 import { listen } from "../bridge.ts";
-
-/**
- * logo 的四种形态（design/logo 里的主图和三个变体），都画在 0–100 的画布上、用同样的指令序列，可以互相变形。
- * arc = 左上那道弧，head = 箭头；右下那一半是旋转 180°。
- */
-export const LOGO_SHAPES = {
-  main: { arc: "M22.1 69.5 A34 34 0 0 1 71.9 24", head: "M77 17.9 L78.2 29.4 L66.8 30.1 Z", width: 9 },
-  bold: { arc: "M18.5 66 A35.5 35.5 0 0 1 72.8 23.5", head: "M82 14 L82 36 L60 36 Z", width: 13 },
-  thin: { arc: "M20.5 71 A36 36 0 0 1 73.2 22.5", head: "M80 16 L81 31 L65 29 Z", width: 4.5 },
-  bubble: { arc: "M27 77 A35 35 0 0 1 69 20.5", head: "M73 16 L78 33 L62 28 Z", width: 12 },
-} as const;
-export type LogoShape = keyof typeof LOGO_SHAPES;
-
-export const BARS = [
-  { x: 39, y: 42, h: 16 },
-  { x: 47.5, y: 34, h: 32 },
-  { x: 56, y: 42, h: 16 },
-];
-
-/** 静态 / 可动画的 logo。state：idle / listening / translating / playing 决定弧线和声波条怎么动。 */
-export function Logo({ size = 40, state = "idle", svgRef, bars = true }: { size?: number; state?: string; svgRef?: any; bars?: boolean }) {
-  const s = LOGO_SHAPES.main;
-  return (
-    <svg ref={svgRef} className={`logo ${state}`} width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <g className="arcs">
-        {["me", "mate"].map((side) => (
-          <g key={side} className={side} transform={side === "mate" ? "rotate(180 50 50)" : undefined}>
-            <path className="arc" d={s.arc} fill="none" strokeWidth={s.width} strokeLinecap="round" />
-            <path className="head" d={s.head} strokeWidth="2.5" strokeLinejoin="round" />
-          </g>
-        ))}
-      </g>
-      {bars && (
-        <g className="bars">
-          {BARS.map((b) => (
-            <rect key={b.x} x={b.x} y={b.y} width="5" height={b.h} rx="2.5" />
-          ))}
-        </g>
-      )}
-    </svg>
-  );
-}
-
-/** 把一个 Logo 变形到另一种形态。 */
-export function morphLogo(svg: SVGSVGElement, shape: LogoShape, duration: number) {
-  const s = LOGO_SHAPES[shape];
-  animate(svg.querySelectorAll(".arc"), { d: s.arc, strokeWidth: s.width, duration, ease: "inOutExpo" });
-  animate(svg.querySelectorAll(".head"), { d: s.head, duration, ease: "inOutExpo" });
-}
+import { audio, useFrame } from "./motion.ts";
 
 /**
  * 实时声音波形：程序每 50 毫秒发一次两个通道的音量（dB），条子从右往左走。
@@ -116,12 +67,60 @@ export function logoState(home: any): string {
   return "running";
 }
 
+/**
+ * 三团光晕：青色跟我的麦克风，橙色跟队友的声音，紫色两边都跟。
+ * 闲着时各走各的路线、缩放、拉伸、忽虚忽实；有声音时变大变亮，音量突然变大时弹一下。
+ */
+const GLOWS = [
+  { fx: 0.071, fy: 0.113, ax: 130, ay: 90, breathe: 5.3, phase: 0, jump: 46, hear: () => audio.mic },
+  { fx: 0.089, fy: 0.067, ax: 120, ay: 100, breathe: 6.4, phase: 2.1, jump: 46, hear: () => audio.mate },
+  { fx: 0.047, fy: 0.097, ax: 260, ay: 70, breathe: 7.7, phase: 4.2, jump: -64, hear: () => (audio.mic.value > audio.mate.value ? audio.mic : audio.mate) },
+];
+
 export function Backdrop() {
+  const root = useRef<HTMLDivElement>(null);
+  // 弹跳用的弹簧：位置和速度
+  const springs = useRef(GLOWS.map(() => ({ x: 0, v: 0, hit: 0 })));
+  const odd = useRef(false);
+  useFrame((t, dt) => {
+    // 半透明面板要跟着背景重新模糊，背景半速画就够顺了
+    odd.current = !odd.current;
+    if (odd.current && dt) return;
+    const step = dt * 2;
+    const glows = root.current!.children;
+    GLOWS.forEach((g, i) => {
+      const el = glows[i] as HTMLElement;
+      const [soft, core] = el.children as unknown as HTMLElement[];
+      const ch = g.hear();
+      const spring = springs.current[i];
+      if (ch.hit - spring.hit > 0.12) spring.v += (ch.hit - spring.hit) * 16;
+      spring.hit = ch.hit;
+      spring.v += (-150 * spring.x - 9 * spring.v) * Math.min(step, 0.05);
+      spring.x += spring.v * Math.min(step, 0.05);
+
+      const wave = (f: number, p: number) => Math.sin(t * f * Math.PI * 2 + p);
+      const breathe = wave(1 / g.breathe, g.phase);
+      const stretch = 0.16 * wave(1 / (g.breathe * 1.7), g.phase + 1);
+      const size = 1 + 0.16 * breathe + 0.5 * ch.value + 0.28 * spring.x;
+      const x = g.ax * (wave(g.fx, g.phase) + 0.3 * wave(g.fx * 2.7, g.phase * 2));
+      const y = g.ay * (wave(g.fy, g.phase + 1.3) + 0.3 * wave(g.fy * 2.3, g.phase)) + g.jump * spring.x;
+      el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${(wave(0.031, g.phase) * 35).toFixed(1)}deg) scale(${(size * (1 + stretch)).toFixed(3)},${(size * (1 - stretch)).toFixed(3)})`;
+      el.style.setProperty("--lift", (1 + 0.18 * breathe + 1.1 * ch.value + 0.5 * Math.max(0, spring.x)).toFixed(3));
+      // 虚实：中心那层越亮，看起来越聚、边界越清楚
+      const focus = 0.5 + 0.5 * wave(1 / (g.breathe * 1.3), g.phase + 2);
+      core.style.opacity = Math.min(1, 0.15 + 0.5 * focus + 0.6 * ch.value + 0.4 * ch.hit).toFixed(3);
+      core.style.transform = `scale(${(0.55 + 0.2 * (1 - focus) + 0.25 * ch.value + 0.2 * spring.x).toFixed(3)})`;
+      soft.style.opacity = (1 - 0.3 * focus).toFixed(3);
+    });
+  });
   return (
-    <div className="backdrop" aria-hidden>
-      <i />
-      <i />
-      <i />
+    <div ref={root} className="backdrop" aria-hidden>
+      {GLOWS.map((_, i) => (
+        <i key={i}>
+          <b className="soft" />
+          <b className="core" />
+        </i>
+      ))}
     </div>
   );
 }

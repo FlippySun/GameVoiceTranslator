@@ -2,7 +2,9 @@ import { AlertTriangle, Flag, History, Loader2, MessagesSquare, Play, Square, Tr
 import { AnimatePresence, motion } from "motion/react";
 import { memo, useEffect, useRef } from "react";
 import { act, cmd, set, useRoot, useVm, type Obj, type Ref } from "../bridge.ts";
-import { Logo, Wave, logoState } from "../components/fx.tsx";
+import { Wave, logoState } from "../components/fx.tsx";
+import { Logo } from "../components/logo.tsx";
+import { audio, useFrame } from "../components/motion.ts";
 import { Btn, Help, Segmented, Select, Slider, Tip, Toggle } from "../components/kit.tsx";
 import { t, useLanguageVersion } from "../i18n.ts";
 import { useUi } from "../ui.ts";
@@ -10,6 +12,15 @@ import { useUi } from "../ui.ts";
 export default function HomePage() {
   const home = useRoot("home");
   const shell = useRoot("shell");
+  const orb = useRef<HTMLButtonElement>(null);
+  const beat = useRef(0);
+  useFrame(() => {
+    const level = Math.max(audio.mic.value, audio.mate.value);
+    const next = Math.min(1, level + 0.6 * Math.max(audio.mic.hit, audio.mate.hit));
+    if (Math.abs(next - beat.current) < 0.01) return;
+    beat.current = next;
+    orb.current?.style.setProperty("--beat", next.toFixed(3));
+  });
   return (
     <div className="home">
       <AnimatePresence>
@@ -30,12 +41,12 @@ export default function HomePage() {
         <Channel home={home} side="me" />
         <div className="core">
           <Tip text={t("开始 / 停止翻译")}>
-            <button type="button" className={`orb ${logoState(home)}`} onClick={() => cmd(home, "PowerCommand")} aria-label={t("开始 / 停止翻译")}>
+            <button type="button" ref={orb} className={`orb ${logoState(home)}`} onClick={() => cmd(home, "PowerCommand")} aria-label={t("开始 / 停止翻译")}>
               <span className="ripple" />
               <span className="ripple second" />
               <span className="halo" />
               <span className="disc">
-                <Logo size={132} state={logoState(home)} />
+                <Logo size={136} state={logoState(home)} showoff />
               </span>
             </button>
           </Tip>

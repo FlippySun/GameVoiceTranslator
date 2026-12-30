@@ -69,6 +69,8 @@ public partial class MainWindow
                     _shell.SkipIntro = true;
                     continue;
                 }
+                // 录启动动画用：之后网页重新加载时会放动画
+                if (page == "intro") { _shell.SkipIntro = false; continue; }
                 // 交互检查用：界面开着不退出，让调试工具连进来操作
                 if (page == "hold") { await Task.Delay(TimeSpan.FromMinutes(5)); continue; }
                 Navigate(page);

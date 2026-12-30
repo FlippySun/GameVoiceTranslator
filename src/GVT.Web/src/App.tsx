@@ -5,7 +5,8 @@ import { DarkModeSwitch } from "react-toggle-dark-mode";
 import { act, listen, useReady, useRoot } from "./bridge.ts";
 import { loadLanguage, t, useLanguageVersion } from "./i18n.ts";
 import { useUi } from "./ui.ts";
-import { Backdrop, Logo, logoState } from "./components/fx.tsx";
+import { Backdrop, logoState } from "./components/fx.tsx";
+import { Logo } from "./components/logo.tsx";
 import { Tip } from "./components/kit.tsx";
 import { Guard } from "./components/Guard.tsx";
 import { Palette } from "./components/Palette.tsx";
@@ -117,7 +118,7 @@ function TopBar({ shell, home, onSearch }: any) {
   return (
     <header className="topbar">
       <div className="brand">
-        <Logo size={30} state={logoState(home)} />
+        <Logo size={34} state={logoState(home)} />
         <span>{t("游戏双译")}</span>
       </div>
       <BudgetPill />
