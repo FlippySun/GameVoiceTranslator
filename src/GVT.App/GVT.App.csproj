@@ -49,8 +49,30 @@
     <None Include="..\..\models\speaker_campplus_zh_en.onnx" Link="models\speaker_campplus_zh_en.onnx" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\..\models\speaker_campplus_zh_en.onnx')" />
   </ItemGroup>
 
+  <!-- 主窗口的网页界面（src/GVT.Web，React + Vite）：编译时打包成 wwwroot，需要装有 Node.js -->
+  <PropertyGroup>
+    <WebDir>$(MSBuildThisFileDirectory)..\GVT.Web\</WebDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <WebSource Include="$(WebDir)src\**\*;$(WebDir)public\**\*;$(WebDir)index.html;$(WebDir)package.json;$(WebDir)package-lock.json;$(WebDir)vite.config.ts" />
+  </ItemGroup>
+  <Target Name="RestoreWeb" Inputs="$(WebDir)package.json;$(WebDir)package-lock.json" Outputs="$(WebDir)node_modules\.package-lock.json">
+    <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(WebDir)" />
+  </Target>
+  <Target Name="BuildWeb" DependsOnTargets="RestoreWeb" Inputs="@(WebSource)" Outputs="$(WebDir)dist\index.html">
+    <Exec Command="npm run build" WorkingDirectory="$(WebDir)" />
+  </Target>
+  <Target Name="IncludeWeb" DependsOnTargets="BuildWeb" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <WebDist Include="$(WebDir)dist\**\*" />
+      <!-- 在目标里引用元数据要带上项目名，否则会把别的 None 项也卷进来 -->
+      <None Include="@(WebDist)" Link="wwwroot\%(WebDist.RecursiveDir)%(WebDist.Filename)%(WebDist.Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
   </ItemGroup>
 
 </Project>

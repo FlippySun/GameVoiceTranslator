@@ -8,7 +8,7 @@ namespace GVT.Tests;
 [CollectionDefinition("界面语言", DisableParallelization = true)]
 public class LocCollection { }
 
-/// <summary>界面多语言：所有界面文字都有英文翻译，占位符一致，XAML 里没有漏掉没包 {l:T} 的中文。
+/// <summary>界面多语言：所有界面文字都有英文翻译，占位符一致，XAML 和网页里没有漏掉没走翻译的中文。
 /// 切换语言是全局状态，单独跑，免得别的测试在检查中文输出时被切成英文。</summary>
 [Collection("界面语言")]
 public class LocalizationTests
@@ -20,7 +20,15 @@ public class LocalizationTests
         => Directory.EnumerateFiles(Src, pattern, SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
 
-    /// <summary>源码里用到的全部界面文字键：XAML 的 {l:T '...'} 和 C# 的 T("...")。</summary>
+    /// <summary>网页界面的源码，去掉注释。</summary>
+    private static IEnumerable<(string Name, string Code)> WebFiles()
+        => Directory.EnumerateFiles(Path.Combine(Src, "GVT.Web", "src"), "*.ts*", SearchOption.AllDirectories)
+            .Select(f => (Path.GetFileName(f), Regex.Replace(Regex.Replace(File.ReadAllText(f), @"/\*.*?\*/", "", RegexOptions.Singleline),
+                @"(?m)(^|[\s;{}(),])//.*$", "$1")));
+
+    private static readonly Regex WebLiteral = new("\"((?:\\\\.|[^\"\\\\\\n])*)\"");
+
+    /// <summary>源码里用到的全部界面文字键：XAML 的 {l:T '...'}、C# 的 T("...")，以及网页源码里带中文的字符串。</summary>
     internal static HashSet<string> UsedKeys()
     {
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -33,6 +41,10 @@ public class LocalizationTests
         foreach (var f in SourceFiles("*.cs"))
             foreach (Match m in ct.Matches(File.ReadAllText(f)))
                 keys.Add(Regex.Unescape(m.Groups[1].Value));
+        // 网页里的中文字符串都是翻译键（页面标题、按钮表里的也是）
+        foreach (var (_, code) in WebFiles())
+            foreach (Match m in WebLiteral.Matches(code))
+                if (Cjk.IsMatch(m.Groups[1].Value)) keys.Add(Regex.Unescape(m.Groups[1].Value));
         return keys;
     }
 
@@ -94,6 +106,14 @@ public class LocalizationTests
                 if (!m.Groups[2].Value.StartsWith("{") && Cjk.IsMatch(m.Groups[2].Value) && m.Groups[2].Value is not ("中" or "中文界面"))
                     bad.Add($"{Path.GetFileName(f)}: {m.Value}");
         Assert.True(bad.Count == 0, "没有包 {l:T} 的中文：\n" + string.Join("\n", bad));
+    }
+
+    [Fact]
+    public void Web_HasNoRawChineseText()
+    {
+        // 字符串之外还有中文 = 直接写在页面上、没走 t()
+        var bad = WebFiles().SelectMany(f => WebLiteral.Replace(f.Code, "\"\"").Split('\n').Where(line => Cjk.IsMatch(line)).Select(line => $"{f.Name}: {line.Trim()}")).ToList();
+        Assert.True(bad.Count == 0, "没有走翻译的中文：\n" + string.Join("\n", bad));
     }
 
     [Fact]

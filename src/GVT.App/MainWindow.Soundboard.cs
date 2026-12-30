@@ -13,7 +13,6 @@ public partial class MainWindow
     {
         var store = new SoundboardStore(AppConfig.ConfigDirectory, System.IO.Path.Combine(AppContext.BaseDirectory, "soundboard"));
         _soundboardVm = new SoundboardViewModel(_services, store);
-        PageSoundboard.DataContext = _soundboardVm;
     }
 
     private void RefreshSoundboardLanguage() => _soundboardVm.RefreshLanguage();

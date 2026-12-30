@@ -1,11 +1,8 @@
 using System.Diagnostics;
 using System.Threading;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
-using GVT.App.Controls;
+using CommunityToolkit.Mvvm.Input;
 using GVT.Core.Audio;
 using GVT.Core.Aliyun;
 using GVT.Core.Config;
@@ -20,13 +17,16 @@ namespace GVT.App;
 /// <summary>提示卡里的一行：图标、标题、说明、可选的跳转按钮。</summary>
 public sealed class NoticeRow
 {
-    public string Glyph { get; init; } = "";
-    public Brush GlyphBrush { get; init; } = Brushes.White;
+    /// <summary>Segoe MDL2 的图标码；网页按码换成对应的图标。</summary>
+    public string Glyph { get; init; } = "";
+    /// <summary>图标颜色：danger / warn / ok / me / mate / dim。</summary>
+    public string Tone { get; init; } = "dim";
     public string Title { get; init; } = "";
     public string Detail { get; init; } = "";
     public string ActionText { get; init; } = "";
-    public Action? Action { get; init; }
-    public Visibility ActionVisibility => Action == null ? Visibility.Collapsed : Visibility.Visible;
+    [WebUi.WebIgnore] public Action? Action { get; init; }
+    private ICommand? _command;
+    public ICommand? Command => Action == null ? null : _command ??= new RelayCommand(Action);
 }
 
 /// <summary>
@@ -46,10 +46,11 @@ public partial class MainWindow
 
     private void InitShell()
     {
-        PopupBudget.Changed += SetBudget;
-        PageSettings.DiagBudget.Changed += SetBudget;
+        _shell.Notice.CloseCommand = new RelayCommand(HideNotice);
+        _shell.Close.ConfirmCommand = new RelayCommand(ConfirmClose);
+        _shell.Close.CancelCommand = new RelayCommand(HideCloseDialog);
+        _shell.Budget.BillingCommand = new RelayCommand(() => OpenUrl(ServiceFailure.BillingUrl));
         UpdateBudgetTexts();
-        PreviewKeyDown += OnShellKeyDown;
         Application.Current.SessionEnding += (_, _) => _exiting = true;
         if (!Environment.GetCommandLineArgs().Contains("--shot")) InitTray();
     }
@@ -71,8 +72,8 @@ public partial class MainWindow
 
     private void GoToApiKey()
     {
-        NavSetup.IsChecked = true;
-        PageSetup.FocusApiKey();
+        Navigate("setup");
+        Ui("apiKey");
     }
 
     /// <summary>刚保存的 Key 马上试一下，不用等到开始翻译才发现填错了。</summary>
@@ -115,7 +116,7 @@ public partial class MainWindow
             default:
                 ShowNotice("danger", T("安装没有完成"), result.Message, new List<NoticeRow>
                 {
-                    new() { Glyph = "", GlyphBrush = Res("B.Text2"), Title = T("再试一次"), Detail = T("会再弹出一次管理员授权。"), ActionText = T("重新安装"), Action = () => _ = InstallEnvironmentAsync() },
+                    new() { Glyph = "", Tone = "dim", Title = T("再试一次"), Detail = T("会再弹出一次管理员授权。"), ActionText = T("重新安装"), Action = () => _ = InstallEnvironmentAsync() },
                 }, preflight: false);
                 break;
         }
@@ -125,13 +126,13 @@ public partial class MainWindow
     {
         var rows = new List<NoticeRow>
         {
-            new() { Glyph = "", GlyphBrush = Res("B.Me"), Title = T("游戏 / 语音软件的麦克风"), Detail = T("选 CABLE Output (VB-Audio Virtual Cable)") },
-            new() { Glyph = "", GlyphBrush = Res("B.Mate"), Title = T("游戏 / 语音软件的语音输出"), Detail = T("选 Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)，游戏音效仍用你的耳机"),
-                    ActionText = T("查看设置方法"), Action = () => { NavSetup.IsChecked = true; PageSetup.ShowGuide(); } },
+            new() { Glyph = "", Tone = "me", Title = T("游戏 / 语音软件的麦克风"), Detail = T("选 CABLE Output (VB-Audio Virtual Cable)") },
+            new() { Glyph = "", Tone = "mate", Title = T("游戏 / 语音软件的语音输出"), Detail = T("选 Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)，游戏音效仍用你的耳机"),
+                    ActionText = T("查看设置方法"), Action = () => { Navigate("setup"); Ui("guide"); } },
         };
         if (!SecretStore.HasApiKey)
-            rows.Add(new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = T("还没有配置 API Key"), Detail = T("保存后就可以开始翻译了。"), ActionText = T("去配置"), Action = GoToApiKey });
-        rows.Add(new() { Glyph = "\uE767", GlyphBrush = Res("B.Me"), Title = T("试音"), Detail = T("一步步确认麦克风、译音发送和队友声音都通了。"), ActionText = T("开始试音"), Action = OpenSoundCheck });
+            rows.Add(new() { Glyph = "", Tone = "warn", Title = T("还没有配置 API Key"), Detail = T("保存后就可以开始翻译了。"), ActionText = T("去配置"), Action = GoToApiKey });
+        rows.Add(new() { Glyph = "\uE767", Tone = "me", Title = T("试音"), Detail = T("一步步确认麦克风、译音发送和队友声音都通了。"), ActionText = T("开始试音"), Action = OpenSoundCheck });
         ShowNotice("ok", T("环境已装好"), message + T("最后在游戏和语音软件里选好下面两项："), rows, preflight: false);
     }
 
@@ -204,16 +205,16 @@ public partial class MainWindow
         var rows = problems.Select(p => new NoticeRow
         {
             Glyph = "\uE7BA",
-            GlyphBrush = Res(p.Blocking ? "B.Danger" : "B.Warn"),
+            Tone = p.Blocking ? "danger" : "warn",
             Title = p.Title,
             Detail = p.Detail,
             ActionText = p.Kind == FailureKind.KeyInvalid ? T("去配置") : ServiceFailure.Url(p.Kind) != null ? T("去处理") : p.Kind == FailureKind.Other ? T("去选择") : "",
             Action = p.Kind == FailureKind.KeyInvalid ? GoToApiKey
                 : ServiceFailure.Url(p.Kind) is { } url ? () => OpenUrl(url)
-                : p.Kind == FailureKind.Other ? () => NavVoice.IsChecked = true : null,
+                : p.Kind == FailureKind.Other ? () => Navigate("voice") : null,
         }).ToList();
         if (starting && !blocking)
-            rows.Add(new() { Glyph = "\uE768", GlyphBrush = Res("B.Text2"), Title = T("仍然开始"), Detail = T("能用的部分照常工作；网络恢复后会自动继续。"), ActionText = T("开始"), Action = () => { NavHome.IsChecked = true; _ = StartEngineAsync(skipCheck: true); } });
+            rows.Add(new() { Glyph = "\uE768", Tone = "dim", Title = T("仍然开始"), Detail = T("能用的部分照常工作；网络恢复后会自动继续。"), ActionText = T("开始"), Action = () => { Navigate("home"); _ = StartEngineAsync(skipCheck: true); } });
         ShowNotice(blocking ? "danger" : "warn", blocking ? T("还不能开始翻译") : T("有的功能现在用不了"), "", rows, preflight: false);
         _noticeIsService = true;
     }
@@ -240,37 +241,37 @@ public partial class MainWindow
             return;
         }
         HideNotice();
-        SoundCheckView.Open(_cfg);
+        _soundCheck.Open(_cfg);
     }
 
     private NoticeRow ToRow(EnvIssue i) => i.Fix switch
     {
-        EnvFix.ApiKey => new() { Glyph = "", GlyphBrush = Res("B.Danger"), Title = i.Title, Detail = i.Detail, ActionText = T("去配置"), Action = GoToApiKey },
-        EnvFix.InstallDrivers => new() { Glyph = "", GlyphBrush = Res("B.Danger"), Title = i.Title, Detail = i.Detail, ActionText = T("安装环境"), Action = () => { GoToDevices(); _ = InstallEnvironmentAsync(); } },
-        _ => new() { Glyph = "", GlyphBrush = Res("B.Warn"), Title = i.Title, Detail = i.Detail, ActionText = T("去选择"), Action = GoToDevices },
+        EnvFix.ApiKey => new() { Glyph = "", Tone = "danger", Title = i.Title, Detail = i.Detail, ActionText = T("去配置"), Action = GoToApiKey },
+        EnvFix.InstallDrivers => new() { Glyph = "", Tone = "danger", Title = i.Title, Detail = i.Detail, ActionText = T("安装环境"), Action = () => { GoToDevices(); _ = InstallEnvironmentAsync(); } },
+        _ => new() { Glyph = "", Tone = "warn", Title = i.Title, Detail = i.Detail, ActionText = T("去选择"), Action = GoToDevices },
     };
 
     private void GoToDevices()
     {
-        NavSetup.IsChecked = true;
-        PageSetup.ShowDevices();
+        Navigate("setup");
+        Ui("devices");
     }
 
     /// <summary>提示卡是开始前检查时：配置有变化就重新检查，修好的项目去掉，全部修好显示“可以开始了”。</summary>
     private void RecheckNotice()
     {
-        if (!_noticeIsPreflight || NoticeBox.Visibility != Visibility.Visible) return;
+        if (!_noticeIsPreflight || !_shell.Notice.IsOpen) return;
         var issues = EnvironmentCheck.Run(_cfg, SecretStore.HasApiKey);
         if (issues.Count > 0)
         {
-            NoticeSub.Text = T("还有 {0} 个问题，处理好后再点开始：", issues.Count);
-            NoticeList.ItemsSource = issues.Select(ToRow).ToList();
+            _shell.Notice.Sub = T("还有 {0} 个问题，处理好后再点开始：", issues.Count);
+            _shell.Notice.Rows = issues.Select(ToRow).ToList();
             return;
         }
         ShowNotice("ok", T("都准备好了"), T("可以开始翻译了。"), new List<NoticeRow>
         {
-            new() { Glyph = "", GlyphBrush = Res("B.Ok"), Title = T("开始翻译"), Detail = T("之后也可以按控制台的开始按钮。"), ActionText = T("开始"), Action = () => { NavHome.IsChecked = true; _ = StartEngineAsync(); } },
-            new() { Glyph = "\uE767", GlyphBrush = Res("B.Me"), Title = T("第一次用，先试音"), Detail = T("一步步确认麦克风、译音发送和队友声音都通了。"), ActionText = T("开始试音"), Action = OpenSoundCheck },
+            new() { Glyph = "", Tone = "ok", Title = T("开始翻译"), Detail = T("之后也可以按控制台的开始按钮。"), ActionText = T("开始"), Action = () => { Navigate("home"); _ = StartEngineAsync(); } },
+            new() { Glyph = "\uE767", Tone = "me", Title = T("第一次用，先试音"), Detail = T("一步步确认麦克风、译音发送和队友声音都通了。"), ActionText = T("开始试音"), Action = OpenSoundCheck },
         }, preflight: false);
         _noticeHide = DispatcherTimerHolder.Once(TimeSpan.FromSeconds(15), HideNotice);
     }
@@ -287,7 +288,7 @@ public partial class MainWindow
         ShowNotice("warn", T("有文件损坏，已自动处理"), T("可能由断电或崩溃导致，损坏文件已另存到同一文件夹。"), list.Select(r => new NoticeRow
         {
             Glyph = "\uE7BA",
-            GlyphBrush = Res("B.Warn"),
+            Tone = "warn",
             Title = System.IO.Path.GetFileName(r.Path).ToLowerInvariant() switch
             {
                 "config.json" => T("设置"),
@@ -311,101 +312,72 @@ public partial class MainWindow
     // 提示卡
     // =====================================================================
 
-    private Brush Res(string key) => (Brush)FindResource(key);
-
     /// <summary>kind：danger / warn / ok。</summary>
     private void ShowNotice(string kind, string title, string sub, List<NoticeRow> rows, bool preflight)
     {
         _noticeHide?.Stop();
         _noticeIsPreflight = preflight;
         _noticeIsService = false;
-        var (glyph, fg, bg) = kind switch
-        {
-            "ok" => ("", "B.Ok", "B.OkSoft"),
-            "warn" => ("", "B.Warn", "B.MateSoft"),
-            _ => ("", "B.Danger", "B.DangerSoft"),
-        };
-        NoticeIcon.Text = glyph;
-        NoticeIcon.Foreground = Res(fg);
-        NoticeIconBox.Background = Res(bg);
-        NoticeTitle.Text = title;
-        NoticeSub.Text = sub;
-        NoticeSub.Visibility = string.IsNullOrEmpty(sub) ? Visibility.Collapsed : Visibility.Visible;
-        NoticeList.ItemsSource = rows;
-        NoticeList.Visibility = rows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        bool wasVisible = NoticeBox.Visibility == Visibility.Visible;
-        NoticeBox.Visibility = Visibility.Visible;
-        if (!wasVisible)
-        {
-            NoticeBox.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
-            NoticeSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(300)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
-        }
+        var n = _shell.Notice;
+        (n.Kind, n.Title, n.Sub, n.Rows) = (kind, title, sub, rows);
+        n.IsOpen = true;
     }
 
     private void HideNotice()
     {
         _noticeHide?.Stop();
         _noticeIsPreflight = _noticeIsService = false;
-        if (NoticeBox.Visibility != Visibility.Visible) return;
-        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(180));
-        fade.Completed += (_, _) => { if (NoticeBox.Opacity < 0.05) NoticeBox.Visibility = Visibility.Collapsed; };
-        NoticeBox.BeginAnimation(OpacityProperty, fade);
-        NoticeSlide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, 12, TimeSpan.FromMilliseconds(180)));
-    }
-
-    private void NoticeClose_Click(object sender, RoutedEventArgs e) => HideNotice();
-
-    private void NoticeAction_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: NoticeRow row }) row.Action?.Invoke();
+        _shell.Notice.IsOpen = false;
     }
 
     // =====================================================================
     // 花费上限
     // =====================================================================
 
-    private void SideCard_Click(object sender, MouseButtonEventArgs e)
-    {
-        PopupBudget.Value = _cfg.Budget.SessionBudgetYuan;
-        UpdateBudgetTexts();
-        BudgetPopup.IsOpen = !BudgetPopup.IsOpen;
-    }
-
     private void SetBudget(double yuan)
     {
         _cfg.Budget.SessionBudgetYuan = yuan;
         _cfg.Save();
-        PopupBudget.Value = PageSettings.DiagBudget.Value = yuan;
         UpdateBudgetTexts();
         _host.Engine?.ResumeIfBudgetAllows();
         Toast(yuan <= 0 ? T("单次花费上限：不限") : T("单次花费上限：¥{0}", yuan.ToString("0.##")));
     }
 
+    internal static string DescribeBudget(double v) => v <= 0 ? T("不限") : $"¥{v:0.##}";
+
     private void UpdateBudgetTexts()
     {
-        var limit = BudgetPicker.Describe(_cfg.Budget.SessionBudgetYuan);
-        SideBudget.Text = T("单次上限 {0}", limit);
-        PageSettings.DiagBudget.Value = _cfg.Budget.SessionBudgetYuan;
+        _shell.Budget.Value = _cfg.Budget.SessionBudgetYuan;
+        _shell.Budget.LimitText = T("单次上限 {0}", DescribeBudget(_cfg.Budget.SessionBudgetYuan));
         UpdateCostTexts();
     }
 
-    /// <summary>左下角：本次和今天花了多少；点开后还有本月和各环节的明细。</summary>
+    /// <summary>花费卡：本次和今天花了多少；点开后还有本月和各环节的明细。</summary>
     private void UpdateCostTexts()
     {
         var today = _ledger.Today;
-        SideCost.Text = _host.Engine is { } e ? T("本次 ¥{0} · 今天 ¥{1}", Yuan(e.Usage.CostYuan), Yuan(today.Total)) : T("今天 ¥{0}", Yuan(today.Total));
-        if (!BudgetPopup.IsOpen) return;
         var month = _ledger.ThisMonth;
-        PopupSession.Text = _host.Engine is { } running ? "¥" + Yuan(running.Usage.CostYuan) : "—";
-        PopupToday.Text = "¥" + Yuan(today.Total);
-        PopupMonth.Text = "¥" + Yuan(month.Total);
-        PopupDetail.Text = T("本月：识别 ¥{0} · 翻译 ¥{1} · 合成 ¥{2}", Yuan(month.Asr), Yuan(month.Translate), Yuan(month.Speech));
+        var b = _shell.Budget;
+        double limit = _cfg.Budget.SessionBudgetYuan;
+        if (_host.Engine is { } e)
+        {
+            b.Cost = T("本次 ¥{0} · 今天 ¥{1}", Yuan(e.Usage.CostYuan), Yuan(today.Total));
+            b.Session = "¥" + Yuan(e.Usage.CostYuan);
+            b.Used = limit > 0 ? Math.Round(Math.Clamp(e.Usage.CostYuan / limit, 0, 1), 3) : 0;
+        }
+        else
+        {
+            b.Cost = T("今天 ¥{0}", Yuan(today.Total));
+            b.Session = "—";
+            b.Used = 0;
+        }
+        b.Today = "¥" + Yuan(today.Total);
+        b.Month = "¥" + Yuan(month.Total);
+        b.Detail = T("本月：识别 ¥{0} · 翻译 ¥{1} · 合成 ¥{2}", Yuan(month.Asr), Yuan(month.Translate), Yuan(month.Speech));
     }
 
     /// <summary>几分钱的时候多显示一位，几块钱以上两位就够。</summary>
     private static string Yuan(double v) => v.ToString(v >= 1 || v == 0 ? "F2" : "F3", System.Globalization.CultureInfo.InvariantCulture);
-
-    private void OpenBilling_Click(object sender, RoutedEventArgs e) => OpenUrl(ServiceFailure.BillingUrl);
 
     // =====================================================================
     // 关闭方式与托盘
@@ -468,24 +440,17 @@ public partial class MainWindow
     private void ShowCloseDialog()
     {
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        ChoiceTray.IsChecked = true;
-        ChoiceRemember.IsChecked = false;
-        CloseDialog.Visibility = Visibility.Visible;
-        CloseDialog.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        CloseScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.94, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
-        CloseScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.94, 1, TimeSpan.FromMilliseconds(220)) { EasingFunction = ease });
-        ChoiceTray.Focus();
+        _shell.Close.Exit = false;
+        _shell.Close.Remember = false;
+        _shell.Close.IsOpen = true;
     }
 
-    private void HideCloseDialog() => CloseDialog.Visibility = Visibility.Collapsed;
+    private void HideCloseDialog() => _shell.Close.IsOpen = false;
 
-    private void CloseCancel_Click(object sender, RoutedEventArgs e) => HideCloseDialog();
-
-    private void CloseConfirm_Click(object sender, RoutedEventArgs e)
+    private void ConfirmClose()
     {
-        var action = ChoiceExit.IsChecked == true ? CloseAction.Exit : CloseAction.MinimizeToTray;
-        if (ChoiceRemember.IsChecked == true)
+        var action = _shell.Close.Exit ? CloseAction.Exit : CloseAction.MinimizeToTray;
+        if (_shell.Close.Remember)
         {
             _cfg.General.CloseAction = action;
             _cfg.Save();
@@ -495,18 +460,11 @@ public partial class MainWindow
         if (action == CloseAction.Exit) ExitApp(); else HideToTray();
     }
 
-    private void OnShellKeyDown(object sender, KeyEventArgs e)
-    {
-        if (CloseDialog.Visibility != Visibility.Visible) return;
-        if (e.Key == Key.Escape) { HideCloseDialog(); e.Handled = true; }
-        else if (e.Key == Key.Enter) { CloseConfirm_Click(this, new RoutedEventArgs()); e.Handled = true; }
-    }
-
     private void HideToTray()
     {
         if (_tray == null) { ExitApp(); return; }
-        BudgetPopup.IsOpen = false;
         Hide();
+        SuspendWeb();
         if (!_cfg.General.TrayHintShown)
         {
             _tray.ShowHint(T("游戏双译仍在后台运行"), _host.Running ? T("翻译和快捷键照常工作。双击右下角的图标可以重新打开。") : T("双击右下角的图标可以重新打开，右键可以开始翻译或退出。"));
@@ -517,6 +475,7 @@ public partial class MainWindow
 
     private void ShowFromTray()
     {
+        ResumeWeb();
         if (!IsVisible) Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
@@ -548,85 +507,5 @@ public partial class MainWindow
         }
         public static DispatcherTimerHolder Once(TimeSpan after, Action a) => new(after, a);
         public void Stop() => _t.Stop();
-    }
-}
-
-public partial class MainWindow
-{
-    /// <summary>调试截图：新用户引导相关的几个状态（模拟没装声卡、没配 Key）。</summary>
-    private async Task ShootShellAsync(string dir)
-    {
-        string P(string n) => System.IO.Path.Combine(dir, n + ".png");
-        NavSetup.IsChecked = true;
-        _setupVm.RefreshKeyStatus(false);
-        _setupVm.UpdateEnvStatus(new EnvironmentCheck.DriverState(false, true));
-        await Task.Delay(600);
-        SavePng(this, P("setup-missing"));
-        SaveElementPng(PageSetup.TranslationCard, P("trans"));
-        _setupVm.RefreshKeyStatus();
-        _setupVm.LoadDevices();
-
-        NavHome.IsChecked = true;
-        var fakeCfg = new AppConfig();
-        var issues = EnvironmentCheck.Run(fakeCfg, hasApiKey: false, render: new[] { "扬声器 (USB Audio)" }, capture: new[] { "麦克风 (USB Audio)" }, defaultRender: "扬声器 (USB Audio)", defaultCapture: "麦克风 (USB Audio)");
-        ShowNotice("danger", T("还不能开始翻译"), T("发现 {0} 个问题，处理好后再点开始：", issues.Count), issues.Select(ToRow).ToList(), preflight: false);
-        await Task.Delay(600);
-        SavePng(this, P("notice"));
-        ShowInstalledNotice(T("虚拟声卡已装好，软件里的设备也已自动选好。"));
-        await Task.Delay(400);
-        SavePng(this, P("notice-installed"));
-        HideNotice();
-
-        ShowServiceProblems(ServiceCheck.Summarize([(T("翻译"), FailureKind.Arrears, "")]), starting: true);
-        await Task.Delay(400);
-        SavePng(this, P("notice-arrears"));
-        ShowServiceProblems(ServiceCheck.Summarize([(T("翻译"), FailureKind.None, ""), (T("给队友的译音"), FailureKind.Other, "InvalidParameter: TTS speak operation failed")]), starting: true);
-        await Task.Delay(400);
-        SavePng(this, P("notice-voice"));
-        HideNotice();
-        await Task.Delay(300);
-        for (int i = 0; i < 3; i++)
-        {
-            SoundCheckView.ShowDemo(i);
-            await Task.Delay(300);
-            SavePng(this, P("soundcheck" + (i + 1)));
-        }
-        SoundCheckView.Close();
-
-        ShowCloseDialog();
-        await Task.Delay(500);
-        SavePng(this, P("close"));
-        HideCloseDialog();
-
-        BudgetPopup.IsOpen = true;
-        await Task.Delay(500);
-        if (BudgetPopup.Child is FrameworkElement pop) SaveElementPng(pop, P("budget"));
-        BudgetPopup.IsOpen = false;
-
-        // 说明气泡：直接打开“队友原声”旁问号的气泡
-        NavHome.IsChecked = true;
-        await Task.Delay(300);
-        var tip = new ToolTip { Content = PageHome.ListenTip.ToolTip, PlacementTarget = PageHome.ListenTip };
-        tip.IsOpen = true;
-        await Task.Delay(400);
-        SaveElementPng(tip, P("tooltip"));
-        tip.IsOpen = false;
-    }
-
-    private static void SaveElementPng(FrameworkElement el, string path)
-    {
-        var dpi = VisualTreeHelper.GetDpi(el);
-        var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(el.ActualWidth * dpi.DpiScaleX), (int)(el.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
-        var dv = new DrawingVisual();
-        using (var dc = dv.RenderOpen())
-        {
-            dc.DrawRectangle((Brush)Application.Current.FindResource("B.Bg"), null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
-            dc.DrawRectangle(LayoutBrush(el), null, new Rect(0, 0, el.ActualWidth, el.ActualHeight));
-        }
-        bmp.Render(dv);
-        var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
-        enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
-        using var fs = System.IO.File.Create(path);
-        enc.Save(fs);
     }
 }

@@ -1,6 +1,6 @@
+using GVT.App.ViewModels;
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
+using CommunityToolkit.Mvvm.Input;
 using System.Windows.Threading;
 using GVT.App.Models;
 using GVT.App.Services;
@@ -23,7 +23,17 @@ public partial class MainWindow
     private TimelineItem? _fbItem;
     private FeedbackRecord? _fbExisting;
 
-    private void InitFeedback() => _diagVm.RefreshFeedbackCount();
+    private void InitFeedback()
+    {
+        var d = _shell.Feedback;
+        foreach (var tag in new[] { FeedbackTypes.Misheard, FeedbackTypes.Mistranslated, FeedbackTypes.ShouldNotSkip, FeedbackTypes.ShouldNotPlay, FeedbackTypes.TooSlow, FeedbackTypes.Other })
+            d.Types.Add(new FeedbackType(tag));
+        d.SaveCommand = new RelayCommand(SaveFeedback);
+        d.CancelCommand = new RelayCommand(() => d.IsOpen = false);
+        d.DeleteCommand = new RelayCommand(DeleteFeedback);
+        d.LookupCommand = new RelayCommand(LookupFeedbackTerm);
+        _diagVm.RefreshFeedbackCount();
+    }
 
     // ---------- 一局结束 ----------
 
@@ -36,26 +46,6 @@ public partial class MainWindow
         // 窗口收在托盘里：不抢游戏的焦点，气泡提示一下，打开窗口时总结还在
         if (!IsVisible) _tray?.ShowHint(T("本局总结"), ended.Text);
         _ = RebuildCorpusAsync();
-    }
-
-    /// <summary>截图检查（--shot）：本局总结，先是刚弹出的样子，再是生成了总结的样子。</summary>
-    private async Task ShootSessionSummaryAsync(string dir)
-    {
-        var start = DateTime.Now.AddMinutes(-83);
-        var report = new SessionReport(start);
-        foreach (var (ch, outcome, ms) in new[] { ("接收", "done", 1100.0), ("接收", "done", 1200.0), ("接收", "backchannel", 0), ("接收", "already-target", 0), ("发送", "done", 1000.0) })
-            report.Add(new LatencyRecord { Channel = ch, Outcome = outcome, EndToPlayMs = outcome == "done" ? ms : null });
-        var ended = new EndedSession(report, report.Build(DateTime.Now, 1.84, 3), "", start, DateTime.Now, report.Session, 1.84, 3);
-        var lines = new List<TranscriptLine> { new(start, false, T("队友"), "Two on the roof.", "楼顶有两个人。", "") };
-        _sessionVm.Open(ended, lines);
-        await Task.Delay(500);
-        SavePng(this, Path.Combine(dir, "report.png"));
-        _sessionVm.Open(ended, lines, Loc.Instance.IsChinese
-            ? "本局经过\n在加油站一带交火，多次被楼顶的人压制，最后从北侧撤离。\n队友说了什么\n队友提醒楼顶有两个人，让你绕后；有一次要你过去扶他。\n可以记一下\nI'm cracked：我护甲碎了。\nPush them：压上去打。"
-            : "What happened\nFighting around the gas station, pinned from the roof a few times, then out through the north side.\nWhat teammates said\nTwo enemies on the roof, asked you to flank; once asked for a revive.\nWorth remembering\nI'm cracked: my armour is broken.");
-        await Task.Delay(500);
-        SavePng(this, Path.Combine(dir, "report-summary.png"));
-        _sessionVm.Close();
     }
 
     private async Task<(string Text, double CostYuan)> SummarizeSessionAsync(IReadOnlyList<TranscriptLine> lines, CancellationToken ct)
@@ -91,53 +81,50 @@ public partial class MainWindow
         _fbItem = item;
         _fbExisting = string.IsNullOrEmpty(item.Session) ? null : _feedback.Find(item.Session, item.Channel, item.Id);
 
-        FbTitle.Text = item.IsMe ? T("反馈我说的这句话") : T("反馈队友说的这句话");
-        FbSource.Text = (item.IsMe ? T("我说：") : T("队友说：")) + (string.IsNullOrEmpty(item.Source) ? T("（没有识别出文字）") : item.Source);
-        FbTranslation.Text = string.IsNullOrEmpty(item.Translation) ? "" : (item.IsMe ? T("队友听到：") : T("我听到：")) + item.Translation;
-        FbTranslation.Visibility = string.IsNullOrEmpty(item.Translation) ? Visibility.Collapsed : Visibility.Visible;
+        var d = _shell.Feedback;
+        d.Title = item.IsMe ? T("反馈我说的这句话") : T("反馈队友说的这句话");
+        d.SourceLine = (item.IsMe ? T("我说：") : T("队友说：")) + (string.IsNullOrEmpty(item.Source) ? T("（没有识别出文字）") : item.Source);
+        d.TranslationLine = string.IsNullOrEmpty(item.Translation) ? "" : (item.IsMe ? T("队友听到：") : T("我听到：")) + item.Translation;
         var lat = LatencyFor(item);
-        FbStatus.Text = item.StateText + (lat?.EndToPlayMs is { } ms ? " · " + T("说完到出声 {0} 秒", (ms / 1000).ToString("0.00")) : "");
+        d.StatusLine = item.StateText + (lat?.EndToPlayMs is { } ms ? " · " + T("说完到出声 {0} 秒", (ms / 1000).ToString("0.00")) : "");
 
         var types = _fbExisting?.Types ?? new List<string>();
-        foreach (CheckBox c in FbTypes.Children) c.IsChecked = types.Contains(c.Tag as string ?? "");
-        FbExpectedSource.Text = _fbExisting?.ExpectedSource ?? "";
-        FbExpectedTranslation.Text = _fbExisting?.ExpectedTranslation ?? "";
-        FbNote.Text = _fbExisting?.Note ?? "";
+        foreach (var t in d.Types) t.Checked = types.Contains(t.Tag);
+        d.ExpectedSource = _fbExisting?.ExpectedSource ?? "";
+        d.ExpectedTranslation = _fbExisting?.ExpectedTranslation ?? "";
+        d.Note = _fbExisting?.Note ?? "";
 
-        FbTermToggle.IsChecked = false;
-        FbTermPanel.Visibility = Visibility.Collapsed;
+        d.TermOpen = false;
         var (from, to) = LanguagesOf(item);
         // 没翻译的句子（原声、只记录、无需翻译）没有译法可改
-        FbTermToggle.Visibility = from == to ? Visibility.Collapsed : Visibility.Visible;
-        FbTermWordLabel.Text = T("{0}说法", LanguageName(from));
-        FbTermTargetLabel.Text = T("应该翻成（{0}）", LanguageName(to));
-        FbTermWord.Text = _fbExisting?.TermWord ?? "";
-        FbTermTarget.Text = _fbExisting?.TermTarget ?? "";
-        FbTermMisheard.Text = "";
-        FbTermKeep.IsChecked = false;
-        FbTermKeep.Visibility = CanKeep(from, to) ? Visibility.Visible : Visibility.Collapsed;
-        FbTermThisPack.IsChecked = true;
-        FbTermThisPackText.Text = T("只在“{0}”里生效", T(_terms.Current.PackName));
+        d.CanFixTerm = from != to;
+        d.TermWordLabel = T("{0}说法", LanguageName(from));
+        d.TermTargetLabel = T("应该翻成（{0}）", LanguageName(to));
+        d.TermWord = _fbExisting?.TermWord ?? "";
+        d.TermTarget = _fbExisting?.TermTarget ?? "";
+        d.TermMisheard = "";
+        d.TermKeep = false;
+        d.CanKeep = CanKeep(from, to);
+        d.TermThisPack = true;
+        d.ThisPackText = T("只在“{0}”里生效", T(_terms.Current.PackName));
 
-        FbDeleteBtn.Visibility = _fbExisting != null ? Visibility.Visible : Visibility.Collapsed;
-        FbError.Text = "";
-        FeedbackDialog.Visibility = Visibility.Visible;
+        d.CanDelete = _fbExisting != null;
+        d.Error = "";
+        d.IsOpen = true;
     }
 
     private LatencyRecord? LatencyFor(TimelineItem item) => _host.Sessions.Latency(item.Session, item.Channel, item.Id);
 
-    private void FbTermToggle_Click(object sender, RoutedEventArgs e)
-        => FbTermPanel.Visibility = FbTermToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-
     /// <summary>填了一个已有的术语：把它现在的译法带出来，方便在上面改。</summary>
-    private void FbTermWord_LostFocus(object sender, RoutedEventArgs e)
+    private void LookupFeedbackTerm()
     {
-        if (_fbItem == null || FbTermTarget.Text.Length > 0) return;
+        var d = _shell.Feedback;
+        if (_fbItem == null || d.TermTarget.Length > 0) return;
         var (from, to) = LanguagesOf(_fbItem);
-        var existing = FindTerm(FbTermWord.Text.Trim(), from);
+        var existing = FindTerm(d.TermWord.Trim(), from);
         if (existing == null) return;
-        FbTermTarget.Text = to == Lang.Zh && existing.KeepOriginal ? "" : existing.NameIn(to);
-        FbTermKeep.IsChecked = existing.KeepOriginal;
+        d.TermTarget = to == Lang.Zh && existing.KeepOriginal ? "" : existing.NameIn(to);
+        d.TermKeep = existing.KeepOriginal;
     }
 
     /// <summary>这张卡片是从哪种语言翻成哪种语言的。</summary>
@@ -158,42 +145,41 @@ public partial class MainWindow
         return _terms.Current.Entries.FirstOrDefault(t => t.NameIn(lang).Equals(word, StringComparison.OrdinalIgnoreCase)
             || t.AliasesIn(lang).Contains(word, StringComparer.OrdinalIgnoreCase));
     }
-    private void FbCancel_Click(object sender, RoutedEventArgs e) => FeedbackDialog.Visibility = Visibility.Collapsed;
-
-    private void FbDelete_Click(object sender, RoutedEventArgs e)
+    private void DeleteFeedback()
     {
         if (_fbExisting != null) _feedback.Remove(_fbExisting);
         if (_fbItem != null) _fbItem.HasFeedback = false;
-        FeedbackDialog.Visibility = Visibility.Collapsed;
+        _shell.Feedback.IsOpen = false;
         _diagVm.RefreshFeedbackCount();
         Toast(T("已撤销这条反馈"));
     }
 
-    private void FbSave_Click(object sender, RoutedEventArgs e)
+    private void SaveFeedback()
     {
         var item = _fbItem;
         if (item == null) return;
-        var types = FbTypes.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Tag).ToList();
-        bool termFix = FbTermToggle.IsChecked == true;
-        var word = FbTermWord.Text.Trim();
-        var target = FbTermTarget.Text.Trim();
-        var misheard = FbTermMisheard.Text.Trim();
+        var d = _shell.Feedback;
+        var types = d.Types.Where(t => t.Checked).Select(t => t.Tag).ToList();
+        bool termFix = d.CanFixTerm && d.TermOpen;
+        var word = d.TermWord.Trim();
+        var target = d.TermTarget.Trim();
+        var misheard = d.TermMisheard.Trim();
         var (from, to) = LanguagesOf(item);
-        bool keep = FbTermKeep.IsChecked == true && CanKeep(from, to);
+        bool keep = d.TermKeep && CanKeep(from, to);
 
-        if (types.Count == 0 && !termFix) { FbError.Text = T("请至少选一个问题类型，或者改正术语"); return; }
+        if (types.Count == 0 && !termFix) { d.Error = T("请至少选一个问题类型，或者改正术语"); return; }
         if (termFix)
         {
-            if (word.Length == 0) { FbError.Text = T("请填写{0}说法", LanguageName(from)); return; }
+            if (word.Length == 0) { d.Error = T("请填写{0}说法", LanguageName(from)); return; }
             if (target.Length == 0 && !keep && FindTerm(word, from) == null)
-            { FbError.Text = T("请填写应该翻成什么") + (CanKeep(from, to) ? T("，或者勾选“中文里保留英文原名”") : ""); return; }
+            { d.Error = T("请填写应该翻成什么") + (CanKeep(from, to) ? T("，或者勾选“中文里保留英文原名”") : ""); return; }
         }
 
         string termDone = "";
         if (termFix)
         {
-            try { termDone = ApplyTermFix(from, to, word, target, misheard, keep, FbTermThisPack.IsChecked == true); }
-            catch (Exception ex) { FbError.Text = T("术语保存失败：") + ex.Message; return; }
+            try { termDone = ApplyTermFix(from, to, word, target, misheard, keep, d.TermThisPack); }
+            catch (Exception ex) { d.Error = T("术语保存失败：") + ex.Message; return; }
         }
 
         var lat = LatencyFor(item);
@@ -209,9 +195,9 @@ public partial class MainWindow
             Status = item.StateText,
             EndToPlayMs = lat?.EndToPlayMs,
             Types = types,
-            ExpectedSource = FbExpectedSource.Text.Trim(),
-            ExpectedTranslation = FbExpectedTranslation.Text.Trim(),
-            Note = FbNote.Text.Trim(),
+            ExpectedSource = d.ExpectedSource.Trim(),
+            ExpectedTranslation = d.ExpectedTranslation.Trim(),
+            Note = d.Note.Trim(),
             TermWord = termFix ? word : _fbExisting?.TermWord ?? "",
             TermTarget = termFix ? (keep && target.Length == 0 ? word : target) : _fbExisting?.TermTarget ?? "",
             AppVersion = UpdateChecker.CurrentVersion.ToString(3),
@@ -222,7 +208,7 @@ public partial class MainWindow
         {
             _feedback.Save(rec, FindAudio(item));
         }
-        catch (Exception ex) { FbError.Text = T("保存失败：") + ex.Message; return; }
+        catch (Exception ex) { d.Error = T("保存失败：") + ex.Message; return; }
 
         // 队友这句翻错了：本机快取里如果有这句，删掉，下次重新交给翻译模型
         if (!item.IsMe && types.Contains(FeedbackTypes.Mistranslated) && !string.IsNullOrWhiteSpace(item.Source))
@@ -232,7 +218,7 @@ public partial class MainWindow
         }
 
         item.HasFeedback = true;
-        FeedbackDialog.Visibility = Visibility.Collapsed;
+        d.IsOpen = false;
         _diagVm.RefreshFeedbackCount();
         Toast(termDone.Length > 0 ? T("已记下，") + termDone : T("已记下这条反馈，停止翻译时会整理成回归语料"));
     }

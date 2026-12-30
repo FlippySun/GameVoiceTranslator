@@ -1,6 +1,5 @@
-﻿using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Input;
+﻿using GVT.App.ViewModels;
+using CommunityToolkit.Mvvm.Input;
 using GVT.App.Models;
 using GVT.Core.Speakers;
 
@@ -17,55 +16,49 @@ public partial class MainWindow
     /// <summary>这张卡片是不是正在进行的这一局（只有这一局可以改归属、合并，引擎里还有声纹）。</summary>
     private bool IsCurrentSession(TimelineItem item) => _host.Running && item.Session == _host.Sessions.Current?.Session;
 
+    private void InitSpeakers()
+    {
+        _shell.Speaker.RenameCommand = new RelayCommand(RenameFromPopup);
+        _shell.Speaker.CloseCommand = new RelayCommand(() => _shell.Speaker.IsOpen = false);
+    }
+
     private void OpenSpeakerPopup(TimelineItem item)
     {
         if (!item.IsMate) return;
         if (item.SpeakerKey == null && !IsCurrentSession(item)) return;
         _spItem = item;
-        SpTitle.Text = item.Who;
-        SpName.Text = item.SpeakerName ?? "";
-        SpName.IsEnabled = item.SpeakerKey != null;
+        var v = _shell.Speaker;
+        v.Title = item.Who;
+        v.Name = item.SpeakerName ?? "";
+        v.NameEnabled = item.SpeakerKey != null;
 
         var others = _timeline.SpeakersIn(item.Session).Where(k => k != item.SpeakerKey).ToList();
-        SpMoveButtons.Children.Clear();
-        SpMergeButtons.Children.Clear();
+        var moves = new List<SpeakerButton>();
+        var merges = new List<SpeakerButton>();
+        SpeakerButton Button(string text, Action onClick) => new() { Text = text, Command = new RelayCommand(() => { onClick(); v.IsOpen = false; }) };
         bool editable = IsCurrentSession(item);
         foreach (var k in others)
         {
-            SpMoveButtons.Children.Add(SpButton(SpeakerLabel(item.Session, k), () => MoveSentence(item, k)));
-            if (item.SpeakerKey != null) SpMergeButtons.Children.Add(SpButton(SpeakerLabel(item.Session, k), () => MergeSpeaker(item, k)));
+            moves.Add(Button(SpeakerLabel(item.Session, k), () => MoveSentence(item, k)));
+            if (item.SpeakerKey != null) merges.Add(Button(SpeakerLabel(item.Session, k), () => MergeSpeaker(item, k)));
         }
-        SpMoveButtons.Children.Add(SpButton(T("新的队友"), () => MoveSentence(item, null)));
-        SpMergeLabel.Visibility = SpMergeButtons.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        SpEditPanel.Visibility = editable ? Visibility.Visible : Visibility.Collapsed;
-        SpNote.Text = editable
-            ? T("改正之后，以后的判断会按改过的来。")
-            : T("上一局的队友只能改名。");
-        SpeakerPopup.IsOpen = true;
-        if (SpName.IsEnabled) Dispatcher.BeginInvoke(() => { SpName.Focus(); SpName.SelectAll(); }, System.Windows.Threading.DispatcherPriority.Input);
+        moves.Add(Button(T("新的队友"), () => MoveSentence(item, null)));
+        v.Moves = moves;
+        v.Merges = merges;
+        v.Editable = editable;
+        v.Note = editable ? T("改正之后，以后的判断会按改过的来。") : T("上一局的队友只能改名。");
+        v.IsOpen = true;
     }
 
     private string SpeakerLabel(string session, string key) => _timeline.SpeakerName(session, key) is { } n ? $"{n}（{key}）" : T("队友 {0}", key);
 
-    private Button SpButton(string text, Action onClick)
-    {
-        var b = new Button { Content = text, Style = (Style)FindResource("BtnBase"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 6) };
-        b.Click += (_, _) => { onClick(); SpeakerPopup.IsOpen = false; };
-        return b;
-    }
-
-    private void SpRename_Click(object sender, RoutedEventArgs e)
+    private void RenameFromPopup()
     {
         if (_spItem?.SpeakerKey is not { } key) return;
-        _timeline.RenameSpeaker(_spItem.Session, key, SpName.Text);
-        SpeakerPopup.IsOpen = false;
-        Toast(string.IsNullOrWhiteSpace(SpName.Text) ? T("已恢复成“{0}”", T("队友 {0}", key)) : T("{0} 改名为“{1}”", T("队友 {0}", key), SpName.Text.Trim()));
-    }
-
-    private void SpName_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter) { SpRename_Click(sender, e); e.Handled = true; }
-        else if (e.Key == Key.Escape) { SpeakerPopup.IsOpen = false; e.Handled = true; }
+        var name = _shell.Speaker.Name;
+        _timeline.RenameSpeaker(_spItem.Session, key, name);
+        _shell.Speaker.IsOpen = false;
+        Toast(string.IsNullOrWhiteSpace(name) ? T("已恢复成“{0}”", T("队友 {0}", key)) : T("{0} 改名为“{1}”", T("队友 {0}", key), name.Trim()));
     }
 
     /// <summary>这句其实是 key 说的（null = 新的队友）。</summary>

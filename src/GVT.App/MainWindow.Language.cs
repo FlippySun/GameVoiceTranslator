@@ -38,6 +38,8 @@ public partial class MainWindow
     /// <summary>重新生成代码里设置的文字（状态、提示、列表等）。</summary>
     private void RefreshLanguage()
     {
+        _shell.Language = Loc.Instance.Language;
+        foreach (var t in _shell.Feedback.Types) t.RefreshLanguage();
         _setupVm.RefreshLanguage();
         _voiceVm.RefreshLanguage();
         _sessionVm.RefreshLanguage();
@@ -52,5 +54,6 @@ public partial class MainWindow
         _homeVm.RefreshLanguage();
         _tray?.RefreshLanguage(_host.Running);
         RefreshStatus();
+        _data.Refresh();
     }
 }

@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
-using System.Windows;
-using System.Windows.Controls;
+using CommunityToolkit.Mvvm.Input;
 using System.Windows.Threading;
 using GVT.Core.Maintenance;
 using GVT.Core.Pipeline;
@@ -21,6 +20,12 @@ public partial class MainWindow
 
     private void InitMaintenance()
     {
+        var u = _shell.Update;
+        u.NotesCommand = new RelayCommand(() => u.NotesOpen = !u.NotesOpen);
+        u.LaterCommand = new RelayCommand(UpdateLater);
+        u.SkipCommand = new RelayCommand(UpdateSkip);
+        u.PageCommand = new RelayCommand(OpenUpdatePage);
+        u.GoCommand = new RelayCommand(UpdateGo);
         _ = _settingsVm.CleanLogsAsync(silent: true);
 
         if (IsDebugShot) return;
@@ -85,13 +90,15 @@ public partial class MainWindow
     {
         _release = r;
         _downloaded = null;
-        UpdateTitle.Text = T("发现新版本 {0}", r.Version.ToString(3));
-        UpdateStatus.Text = T("当前版本 {0}。更新在后台下载，安装后自动重新打开。", UpdateChecker.CurrentVersion.ToString(3));
-        UpdateNotes.Text = string.IsNullOrWhiteSpace(r.Notes) ? T("（这个版本没有写更新说明）") : CleanMarkdown(r.Notes);
-        UpdateNotesBox.Visibility = Visibility.Collapsed;
-        UpdateProgress.Visibility = Visibility.Collapsed;
+        var u = _shell.Update;
+        u.Title = T("发现新版本 {0}", r.Version.ToString(3));
+        u.Status = T("当前版本 {0}。更新在后台下载，安装后自动重新打开。", UpdateChecker.CurrentVersion.ToString(3));
+        u.Notes = string.IsNullOrWhiteSpace(r.Notes) ? T("（这个版本没有写更新说明）") : CleanMarkdown(r.Notes);
+        u.NotesOpen = false;
+        u.Progress = -1;
+        u.LaterText = T("稍后");
         SetUpdateButtons(go: T("更新"), goEnabled: true, skip: true, later: true, page: false);
-        UpdateBanner.Visibility = Visibility.Visible;
+        u.IsOpen = true;
     }
 
     /// <summary>Release 正文是 Markdown：去掉标题井号、加粗和链接语法，按纯文本显示。</summary>
@@ -108,26 +115,24 @@ public partial class MainWindow
 
     private void SetUpdateButtons(string? go, bool goEnabled, bool skip, bool later, bool page)
     {
-        UpdateGoBtn.Visibility = go == null ? Visibility.Collapsed : Visibility.Visible;
-        if (go != null) UpdateGoBtn.Content = go;
-        UpdateGoBtn.IsEnabled = goEnabled;
-        UpdateSkipBtn.Visibility = skip ? Visibility.Visible : Visibility.Collapsed;
-        UpdateLaterBtn.Visibility = later ? Visibility.Visible : Visibility.Collapsed;
-        UpdatePageBtn.Visibility = page ? Visibility.Visible : Visibility.Collapsed;
+        var u = _shell.Update;
+        u.ShowGo = go != null;
+        if (go != null) u.GoText = go;
+        u.GoEnabled = goEnabled;
+        u.ShowSkip = skip;
+        u.ShowLater = later;
+        u.ShowPage = page;
     }
 
-    private void UpdateNotes_Click(object sender, RoutedEventArgs e)
-        => UpdateNotesBox.Visibility = UpdateNotesBox.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-
-    private void UpdateLater_Click(object sender, RoutedEventArgs e)
+    private void UpdateLater()
     {
         _downloadCts?.Cancel();
-        UpdateBanner.Visibility = Visibility.Collapsed;
+        _shell.Update.IsOpen = false;
         // 稍后：今天不再提示（24 小时后自动检查时再说）
         _release = null;
     }
 
-    private void UpdateSkip_Click(object sender, RoutedEventArgs e)
+    private void UpdateSkip()
     {
         if (_release != null)
         {
@@ -136,30 +141,30 @@ public partial class MainWindow
             Toast(T("已跳过 {0}，有更新的版本时再提醒", _cfg.Update.SkippedVersion));
         }
         _downloadCts?.Cancel();
-        UpdateBanner.Visibility = Visibility.Collapsed;
+        _shell.Update.IsOpen = false;
         _release = null;
     }
 
-    private void UpdatePage_Click(object sender, RoutedEventArgs e)
+    private void OpenUpdatePage()
     {
         try { Process.Start(new ProcessStartInfo(_release?.PageUrl ?? UpdateChecker.ReleasesPage) { UseShellExecute = true }); }
         catch (Exception ex) { Toast(T("打不开浏览器：") + ex.Message); }
     }
 
-    private async void UpdateGo_Click(object sender, RoutedEventArgs e)
+    private async void UpdateGo()
     {
         if (_release == null) return;
         if (_downloaded != null) { InstallUpdate(); return; }
+        var u = _shell.Update;
 
         _downloadCts = new CancellationTokenSource();
         SetUpdateButtons(go: T("正在下载…"), goEnabled: false, skip: false, later: true, page: false);
-        UpdateLaterBtn.Content = T("取消");
-        UpdateProgress.Value = 0;
-        UpdateProgress.Visibility = Visibility.Visible;
+        u.LaterText = T("取消");
+        u.Progress = 0;
         var progress = new Progress<double>(p =>
         {
-            UpdateProgress.Value = p;
-            UpdateStatus.Text = T("正在下载安装包… {0}", p.ToString("P0"));
+            u.Progress = Math.Round(p, 3);
+            u.Status = T("正在下载安装包… {0}", p.ToString("P0"));
         });
         try
         {
@@ -170,20 +175,20 @@ public partial class MainWindow
                 if (fresh != null && fresh.Version >= _release.Version) _release = fresh;
             }
             _downloaded = await _updater.DownloadAsync(_release, progress, _downloadCts.Token);
-            UpdateProgress.Visibility = Visibility.Collapsed;
-            UpdateLaterBtn.Content = T("稍后");
+            u.Progress = -1;
+            u.LaterText = T("稍后");
             RefreshInstallButton();
         }
         catch (OperationCanceledException) when (_downloadCts.IsCancellationRequested)
         {
-            UpdateLaterBtn.Content = T("稍后");
+            u.LaterText = T("稍后");
         }
         catch (Exception ex)
         {
             Log.Warn("下载更新失败：" + ex.Message);
-            UpdateProgress.Visibility = Visibility.Collapsed;
-            UpdateLaterBtn.Content = T("稍后");
-            UpdateStatus.Text = T("下载失败：") + ShortError(ex) + T("。可以稍后再试，或者打开下载页手动安装。");
+            u.Progress = -1;
+            u.LaterText = T("稍后");
+            u.Status = T("下载失败：") + ShortError(ex) + T("。可以稍后再试，或者打开下载页手动安装。");
             SetUpdateButtons(go: T("重试"), goEnabled: true, skip: true, later: true, page: true);
         }
     }
@@ -191,9 +196,9 @@ public partial class MainWindow
     /// <summary>下载好之后：正在翻译时不打断，按钮显示“停止翻译后安装”。</summary>
     private void RefreshInstallButton()
     {
-        if (_downloaded == null || UpdateBanner.Visibility != Visibility.Visible) return;
+        if (_downloaded == null || !_shell.Update.IsOpen) return;
         bool running = _host.Running;
-        UpdateStatus.Text = running
+        _shell.Update.Status = running
             ? T("更新已下载。停止翻译后点“安装并重启”。")
             : T("更新已下载。安装约需半分钟，完成后自动重新打开。");
         SetUpdateButtons(go: running ? T("停止翻译后安装") : T("安装并重启"), goEnabled: !running, skip: false, later: true, page: false);
@@ -208,7 +213,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            UpdateStatus.Text = T("无法启动安装：") + ex.Message;
+            _shell.Update.Status = T("无法启动安装：") + ex.Message;
             SetUpdateButtons(go: null, goEnabled: false, skip: false, later: true, page: true);
             return;
         }

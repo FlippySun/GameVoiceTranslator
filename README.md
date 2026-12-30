@@ -198,7 +198,7 @@
 
 ## 参与开发
 
-需要 Windows 10/11 和 [.NET 10 SDK](https://dotnet.microsoft.com/download)。
+需要 Windows 10/11、[.NET 10 SDK](https://dotnet.microsoft.com/download) 和 [Node.js](https://nodejs.org/) 22 或更新（主窗口界面在 `src/GVT.Web`，`dotnet build` 会自动构建它）。
 
 ```powershell
 git clone https://github.com/FlippySun/GameVoiceTranslator.git

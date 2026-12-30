@@ -602,6 +602,10 @@ public sealed class GeneralConfig
     public bool RunAsAdmin { get; set; }
     /// <summary>界面语言（zh / en）；空 = 还没选过，第一次打开时跟随 Windows 系统语言。</summary>
     public string Language { get; set; } = "";
+    /// <summary>界面风格：glass（通透玻璃）/ aurora（深空流光）/ minimal（极简精密）。</summary>
+    public string UiStyle { get; set; } = "glass";
+    /// <summary>界面深浅色：dark / light。</summary>
+    public string UiMode { get; set; } = "dark";
 }
 
 public sealed class TermsConfig

@@ -19,7 +19,7 @@ public partial class MainWindow
         // 翻译进行中改了术语：识别热词也跟着更新，不用停下来重新开始
         _terms.Changed += () => _host.Engine?.RefreshTerms();
         _termsVm.ActivePackChanged += () => _host.Engine?.RefreshTerms();
-        PageTerms.DataContext = _termsVm;
+        _termsVm.FocusEditor += enFirst => Ui("termFocus", enFirst);
         if (Environment.GetCommandLineArgs().Contains("--shot")) return; // 调试截图不受正在运行的游戏影响
         _gameTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => CheckGame(), Dispatcher);
         _gameTimer.Start();
@@ -38,6 +38,4 @@ public partial class MainWindow
         _termsVm.SwitchForGame(pack);
     }
 
-    /// <summary>切到术语页时。</summary>
-    private void RefreshTermsPage() => _termsVm.OnShown();
 }

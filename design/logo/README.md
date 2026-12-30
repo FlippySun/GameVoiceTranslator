@@ -15,4 +15,4 @@
 dotnet run --project tools/IconGen
 ```
 
-这几张都是位图。要做弧线、箭头、声波条平滑变形的动效，需要先重画成矢量图形。
+这几张都是位图。界面里的变形动效用的是按它们重画的矢量形状，在 `src/GVT.Web/src/components/fx.tsx` 的 `LOGO_SHAPES`；换图后那里也要跟着改。

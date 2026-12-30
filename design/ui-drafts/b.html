@@ -1,0 +1,93 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>样稿 B</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1180px;height:800px;overflow:hidden;font-family:"Segoe UI Variable Text","Microsoft YaHei UI",sans-serif;background:var(--bg);color:var(--text);font-size:13px}
+.bg{position:fixed;inset:0;pointer-events:none}
+.app{position:relative;display:grid;grid-template-columns:var(--side) 1fr;height:800px}
+aside{display:flex;flex-direction:column;padding:18px 14px;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px}.logo{width:34px;height:34px}
+nav{display:flex;flex-direction:column;gap:3px}
+nav a{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:var(--r2);color:var(--dim)}
+nav svg,.power svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cost{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:4px;padding:13px;border-radius:var(--r2);background:var(--card);border:1px solid var(--line);color:var(--dim)}
+.cost b{color:var(--text)}.cost small{grid-column:1/3}.cost .track{grid-column:1/3}
+main{display:flex;flex-direction:column;gap:var(--gap);padding:0 22px 20px;min-width:0}
+.top{display:flex;align-items:center;gap:12px;height:50px;flex:none}
+.search{width:280px;display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 13px;border:1px solid var(--line);border-radius:var(--r2);color:var(--dim);background:var(--card)}
+kbd{font:11px "Cascadia Mono",Consolas,monospace;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--dim)}
+.tool{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r2)}
+.win{margin-left:auto;color:var(--dim)}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.hero{display:flex;align-items:center;gap:18px}
+h1{font-family:"Segoe UI Variable Display","Microsoft YaHei UI";font-size:var(--h1);font-weight:600}
+.hero p{color:var(--dim);margin-top:2px}
+.power{width:58px;height:58px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--power);color:var(--power-ink);box-shadow:var(--power-glow)}
+.power svg{width:24px;height:24px;stroke-width:2}
+.kpi{margin-left:auto;display:flex;gap:30px;text-align:right}.kpi small{display:block;color:var(--dim)}
+.kpi b{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.kpi i{font-size:12px;font-style:normal;color:var(--dim);margin-left:3px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.ch{--c:#22c6e0}.ch.mate{--c:#ff9436}
+.ch header,.talk header{display:flex;align-items:center;gap:9px}
+.ch header b{color:var(--c);font-size:14px}.ch em{font-style:normal;color:var(--dim)}
+.live{margin-left:auto;color:var(--c);display:flex;align-items:center;gap:6px}.live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 9px var(--c)}
+.mate .live{color:var(--dim)}.mate .live:before{background:var(--dim);box-shadow:none}
+.langs{display:flex;align-items:center;gap:10px;margin-top:12px;color:var(--dim)}.langs s{text-decoration:none}
+.langs label{flex:1;display:flex;align-items:center;gap:8px}
+.langs u{flex:1;text-decoration:none;color:var(--text);padding:5px 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--well)}
+.wave{display:flex;align-items:center;justify-content:space-between;height:44px;margin:8px 0}
+.wave i{width:4px;border-radius:2px;background:var(--c);animation:pulse .9s ease-in-out infinite alternate}
+.wave.mate i{opacity:.4;animation-duration:2.4s}
+@keyframes pulse{from{transform:scaleY(.45)}to{transform:scaleY(1)}}
+.vol{display:flex;align-items:center;gap:10px;color:var(--dim)}
+.track{flex:1;height:4px;border-radius:2px;background:var(--well);overflow:hidden}.track div{height:100%;background:var(--c,#22c6e0)}
+.ch footer{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.ch footer kbd{margin-left:auto}
+.sw{width:34px;height:19px;border-radius:10px;background:var(--c);position:relative}.sw:after{content:"";position:absolute;right:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff}
+.talk{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.talk header span{margin-left:auto;color:var(--dim)}
+.msg{max-width:62%;padding:8px 13px;border-radius:var(--r2);background:var(--well);border:1px solid var(--line)}
+.msg.me{align-self:flex-end}.msg small{color:#ff9436}.msg.me small{color:#22c6e0}
+.msg p{font-size:14px;margin:1px 0}.msg em{font-style:normal;color:var(--dim);font-size:12px}
+@property --a{syntax:"<angle>";inherits:false;initial-value:120deg}
+
+:root{--bg:#000;--card:#000;--well:#0d0d0e;--line:#232326;--text:#ededed;--dim:#77777f;--side:196px;--r:8px;--r2:6px;--gap:0px;--h1:22px;
+--power:#ededed;--power-ink:#000;--power-glow:none}
+aside{border-right:1px solid var(--line)}.logo{width:26px;height:26px}
+nav a{padding:7px 10px}nav a.on{color:#fff;background:#161618}
+main{padding:0}.top{padding:0 20px;border-bottom:1px solid var(--line)}
+.card{border-width:0 0 1px;border-radius:0;padding:16px 22px}.cost{border-width:1px;border-radius:6px;padding:12px}
+.two .ch:first-child{border-right:1px solid var(--line)}
+.power{width:46px;height:46px}.kpi b{font-family:"Cascadia Mono",Consolas,monospace;font-weight:400}
+.wave i{width:2px;border-radius:0}.live:before{box-shadow:none}
+.talk{gap:0;border:0}.talk header{padding-bottom:8px}
+.msg{max-width:100%;align-self:stretch!important;border-width:1px 0 0;border-radius:0;background:none;display:grid;grid-template-columns:170px 1fr;padding:11px 0;column-gap:12px}
+.msg small{grid-row:span 2}
+</style></head><body><div class="bg"></div><div class="app">
+<aside><div class="brand"><svg class="logo" viewBox="0 0 100 100">
+<g fill="#22c6e0" stroke="#22c6e0"><path d="M22.1 69.5A34 34 0 0 1 71.9 24" fill="none" stroke-width="9" stroke-linecap="round"/><path d="M77 17.9L78.2 29.4L66.8 30.1Z" stroke-width="3" stroke-linejoin="round"/></g>
+<g fill="#ff9436" stroke="#ff9436" transform="rotate(180 50 50)"><path d="M22.1 69.5A34 34 0 0 1 71.9 24" fill="none" stroke-width="9" stroke-linecap="round"/><path d="M77 17.9L78.2 29.4L66.8 30.1Z" stroke-width="3" stroke-linejoin="round"/></g>
+<g fill="var(--logo-bar,#fff)"><rect x="37.5" y="42" width="6" height="16" rx="3"/><rect x="47" y="34" width="6" height="32" rx="3"/><rect x="56.5" y="42" width="6" height="16" rx="3"/></g></svg><strong>游戏双译</strong></div><nav><a class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg><span>控制台</span></a><a class=""><svg viewBox="0 0 24 24"><path d="M4 5h16v10H4zM9 20h6M12 15v5"/></svg><span>设备与接入</span></a><a class=""><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a5 5 0 010 6"/></svg><span>声音</span></a><a class=""><svg viewBox="0 0 24 24"><path d="M5 4h13v16H5zM9 8h6M9 12h6"/></svg><span>术语</span></a><a class=""><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 2 0 11-6 0 3 2 0 016 0zM20 16a3 2 0 11-6 0 3 2 0 016 0z"/></svg><span>语音包</span></a><a class=""><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM7 10h1M11 10h1M15 10h1M8 14h8"/></svg><span>浮窗与快捷键</span></a><a class=""><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>数据</span></a><a class=""><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>设置</span></a></nav>
+<div class="cost"><span>今天</span><b>¥0.42</b><small>单次上限 ¥5</small><div class="track"><div style="width:8%"></div></div></div></aside>
+<main>
+<div class="top"><div class="search">搜索功能、切换音色…<kbd>Ctrl K</kbd></div>
+<div class="tool">☾</div><div class="win">—　▢　✕</div></div>
+<section class="card hero"><button class="power"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1011 0"/></svg></button>
+<div><h1>正在翻译</h1><p>术语：使命召唤（DMZ / 多人） · 运行 00:42:18</p></div>
+<div class="kpi"><div><small>本局句数</small><b>128</b></div><div><small>平均延迟</small><b>1.4<i>秒</i></b></div></div></section>
+<div class="two">
+<section class="card ch me">
+<header><b>我 → 队友</b><em>音色 个人音色</em><span class="live">正在听</span></header>
+<div class="langs"><label>我说<u>中文</u></label><s>→</s><label>队友听<u>English</u></label></div>
+<div class="wave me"><i style="height:6px;animation-delay:-0.00s"></i><i style="height:9px;animation-delay:-0.11s"></i><i style="height:14px;animation-delay:-0.22s"></i><i style="height:22px;animation-delay:-0.33s"></i><i style="height:30px;animation-delay:-0.44s"></i><i style="height:24px;animation-delay:-0.55s"></i><i style="height:17px;animation-delay:-0.66s"></i><i style="height:28px;animation-delay:-0.77s"></i><i style="height:36px;animation-delay:-0.88s"></i><i style="height:25px;animation-delay:-0.00s"></i><i style="height:15px;animation-delay:-0.11s"></i><i style="height:20px;animation-delay:-0.22s"></i><i style="height:33px;animation-delay:-0.33s"></i><i style="height:27px;animation-delay:-0.44s"></i><i style="height:18px;animation-delay:-0.55s"></i><i style="height:12px;animation-delay:-0.66s"></i><i style="height:24px;animation-delay:-0.77s"></i><i style="height:31px;animation-delay:-0.88s"></i><i style="height:21px;animation-delay:-0.00s"></i><i style="height:14px;animation-delay:-0.11s"></i><i style="height:10px;animation-delay:-0.22s"></i><i style="height:17px;animation-delay:-0.33s"></i><i style="height:25px;animation-delay:-0.44s"></i><i style="height:19px;animation-delay:-0.55s"></i><i style="height:12px;animation-delay:-0.66s"></i><i style="height:8px;animation-delay:-0.77s"></i><i style="height:6px;animation-delay:-0.88s"></i><i style="height:9px;animation-delay:-0.00s"></i><i style="height:13px;animation-delay:-0.11s"></i><i style="height:8px;animation-delay:-0.22s"></i><i style="height:6px;animation-delay:-0.33s"></i><i style="height:5px;animation-delay:-0.44s"></i></div>
+<div class="vol"><span>音量</span><div class="track"><div style="width:50%"></div></div><span>100%</span></div>
+<footer><span class="sw"></span>发送译音给队友<kbd>F8</kbd></footer></section>
+<section class="card ch mate">
+<header><b>队友 → 我</b><em>音色 龙安洋</em><span class="live">等待中</span></header>
+<div class="langs"><label>队友说<u>English</u></label><s>→</s><label>我听<u>中文</u></label></div>
+<div class="wave mate"><i style="height:5px;animation-delay:-0.00s"></i><i style="height:6px;animation-delay:-0.11s"></i><i style="height:8px;animation-delay:-0.22s"></i><i style="height:11px;animation-delay:-0.33s"></i><i style="height:9px;animation-delay:-0.44s"></i><i style="height:7px;animation-delay:-0.55s"></i><i style="height:6px;animation-delay:-0.66s"></i><i style="height:10px;animation-delay:-0.77s"></i><i style="height:15px;animation-delay:-0.88s"></i><i style="height:12px;animation-delay:-0.00s"></i><i style="height:8px;animation-delay:-0.11s"></i><i style="height:6px;animation-delay:-0.22s"></i><i style="height:5px;animation-delay:-0.33s"></i><i style="height:7px;animation-delay:-0.44s"></i><i style="height:9px;animation-delay:-0.55s"></i><i style="height:13px;animation-delay:-0.66s"></i><i style="height:18px;animation-delay:-0.77s"></i><i style="height:14px;animation-delay:-0.88s"></i><i style="height:9px;animation-delay:-0.00s"></i><i style="height:7px;animation-delay:-0.11s"></i><i style="height:6px;animation-delay:-0.22s"></i><i style="height:5px;animation-delay:-0.33s"></i><i style="height:8px;animation-delay:-0.44s"></i><i style="height:10px;animation-delay:-0.55s"></i><i style="height:7px;animation-delay:-0.66s"></i><i style="height:6px;animation-delay:-0.77s"></i><i style="height:5px;animation-delay:-0.88s"></i><i style="height:6px;animation-delay:-0.00s"></i><i style="height:8px;animation-delay:-0.11s"></i><i style="height:6px;animation-delay:-0.22s"></i><i style="height:5px;animation-delay:-0.33s"></i><i style="height:5px;animation-delay:-0.44s"></i></div>
+<div class="vol"><span>音量</span><div class="track"><div style="width:50%"></div></div><span>100%</span></div>
+<footer><span class="sw"></span>翻译播报<kbd>F11</kbd></footer></section>
+</div>
+<section class="card talk"><header><b>对话</b><span>历史记录　清空</span></header>
+<div class="msg mate"><small>队友 B · EN → 中 · 在找你</small><p>我倒在楼梯那儿了，能拉我一下吗？</p><em>I'm down by the stairs, can you res me?</em></div>
+<div class="msg me"><small>我 · 中 → EN · 已发送</small><p>等我两秒，我马上到</p><em>Give me two seconds, I'm coming.</em></div>
+<div class="msg mate"><small>Ryan · EN → 中</small><p>撤离点在哪？</p><em>Where is the exfil?</em></div></section>
+</main></div></body></html>

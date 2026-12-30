@@ -18,8 +18,10 @@ public sealed class TermRow
 {
     public enum RowKind { BuiltIn, Mine, Disabled }
 
+    [WebUi.WebIgnore]
     public required GlossaryEntry Entry { get; init; }
     /// <summary>对应的“我的术语”条目（Mine / Disabled 时有）。</summary>
+    [WebUi.WebIgnore]
     public GlossaryEntry? My { get; init; }
     public RowKind Kind { get; init; }
     public bool Overrides { get; init; }
@@ -65,6 +67,7 @@ public sealed class TermRow
 public sealed class CategoryChoice(string key) // 不能用 record：换界面语言后新旧两项“相等”，下拉框就停在旧语言的文字上
 {
     public string Key { get; } = key;
+    public string Name => ToString();
     public override string ToString() => Key.Length == 0 ? T("全部分类") : T(Key);
 }
 

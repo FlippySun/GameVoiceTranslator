@@ -8,7 +8,7 @@
 
 ## 提 PR
 1. Fork 后从 `main` 新建分支。
-2. 需要 Windows 10/11 + .NET 10 SDK。提交前请确认：
+2. 需要 Windows 10/11 + .NET 10 SDK + Node.js 22 或更新。提交前请确认：
    ```powershell
    dotnet build
    dotnet test

@@ -1,7 +1,6 @@
 using System.IO;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Input;
+using GVT.App.ViewModels;
 using GVT.App.Models;
 using GVT.Core.Feedback;
 using GVT.Core.Pipeline;
@@ -20,51 +19,22 @@ public partial class MainWindow
         try { sessions = HistoryLog.ListSessions(Log.LogDirectory); }
         catch (Exception ex) { Toast(T("读取历史记录失败：") + ex.Message); return; }
 
-        HistoryList.Children.Clear();
-        foreach (var s in sessions)
+        var h = _shell.History;
+        h.CancelCommand ??= new RelayCommand(() => h.IsOpen = false);
+        h.SampleCommand ??= new RelayCommand(ReviewSample);
+        h.Sessions = sessions.Select(s => new HistoryItem
         {
-            var btn = new Button { Style = (Style)FindResource("HistoryRow"), Tag = s };
-            btn.Click += HistorySession_Click;
-            var panel = new DockPanel();
-            var count = new TextBlock
-            {
-                Text = T("{0} 句（翻译 {1} 句）", s.Total, s.Done),
-                Style = (Style)FindResource("T.Caption"),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            DockPanel.SetDock(count, Dock.Right);
-            panel.Children.Add(count);
-            panel.Children.Add(new TextBlock
-            {
-                Text = $"{s.Start:yyyy-MM-dd}  {s.Start:HH:mm} – {s.End:HH:mm}",
-                Foreground = (System.Windows.Media.Brush)FindResource("B.Text"),
-                FontWeight = FontWeights.Medium,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-            btn.Content = panel;
-            var review = new Button
-            {
-                Style = (Style)FindResource("BtnBase"), Content = T("复盘"), Tag = s,
-                Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(8, 0, 0, 8),
-                ToolTip = T("把这一局的录音重听一遍，挑出最可能听错的几句"),
-            };
-            review.Click += HistoryReview_Click;
-            DockPanel.SetDock(review, Dock.Right);
-            var line = new DockPanel();
-            line.Children.Add(review);
-            line.Children.Add(btn);
-            HistoryList.Children.Add(line);
-        }
-        HistoryEmpty.Visibility = sessions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        HistoryDialog.Visibility = Visibility.Visible;
+            Time = $"{s.Start:yyyy-MM-dd}  {s.Start:HH:mm} – {s.End:HH:mm}",
+            Count = T("{0} 句（翻译 {1} 句）", s.Total, s.Done),
+            OpenCommand = new RelayCommand(() => PickHistory(s)),
+            ReviewCommand = new RelayCommand(() => ReviewHistory(s)),
+        }).ToList();
+        h.IsOpen = true;
     }
 
-    private void HistoryCancel_Click(object sender, RoutedEventArgs e) => HistoryDialog.Visibility = Visibility.Collapsed;
-
-    private void HistorySession_Click(object sender, RoutedEventArgs e)
+    private void PickHistory(HistorySession s)
     {
-        if ((sender as FrameworkElement)?.Tag is not HistorySession s) return;
-        HistoryDialog.Visibility = Visibility.Collapsed;
+        _shell.History.IsOpen = false;
         if (_host.Running) return;
         try { LoadHistory(s); }
         catch (Exception ex) { Toast(T("读取历史记录失败：") + ex.Message); }
@@ -107,7 +77,7 @@ public partial class MainWindow
         ClipPlayer.Stop();
         _timeline.ShowHistory(items);
         // 从第一句开始看（加卡片时会滚到底，等那些滚动做完再回到顶上）
-        Dispatcher.BeginInvoke(() => PageHome.TimelineScroll?.ScrollToHome(), DispatcherPriority.ContextIdle);
+        Ui("timelineTop");
         Toast(T("已打开 {0} 的记录（{1} 句），悬停某句可反馈", $"{s.Start:MM-dd HH:mm}", items.Count));
     }
 

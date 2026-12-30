@@ -72,6 +72,14 @@ ru.LaunchApp=Запустить Game Voice Translator
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:ShortcutGroup}"
 
+[InstallDelete]
+; 网页界面的脚本文件名每个版本都不同，覆盖安装前清掉旧的
+Type: filesandordirs; Name: "{app}\wwwroot"
+
+[UninstallDelete]
+; 网页界面的缓存（设置和记录在别处，不动）
+Type: filesandordirs; Name: "{localappdata}\GameVoiceTranslator\webview"
+
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

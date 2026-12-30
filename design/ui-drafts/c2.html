@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>样稿 C2 通透玻璃</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#090b14;--text:#fff;--dim:rgba(255,255,255,.56);--faint:rgba(255,255,255,.34);--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.12);--core:#0d1020;--bar:#fff;--me:#2fd6ef;--mate:#ffa04a;--a1:.55;--a2:.45;--a3:.5}
+.light{--bg:#eef1f8;--text:#10131f;--dim:rgba(16,19,31,.58);--faint:rgba(16,19,31,.36);--glass:rgba(255,255,255,.58);--line:rgba(255,255,255,.9);--core:#fff;--bar:#10131f;--me:#0aa5c2;--mate:#e8740f;--a1:.42;--a2:.4;--a3:.26}
+body{width:1180px;height:800px;overflow:hidden;background:var(--bg);color:var(--text);font:13px "Segoe UI Variable Text","Microsoft YaHei UI",sans-serif}
+.aurora i{position:fixed;border-radius:50%;filter:blur(90px);animation:drift 14s ease-in-out infinite alternate}
+.aurora i:nth-child(1){width:520px;height:520px;left:40px;top:-190px;background:#1aa9d6;opacity:var(--a1)}
+.aurora i:nth-child(2){width:480px;height:480px;right:-110px;top:-120px;background:#e8701f;opacity:var(--a2);animation-delay:-5s}
+.aurora i:nth-child(3){width:640px;height:420px;left:300px;bottom:-250px;background:#5a3fd0;opacity:var(--a3);animation-delay:-9s}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.12)}}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(40px) saturate(160%);box-shadow:0 18px 50px rgba(5,8,25,.16)}
+svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+.dock{position:fixed;left:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:32px}
+.dock a{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--dim)}
+.dock a.on{background:var(--text);color:var(--bg)}
+.dock a svg{width:19px;height:19px}
+.dock hr{border:0;border-top:1px solid var(--line);margin:4px 8px}
+
+.top{position:fixed;left:24px;right:22px;top:16px;display:flex;align-items:center;gap:10px}
+.name{font-size:14px;font-weight:600;letter-spacing:.5px}
+.pill{display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:18px;color:var(--dim)}
+.push{margin-left:auto}
+.seg{display:flex;gap:2px;padding:3px;border-radius:18px}
+.seg span{padding:4px 12px;border-radius:14px;color:var(--dim)}
+.seg span.on{background:var(--text);color:var(--bg)}
+.win{color:var(--dim);letter-spacing:6px;margin-left:8px}
+
+.stage{position:fixed;left:100px;right:28px;top:66px;height:360px;display:grid;grid-template-columns:1fr 310px 1fr;align-items:center;gap:8px}
+.core{display:flex;flex-direction:column;align-items:center}
+.orb{position:relative;width:230px;height:230px;display:grid;place-items:center}
+.orb .ring{position:absolute;inset:26px;border-radius:50%;border:1px solid var(--me);opacity:0;animation:ripple 3.2s ease-out infinite}
+.orb .ring:nth-child(2){border-color:var(--mate);animation-delay:-1.6s}
+@keyframes ripple{0%{transform:scale(.9);opacity:.6}100%{transform:scale(1.28);opacity:0}}
+.orb .halo{position:absolute;inset:30px;border-radius:50%;background:conic-gradient(from 40deg,var(--me),transparent 28%,transparent 45%,var(--mate),transparent 78%,transparent 90%,var(--me));filter:blur(26px);opacity:.75;animation:spin 7s linear infinite}
+.orb .disc{position:relative;width:170px;height:170px;border-radius:50%;background:var(--core);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line),0 24px 60px rgba(0,0,0,.28)}
+.orb .disc>svg{width:148px;height:148px;stroke:none}
+.arcs{transform-origin:50px 50px;animation:spin 12s linear infinite}
+.bars rect{transform-box:fill-box;transform-origin:center;animation:beat .7s ease-in-out infinite alternate}
+.bars rect:nth-child(2){animation-delay:-.35s}.bars rect:nth-child(3){animation-delay:-.15s}
+@keyframes beat{from{transform:scaleY(.55)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.core h1{font:600 30px "Segoe UI Variable Display","Microsoft YaHei UI";margin-top:2px}
+.core p{color:var(--dim);margin-top:4px}
+.stats{display:flex;gap:18px;margin-top:12px;color:var(--faint)}
+.stats b{color:var(--text);font-weight:600;font-size:15px;margin-right:4px;font-variant-numeric:tabular-nums}
+
+.side{--c:var(--me);padding:0 8px}
+.side.mate{--c:var(--mate);text-align:right}
+.side .who{display:flex;align-items:center;gap:9px;color:var(--c);font-weight:600}
+.side.mate .row{flex-direction:row-reverse}
+.row{display:flex;align-items:center;gap:9px}
+.who:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+.who small{color:var(--faint);font-weight:400}
+.lang{font:600 27px "Segoe UI Variable Display","Microsoft YaHei UI";margin:12px 0 4px;white-space:nowrap}
+.lang s{text-decoration:none;color:var(--faint);font-weight:300;margin:0 8px}
+.wave{display:flex;align-items:center;gap:4px;height:64px}
+.side.mate .wave{justify-content:flex-end}
+.wave i{width:4px;border-radius:2px;background:var(--c);animation:beat .9s ease-in-out infinite alternate}
+.side.mate .wave i{opacity:.38;animation-duration:2.4s}
+.vol{display:flex;align-items:center;gap:10px;color:var(--faint)}
+.side.mate .vol{flex-direction:row-reverse}
+.track{width:170px;height:3px;border-radius:2px;background:var(--line);position:relative}
+.track div{width:50%;height:100%;border-radius:2px;background:var(--c)}
+.track div:after{content:"";position:absolute;left:50%;top:-4px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:var(--c)}
+.side.mate .track{transform:scaleX(-1)}
+.foot{margin-top:14px;color:var(--dim)}
+.sw{width:34px;height:19px;border-radius:10px;background:var(--c);position:relative;flex:none}
+.sw:after{content:"";position:absolute;right:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff}
+kbd{font:11px "Cascadia Mono",Consolas,monospace;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--faint)}
+
+.talk{position:fixed;left:100px;right:28px;top:446px;bottom:20px;border-radius:30px;padding:16px 26px;display:flex;flex-direction:column;justify-content:flex-end;gap:13px}
+.talk .tools{position:absolute;right:24px;top:16px;color:var(--faint)}
+.line{display:grid;grid-template-columns:108px 1fr;align-items:baseline;column-gap:14px}
+.line small{color:var(--mate)}.line.me small{color:var(--me)}
+.line p{font-size:15px}.line em{font-style:normal;color:var(--faint);font-size:12px;margin-left:12px}
+.line.old{opacity:.32}.line.mid{opacity:.62}
+.line.now p{font-size:25px;font-weight:600}.line.now em{display:block;margin:2px 0 0;font-size:13px;color:var(--dim)}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--mate);color:var(--mate);vertical-align:middle;margin-left:10px}
+</style></head><body>
+<div class="aurora"><i></i><i></i><i></i></div>
+
+<div class="top">
+  <span class="name">游戏双译</span>
+  <span class="pill glass push">搜索功能…<kbd>Ctrl K</kbd></span>
+  <span class="seg glass"><span class="on">玻璃</span><span>流光</span><span>极简</span></span>
+  <span class="pill glass" id="mode">☾</span>
+  <span class="win">—▢✕</span>
+</div>
+
+<nav class="dock glass">
+  <a class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg></a>
+  <a><svg viewBox="0 0 24 24"><path d="M4 5h16v10H4zM9 20h6M12 15v5"/></svg></a>
+  <a><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a5 5 0 010 6"/></svg></a>
+  <a><svg viewBox="0 0 24 24"><path d="M5 4h13v16H5zM9 8h6M9 12h6"/></svg></a>
+  <a><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 2 0 11-6 0 3 2 0 016 0zM20 16a3 2 0 11-6 0 3 2 0 016 0z"/></svg></a>
+  <a><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM7 10h1M11 10h1M15 10h1M8 14h8"/></svg></a>
+  <a><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></a>
+  <hr>
+  <a><svg viewBox="0 0 24 24"><path d="M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></a>
+  <a><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></a>
+</nav>
+
+<section class="stage">
+  <div class="side">
+    <div class="who row">我 → 队友 <small>个人音色 · 正在听</small></div>
+    <div class="lang">中文<s>→</s>English</div>
+    <div class="wave" data-h="8,14,22,34,48,38,26,44,58,40,22,30,52,42,28,18,36,50,32,20,14,26,38,28,16,10"></div>
+    <div class="vol"><div class="track"><div></div></div>100%</div>
+    <div class="foot row"><span class="sw"></span>发送译音<kbd>F8</kbd></div>
+  </div>
+  <div class="core">
+    <div class="orb">
+      <span class="ring"></span><span class="ring"></span><span class="halo"></span>
+      <div class="disc"><svg viewBox="0 0 100 100">
+        <g class="arcs">
+          <g style="fill:var(--me);stroke:var(--me)"><path d="M22.1 69.5A34 34 0 0 1 71.9 24" style="fill:none" stroke-width="7"/><path d="M76 19L77.5 30L67 30Z" stroke-width="2.5"/></g>
+          <g style="fill:var(--mate);stroke:var(--mate)" transform="rotate(180 50 50)"><path d="M22.1 69.5A34 34 0 0 1 71.9 24" style="fill:none" stroke-width="7"/><path d="M76 19L77.5 30L67 30Z" stroke-width="2.5"/></g>
+        </g>
+        <g class="bars" style="fill:var(--bar)"><rect x="39" y="42" width="5" height="16" rx="2.5"/><rect x="47.5" y="34" width="5" height="32" rx="2.5"/><rect x="56" y="42" width="5" height="16" rx="2.5"/></g>
+      </svg></div>
+    </div>
+    <h1>正在翻译</h1>
+    <p>使命召唤（DMZ / 多人） · 点圆环停止</p>
+    <div class="stats"><span><b>128</b>句</span><span><b>1.4</b>秒延迟</span><span><b>¥0.42</b>/ ¥5</span></div>
+  </div>
+  <div class="side mate">
+    <div class="who row">队友 → 我 <small>龙安洋 · 等待中</small></div>
+    <div class="lang">English<s>→</s>中文</div>
+    <div class="wave" data-h="5,6,8,11,9,7,6,10,15,12,8,6,5,7,9,13,18,14,9,7,6,5,8,10,7,6"></div>
+    <div class="vol"><div class="track"><div></div></div>100%</div>
+    <div class="foot row"><span class="sw"></span>翻译播报<kbd>F11</kbd><span class="seg glass"><span class="on">译音为主</span><span>原声+译音</span></span></div>
+  </div>
+</section>
+
+<section class="talk glass">
+  <span class="tools">历史记录　清空</span>
+  <div class="line old"><small>Ryan</small><p>撤离点在哪？<em>Where is the exfil?</em></p></div>
+  <div class="line mid me"><small>我 · 已发送</small><p>等我两秒，我马上到<em>Give me two seconds, I'm coming.</em></p></div>
+  <div class="line now"><small>队友 B</small><p>我倒在楼梯那儿了，能拉我一下吗？<span class="tag">在找你</span><em>I'm down by the stairs, can you res me?</em></p></div>
+</section>
+
+<script>
+if (location.search.includes('light')) { document.documentElement.classList.add('light'); document.getElementById('mode').textContent = '☀'; }
+for (const w of document.querySelectorAll('.wave'))
+  w.innerHTML = w.dataset.h.split(',').map((h, i) => `<i style="height:${h}px;animation-delay:${(i % 9) * -0.11}s"></i>`).join('');
+</script>
+</body></html>

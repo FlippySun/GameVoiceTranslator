@@ -36,9 +36,9 @@ public partial class MainWindow
             T("{0} 以管理员身份运行，按住说话键在游戏里无法生效。", name),
             new()
             {
-                new() { Glyph = "\uE7EF", GlyphBrush = Res("B.Warn"), Title = T("以管理员身份重新打开"), Detail = T("将请求一次 Windows 授权，之后需重新开始翻译。"),
+                new() { Glyph = "\uE7EF", Tone = "warn", Title = T("以管理员身份重新打开"), Detail = T("将请求一次 Windows 授权，之后需重新开始翻译。"),
                         ActionText = T("重新打开"), Action = () => RestartAsAdmin(remember: false) },
-                new() { Glyph = "\uE713", GlyphBrush = Res("B.Text2"), Title = T("以后每次都以管理员身份打开"), Detail = T("可以在“设置”里随时关掉。"),
+                new() { Glyph = "\uE713", Tone = "dim", Title = T("以后每次都以管理员身份打开"), Detail = T("可以在“设置”里随时关掉。"),
                         ActionText = T("总是这样"), Action = () => RestartAsAdmin(remember: true) },
             }, preflight: false);
     }
@@ -54,6 +54,6 @@ public partial class MainWindow
     /// <summary>在设置里打开了“以管理员身份运行”，而现在不是管理员：问要不要现在重开。</summary>
     private void OfferRestartAsAdmin()
         => ShowNotice("warn", T("下次打开时以管理员身份运行"), T("现在就重新打开吗？"),
-                new() { new() { Glyph = "\uE7EF", GlyphBrush = Res("B.Warn"), Title = T("以管理员身份重新打开"), Detail = T("将请求一次 Windows 授权，之后需重新开始翻译。"),
+                new() { new() { Glyph = "\uE7EF", Tone = "warn", Title = T("以管理员身份重新打开"), Detail = T("将请求一次 Windows 授权，之后需重新开始翻译。"),
                                 ActionText = T("重新打开"), Action = () => RestartAsAdmin(remember: true) } }, preflight: false);
 }

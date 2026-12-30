@@ -1,5 +1,4 @@
 using System.IO;
-using System.Windows;
 using GVT.App.Models;
 using GVT.App.ViewModels;
 using GVT.Core.Audio;
@@ -19,22 +18,21 @@ public partial class MainWindow
     private void InitReview()
     {
         _review = new ReviewViewModel(_services, _feedback, ApplyTermFix);
-        ReviewView.DataContext = _review;
+        _review.Focus += item => Ui("reviewFocus", _bridge.IdOf(item));
         _review.Closed += _diagVm.RefreshFeedbackCount;
     }
 
     private static string UtteranceDir => Path.Combine(Log.LogDirectory, "utterances");
 
-    private void HistoryReview_Click(object sender, RoutedEventArgs e)
+    private void ReviewHistory(HistorySession s)
     {
-        if ((sender as FrameworkElement)?.Tag is not HistorySession s) return;
-        HistoryDialog.Visibility = Visibility.Collapsed;
+        _shell.History.IsOpen = false;
         OpenReview(s.FilePath, s.Start, FeedbackSession(s, _feedback.LoadAll()));
     }
 
-    private void ReviewSample_Click(object sender, RoutedEventArgs e)
+    private void ReviewSample()
     {
-        HistoryDialog.Visibility = Visibility.Collapsed;
+        _shell.History.IsOpen = false;
         if (_host.Running) { Toast(T("请先停止翻译，再复盘")); return; }
         try { _review.OpenSample(); }
         catch (Exception ex) { Toast(T("读取历史记录失败：") + ex.Message); }

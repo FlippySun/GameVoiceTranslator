@@ -14,6 +14,17 @@
 | .NET 运行时（安装包内置） | 运行环境 | MIT | https://github.com/dotnet/runtime |
 | Inno Setup | 制作安装包（仅构建时使用） | Inno Setup License | https://jrsoftware.org/isinfo.php |
 | Inno Setup 简体中文语言文件（`installer/ChineseSimplified.isl`） | 安装界面中文 | 随 Inno Setup 分发 | https://github.com/jrsoftware/issrc |
+| Microsoft Edge WebView2 SDK | 在主窗口里显示网页界面（运行时由 Windows 提供，不打包） | BSD-3-Clause，Copyright (c) Microsoft Corporation | https://www.nuget.org/packages/Microsoft.Web.WebView2 |
+| React、React DOM | 主窗口界面 | MIT，Copyright (c) Meta Platforms | https://github.com/facebook/react |
+| Radix Primitives | 弹窗、下拉、开关、滑块等基础交互 | MIT，Copyright (c) WorkOS | https://github.com/radix-ui/primitives |
+| Motion | 页面和弹层动效 | MIT | https://github.com/motiondivision/motion |
+| anime.js | logo 变形动画 | MIT，Copyright (c) Julian Garnier | https://github.com/juliangarnier/anime |
+| Magic UI | 背景光、边框流光的做法参考（用纯 CSS 重新实现） | MIT | https://github.com/magicuidesign/magicui |
+| cmdk | 命令面板（Ctrl+K） | MIT，Copyright (c) Paco Coursey | https://github.com/pacocoursey/cmdk |
+| Apache ECharts（含 ZRender） | 数据页图表 | Apache-2.0，Copyright 2017-2026 The Apache Software Foundation（ZRender 为 BSD-3-Clause） | https://github.com/apache/echarts |
+| react-dropzone | 语音包拖入文件 | MIT | https://github.com/react-dropzone/react-dropzone |
+| react-toggle-dark-mode（及其依赖 @swc/helpers） | 深浅色切换按钮 | MIT（@swc/helpers 为 Apache-2.0） | https://github.com/JoseRFelix/react-toggle-dark-mode |
+| Lucide | 界面图标 | ISC | https://github.com/lucide-icons/lucide |
 | ToolGood.Words.Pinyin 3.1.0.4 | 汉字转拼音（翻译时认出被识别成同音字的游戏词） | MIT，Copyright (c) 2020 ToolGood | https://github.com/toolgood/ToolGood.Words.Pinyin |
 
 ## 不随本项目分发的软件

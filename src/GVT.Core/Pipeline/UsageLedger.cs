@@ -75,6 +75,14 @@ public sealed class UsageLedger : IDisposable
     public UsageAmount Today => Sum(Key(_now()));
     public UsageAmount ThisMonth => Sum(Key(_now())[..7]);
 
+    /// <summary>最近 count 天每天的花费（没有记录的那天是 0），从早到晚。数据页画图用。</summary>
+    public List<(DateTime Day, UsageAmount Amount)> RecentDays(int count)
+    {
+        var today = _now().Date;
+        return Enumerable.Range(0, count).Select(i => today.AddDays(i - count + 1))
+            .Select(d => (d, Sum(Key(d)))).ToList();
+    }
+
     private UsageAmount Sum(string prefix)
     {
         var r = new UsageAmount();

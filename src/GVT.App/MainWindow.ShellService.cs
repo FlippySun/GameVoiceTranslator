@@ -10,10 +10,5 @@ public partial class MainWindow
 
     bool IShell.EngineRunning => _host.Running;
 
-    void IShell.Navigate(string page)
-        => (page switch
-        {
-            "setup" => NavSetup, "voice" => NavVoice, "terms" => NavTerms, "soundboard" => NavSoundboard,
-            "overlay" => NavOverlay, "settings" => NavSettings, "diag" => NavDiag, _ => NavHome,
-        }).IsChecked = true;
+    void IShell.Navigate(string page) => Navigate(page);
 }

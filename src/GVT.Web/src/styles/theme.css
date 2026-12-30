@@ -1,0 +1,358 @@
+/* 三套风格 × 深浅色。页面和控件只用这里的变量，换风格不用改别处。
+   glass 通透玻璃（默认）：design/ui-drafts/c2.html；aurora 深空流光；minimal 极简精密。 */
+
+:root {
+  --text: #ffffff;
+  --dim: rgba(255, 255, 255, 0.6);
+  --faint: rgba(255, 255, 255, 0.4);
+  --line: rgba(255, 255, 255, 0.11);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --hover: rgba(255, 255, 255, 0.07);
+  --field: rgba(255, 255, 255, 0.06);
+  --me: #2fd6ef;
+  --mate: #ffa04a;
+  --bar: #ffffff;
+  --danger: #ff6f6f;
+  --warn: #ffc24d;
+  --ok: #52d98f;
+  --accent: #ffffff;
+  --accent-text: #0b0d16;
+  /* 图表：两个方向各一色，花费三个环节三色（已做过色弱区分检查） */
+  --c-me: #0c9cb8;
+  --c-mate: #d96f14;
+  --c-asr: #3987e5;
+  --c-tr: #d95926;
+  --c-tts: #199e70;
+  --mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Malgun Gothic", sans-serif;
+  font-size: 13px;
+  color: var(--text);
+}
+
+html[data-mode="dark"] {
+  color-scheme: dark;
+}
+
+html[data-mode="light"] {
+  color-scheme: light;
+  --text: #10131f;
+  --dim: rgba(16, 19, 31, 0.64);
+  --faint: rgba(16, 19, 31, 0.46);
+  --line: rgba(16, 19, 31, 0.1);
+  --line-strong: rgba(16, 19, 31, 0.2);
+  --hover: rgba(16, 19, 31, 0.055);
+  --field: rgba(16, 19, 31, 0.045);
+  --me: #0789a2;
+  --mate: #c25e08;
+  --bar: #10131f;
+  --danger: #d53a3a;
+  --warn: #9a6500;
+  --ok: #157f4b;
+  --accent: #10131f;
+  --accent-text: #ffffff;
+}
+
+/* ---------- 通透玻璃 ---------- */
+html[data-style="glass"] {
+  --bg: #090b14;
+  --panel: rgba(255, 255, 255, 0.055);
+  --panel-border: rgba(255, 255, 255, 0.11);
+  --menu: rgba(24, 28, 46, 0.92);
+  --core: #0d1020;
+  --chart-surface: #151826;
+  --radius: 22px;
+  --radius-m: 14px;
+  --radius-s: 999px;
+  --blur: blur(36px) saturate(160%);
+  --shadow: 0 18px 50px rgba(3, 6, 20, 0.22);
+  --a1: 0.5;
+  --a2: 0.4;
+  --a3: 0.46;
+}
+html[data-style="glass"][data-mode="light"] {
+  --bg: #eef1f8;
+  --panel: rgba(255, 255, 255, 0.6);
+  --panel-border: rgba(255, 255, 255, 0.92);
+  --menu: rgba(255, 255, 255, 0.95);
+  --core: #ffffff;
+  --chart-surface: #f8f9fd;
+  --shadow: 0 18px 50px rgba(30, 40, 80, 0.1);
+  --a1: 0.4;
+  --a2: 0.36;
+  --a3: 0.24;
+}
+
+/* ---------- 深空流光 ---------- */
+html[data-style="aurora"] {
+  --bg: #06070b;
+  --panel: rgba(17, 19, 31, 0.78);
+  --panel-border: rgba(130, 140, 255, 0.16);
+  --menu: rgba(17, 19, 31, 0.96);
+  --core: #0a0c16;
+  --chart-surface: #101220;
+  --radius: 16px;
+  --radius-m: 12px;
+  --radius-s: 10px;
+  --blur: blur(14px);
+  --shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 20px 60px rgba(0, 0, 0, 0.45);
+  --accent: linear-gradient(120deg, #2fd6ef, #8b7bff);
+  --accent-text: #05070d;
+  --a1: 0.3;
+  --a2: 0.22;
+  --a3: 0.34;
+}
+html[data-style="aurora"][data-mode="light"] {
+  --bg: #f3f5fb;
+  --panel: rgba(255, 255, 255, 0.86);
+  --panel-border: rgba(90, 90, 210, 0.16);
+  --menu: rgba(255, 255, 255, 0.97);
+  --core: #ffffff;
+  --chart-surface: #ffffff;
+  --shadow: 0 16px 44px rgba(50, 50, 130, 0.1);
+  --accent: linear-gradient(120deg, #0789a2, #5b46d8);
+  --accent-text: #ffffff;
+  --a1: 0.2;
+  --a2: 0.18;
+  --a3: 0.2;
+}
+
+/* ---------- 极简精密 ---------- */
+html[data-style="minimal"] {
+  --bg: #000000;
+  --panel: #090909;
+  --panel-border: #222222;
+  --menu: #0e0e0e;
+  --core: #000000;
+  --chart-surface: #090909;
+  --radius: 8px;
+  --radius-m: 6px;
+  --radius-s: 6px;
+  --blur: none;
+  --shadow: none;
+}
+html[data-style="minimal"][data-mode="light"] {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-border: #e4e4e7;
+  --menu: #ffffff;
+  --core: #ffffff;
+  --chart-surface: #ffffff;
+}
+
+/* ---------- 基础 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  background: var(--bg);
+  user-select: none;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--me);
+  outline-offset: 2px;
+}
+::selection {
+  background: rgba(47, 214, 239, 0.34);
+}
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- 背景 ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop i {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+.backdrop i:nth-child(1) {
+  width: 520px;
+  height: 520px;
+  left: 40px;
+  top: -190px;
+  background: #1aa9d6;
+  opacity: var(--a1);
+}
+.backdrop i:nth-child(2) {
+  width: 480px;
+  height: 480px;
+  right: -110px;
+  top: -120px;
+  background: #e8701f;
+  opacity: var(--a2);
+  animation-delay: -5s;
+}
+.backdrop i:nth-child(3) {
+  width: 640px;
+  height: 420px;
+  left: 300px;
+  bottom: -250px;
+  background: #5a3fd0;
+  opacity: var(--a3);
+  animation-delay: -9s;
+}
+@keyframes drift {
+  to {
+    transform: translate(50px, 30px) scale(1.08);
+  }
+}
+/* 流光：点阵底纹，光晕更靠顶部 */
+html[data-style="aurora"] .backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1.3px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 24%, #000 10%, transparent 75%);
+}
+html[data-style="aurora"] .backdrop i:nth-child(1) {
+  left: 24%;
+  top: -340px;
+}
+html[data-style="aurora"] .backdrop i:nth-child(2) {
+  background: #8b4dff;
+  right: 8%;
+  top: -300px;
+}
+/* 极简：没有光晕 */
+html[data-style="minimal"] .backdrop i {
+  display: none;
+}
+
+/* 打游戏时窗口在后台：装饰动画全部停住 */
+.asleep *,
+.asleep *::before,
+.asleep *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---------- logo ---------- */
+.logo {
+  display: block;
+  overflow: visible;
+}
+.logo .me .arc {
+  stroke: var(--me);
+}
+.logo .me .head {
+  stroke: var(--me);
+  fill: var(--me);
+}
+.logo .mate .arc {
+  stroke: var(--mate);
+}
+.logo .mate .head {
+  stroke: var(--mate);
+  fill: var(--mate);
+}
+.logo .bars rect {
+  fill: var(--bar);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.logo .arcs,
+.logo .me,
+.logo .mate {
+  transition: opacity 0.3s;
+}
+.logo .arcs {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+}
+.logo.running .arcs {
+  animation: spin 14s linear infinite;
+}
+.logo.listening .arcs {
+  animation: spin 3.2s linear infinite;
+}
+.logo.listening .mate {
+  opacity: 0.25;
+}
+.logo.playing .arcs {
+  animation: spin 3.2s linear infinite reverse;
+}
+.logo.playing .me {
+  opacity: 0.25;
+}
+.logo.listening .bars rect,
+.logo.playing .bars rect {
+  animation: beat 0.7s ease-in-out infinite alternate;
+}
+.logo.listening .bars rect:nth-child(2),
+.logo.playing .bars rect:nth-child(2) {
+  animation-delay: -0.35s;
+}
+.logo.listening .bars rect:nth-child(3),
+.logo.playing .bars rect:nth-child(3) {
+  animation-delay: -0.55s;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes beat {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1.2);
+  }
+}
