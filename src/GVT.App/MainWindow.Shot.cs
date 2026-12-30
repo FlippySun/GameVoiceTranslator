@@ -69,6 +69,8 @@ public partial class MainWindow
                     _shell.SkipIntro = true;
                     continue;
                 }
+                // 录介绍动图用：网页发 story 消息时演一段对话
+                if (page == "story") { _bridge.On("story", a => { _ = PlayStoryAsync(); }); continue; }
                 // 录启动动画用：之后网页重新加载时会放动画
                 if (page == "intro") { _shell.SkipIntro = false; continue; }
                 // 交互检查用：界面开着不退出，让调试工具连进来操作
@@ -214,6 +216,53 @@ public partial class MainWindow
             }
         }
         Close();
+    }
+
+    /// <summary>介绍动图里的一小段对话：我说一句、队友回一句、我再应一声，音量、状态和译文跟着走。</summary>
+    private async Task PlayStoryAsync()
+    {
+        var random = new Random(7);
+        void Emit(string channel, long id, SubtitleKind kind, string text, bool asked = false)
+            => _timeline.Apply(new SubtitleEvent(channel, id, kind, text, DateTime.Now) { AskedYou = asked });
+        void State(bool sending = false, bool receiving = false) { _homeVm.ShowDemoRunning(sending, receiving); UpdateSideStatus(); }
+
+        State();
+        _timeline.Clear();
+        Emit("接收", 101, SubtitleKind.Source, "Copy that, I'm holding the stairs.");
+        Emit("接收", 101, SubtitleKind.Translation, "收到，我守楼梯。");
+        await Task.Delay(900);
+
+        async Task Talk(string channel, long id, string text, double seconds, string draft = "")
+        {
+            var mate = channel == "接收";
+            State(!mate, mate);
+            var steps = (int)(seconds * 16);
+            for (var i = 0; i < steps; i++)
+            {
+                var db = -34 + 22 * Math.Max(0, Math.Sin(i * 0.75)) * (0.5 + random.NextDouble() / 2) + 8 * random.NextDouble();
+                _bridge.Send("levels", new { mic = mate ? -90 : db, source = mate ? db : -90 });
+                var k = (i + 1.0) / steps;
+                Emit(channel, id, SubtitleKind.Partial, text[..Math.Max(1, (int)(text.Length * k))]);
+                if (draft != "" && k > 0.55) Emit(channel, id, SubtitleKind.Draft, draft);
+                await Task.Delay(50);
+            }
+            _bridge.Send("levels", new { mic = -90.0, source = -90.0 });
+            Emit(channel, id, SubtitleKind.Source, text);
+            State();
+            await Task.Delay(350);
+        }
+
+        await Talk("发送", 102, "对面二楼有个狙，先别露头", 2.2);
+        Emit("发送", 102, SubtitleKind.Translation, "Sniper on the second floor. Don't peek yet.");
+        Emit("发送", 102, SubtitleKind.Playing, "");
+        await Task.Delay(700);
+        await Talk("接收", 103, "I'm cracked, can you throw me a smoke?", 2.3, "我护甲碎了，");
+        Emit("接收", 103, SubtitleKind.Translation, "我护甲碎了，能给我扔个烟吗？", asked: true);
+        Emit("接收", 103, SubtitleKind.Speaker, "A");
+        await Task.Delay(800);
+        await Talk("发送", 104, "收到，烟来了", 1.2);
+        Emit("发送", 104, SubtitleKind.Translation, "Copy, smoke out.");
+        Emit("发送", 104, SubtitleKind.Playing, "");
     }
 
     /// <summary>本局总结：先是刚弹出的样子，再是生成了总结的样子。</summary>

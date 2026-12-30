@@ -1114,5 +1114,11 @@
   "浅色": "Light",
   "界面文件缺失，请重新安装游戏双译。": "Interface files are missing. Please reinstall Game Voice Translator.",
   "界面需要 Microsoft Edge WebView2 运行时，但它没有装好或打不开：{0}": "The interface needs the Microsoft Edge WebView2 Runtime, but it is missing or failed to start: {0}",
-  "点“确定”打开下载页面。": "Click OK to open the download page."
+  "点“确定”打开下载页面。": "Click OK to open the download page.",
+  "界面全新设计": "A brand-new look",
+  "三套风格、深浅色随时换，按 Ctrl+K 搜功能": "Three styles, light or dark; press Ctrl+K to find anything",
+  "logo 和背景活了": "The logo and background are alive",
+  "弧线会转、眼睛会看，背景光晕跟着你和队友的声音跳": "The arcs spin, the eyes look around, and the glow pulses with your voice and your teammates'",
+  "新增数据页": "New Stats page",
+  "每天的花费、延迟和每局句数，一眼看清": "Daily cost, latency and lines per session at a glance"
 }

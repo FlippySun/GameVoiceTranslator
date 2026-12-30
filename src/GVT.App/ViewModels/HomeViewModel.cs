@@ -184,6 +184,7 @@ public sealed partial class HomeViewModel : PageViewModel
     /// <summary>每 50 毫秒按引擎状态刷新一次（null 或没在运行 = 未运行）。</summary>
     public void RefreshStatus(EngineStatus? s)
     {
+        if (_demo) return;
         var engine = _host.Engine;
         if (s == null || !s.Running || engine == null)
         {
@@ -205,6 +206,20 @@ public sealed partial class HomeViewModel : PageViewModel
         Loading = false;
         Warning = s.Warning ?? "";
         ShowExtendBudget = engine.BudgetPaused;
+    }
+
+    private bool _demo;
+
+    /// <summary>录介绍动图用（--shot）：装作正在翻译，sending / receiving 表示这一路正在听人说话。</summary>
+    internal void ShowDemoRunning(bool sending = false, bool receiving = false)
+    {
+        _demo = true;
+        Running = true;
+        HeroTitle = T("翻译进行中");
+        SendStage = sending ? T("正在听") : T("待机");
+        RecvStage = receiving ? T("正在听") : T("待机");
+        SendDot = sending ? DotState.Busy : DotState.Idle;
+        RecvDot = receiving ? DotState.Busy : DotState.Idle;
     }
 
     private static void SetStage(ChannelStage stage, bool enabled, out string text, out DotState dot)

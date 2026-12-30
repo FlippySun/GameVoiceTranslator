@@ -49,7 +49,8 @@ let last = 0;
 let count = 0;
 
 function loop(now: number) {
-  const awake = !document.documentElement.classList.contains("asleep");
+  // 启动动画期间不管窗口在不在前台都照常画，否则打开软件时点了别处，logo 就定住了
+  const awake = !document.documentElement.classList.contains("asleep") || !!document.querySelector(".splash");
   const quiet = !audio.mic.value && !audio.mate.value && !audio.mic.hit && !audio.mate.hit && !audio.mic.target && !audio.mate.target;
   // 窗口在后台（在打游戏）：没声音就完全不画，隔一会儿看一眼；有声音也只画三分之一的帧数
   if (!awake && quiet) {
