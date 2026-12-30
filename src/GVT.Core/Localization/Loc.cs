@@ -15,7 +15,7 @@ public sealed class Loc : INotifyPropertyChanged
     public static Loc Instance { get; } = new();
 
     /// <summary>支持的界面语言（代码, 显示名）。以后加语言：放一个 &lt;代码&gt;.json，再加到这里。</summary>
-    public static readonly IReadOnlyList<(string Code, string Name)> Languages = new[] { ("zh", "中文"), ("en", "English"), ("ja", "日本語"), ("ko", "한국어") };
+    public static readonly IReadOnlyList<(string Code, string Name)> Languages = new[] { ("zh", "中文"), ("en", "English"), ("ja", "日本語"), ("ko", "한국어"), ("ru", "Русский") };
 
     private volatile Dictionary<string, string> _table = new();
 
@@ -31,7 +31,7 @@ public sealed class Loc : INotifyPropertyChanged
     /// <summary>切换语言后触发（代码里生成的文字要重新生成一次）。</summary>
     public event Action? Changed;
 
-    /// <summary>第一次打开时的默认语言：跟随 Windows 界面语言；中英日韩以外用英文。之后以用户选的为准。</summary>
+    /// <summary>第一次打开时的默认语言：跟随 Windows 界面语言；中英日韩俄以外用英文。之后以用户选的为准。</summary>
     public static string SystemDefault() => ForSystem(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName);
 
     public static string ForSystem(string twoLetter)
@@ -43,7 +43,7 @@ public sealed class Loc : INotifyPropertyChanged
     public void SetLanguage(string? code)
     {
         code = Languages.Any(l => l.Code == code) ? code! : "zh";
-        // 日文、韩文里万一缺一条，显示英文而不是中文
+        // 日文、韩文、俄文里万一缺一条，显示英文而不是中文
         var table = code == "zh" ? new() : LoadTable(code);
         if (code is not ("zh" or "en"))
             foreach (var (key, text) in LoadTable("en")) table.TryAdd(key, text);

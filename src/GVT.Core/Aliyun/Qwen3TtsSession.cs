@@ -47,7 +47,7 @@ public sealed class Qwen3TtsSession : ITtsSession
         {
             ["text"] = text,
             ["voice"] = _voice.Voice,
-            ["language_type"] = _voice.LanguageHint switch { "en" => "English", "zh" => "Chinese", "ja" => "Japanese", "ko" => "Korean", _ => "Auto" },
+            ["language_type"] = _voice.LanguageHint switch { "en" => "English", "zh" => "Chinese", "ja" => "Japanese", "ko" => "Korean", "ru" => "Russian", _ => "Auto" },
         };
         var body = new { model = _voice.Model, input };
 

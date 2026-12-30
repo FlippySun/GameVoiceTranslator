@@ -42,6 +42,7 @@ public class LocalizationTests
     [InlineData("en")]
     [InlineData("ja")]
     [InlineData("ko")]
+    [InlineData("ru")]
     public void EveryUiStringIsTranslated(string language)
     {
         // 直接读这一种语言自己的表：LoadTable 会用英文垫底，缺了也看不出来
@@ -58,6 +59,7 @@ public class LocalizationTests
     [InlineData("en")]
     [InlineData("ja")]
     [InlineData("ko")]
+    [InlineData("ru")]
     public void Tables_PlaceholdersMatch(string language)
     {
         foreach (var (zh, text) in OwnTable(language))
@@ -71,6 +73,7 @@ public class LocalizationTests
     [Theory]
     [InlineData("en")]
     [InlineData("ko")]
+    [InlineData("ru")]
     public void Tables_NoChineseLeft(string language)
     {
         // 语言选择里的“中文”之类允许保留汉字

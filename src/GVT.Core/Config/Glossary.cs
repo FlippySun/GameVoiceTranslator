@@ -70,8 +70,8 @@ public sealed class GlossaryEntry
     {
         var forms = new[] { NameIn(lang) }.Concat(AliasesIn(lang));
         if (lang is not (Lang.Zh or Lang.En) && KeepOriginal) forms = forms.Append(En);
-        // 队友名单里的“简称”什么语言都可能填（日语、韩语昵称也填在那儿）
-        if (lang is Lang.Ja or Lang.Ko && PlayerNames.IsPerson(this)) forms = forms.Concat(EnAliases);
+        // 队友名单里的“简称”什么语言都可能填（日语、韩语、俄语昵称也填在那儿）
+        if (lang is Lang.Ja or Lang.Ko or Lang.Ru && PlayerNames.IsPerson(this)) forms = forms.Concat(EnAliases);
         return forms.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.OrdinalIgnoreCase);
     }
 
@@ -273,6 +273,7 @@ public sealed class Glossary
         Lang.En => !HasCjk(form),
         Lang.Ja => LanguageText.HasKana(form),
         Lang.Ko => LanguageText.HasHangul(form),
+        Lang.Ru => LanguageText.HasCyrillic(form),
         _ => false,
     };
 
@@ -363,7 +364,8 @@ public sealed class Glossary
             Lang.Zh => $"这是{GameZh}的组队语音，玩家用中文口语交流战术、报点和物资，句子通常很短。常用词有：",
             Lang.Ja => $"これは{GameEn}のチームボイスチャットです。戦術や敵の位置、物資について短い日本語で話します。よく出る言葉：",
             Lang.Ko => $"{GameEn} 팀 음성 채팅입니다. 전술, 적 위치, 아이템에 대해 짧은 한국어로 말합니다. 자주 쓰는 말: ",
-            _ => $"Team voice chat in {GameEn}. {(string.IsNullOrWhiteSpace(TeammateNote) ? "" : TeammateNote.Trim() + " ")}Teammates speak casual, short English about tactics, callouts and loot. Common words: ",
+            Lang.Ru => $"Командный голосовой чат в {GameEn}. Игроки коротко говорят по-русски о тактике, позициях и луте. Частые слова: ",
+            _ =>$"Team voice chat in {GameEn}. {(string.IsNullOrWhiteSpace(TeammateNote) ? "" : TeammateNote.Trim() + " ")}Teammates speak casual, short English about tactics, callouts and loot. Common words: ",
         };
         // 队友那一路不带名单：实测名字本来就认得出，带了反而让别的句子跟着变（docs/research/player-names.md）
         var entries = lang == Lang.Zh ? Entries : Entries.Where(e => !PlayerNames.IsPerson(e)).ToList();

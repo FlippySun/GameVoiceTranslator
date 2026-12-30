@@ -37,12 +37,12 @@ public static class PlayerNames
         return e;
     }
 
-    /// <summary>名单里“叫法”这一栏用哪种语言：我说日语、韩语就用自己的；我说英语、队友说日语或韩语时用队友的；其余是中文叫法。</summary>
+    /// <summary>名单里“叫法”这一栏用哪种语言：我说日语、韩语、俄语就用自己的；我说英语、队友说日韩俄语时用队友的；其余是中文叫法。</summary>
     public static string NameLanguage(string speak, string mate = GVT.Core.Language.Lang.En)
     {
-        static bool Kana(string l) => l is GVT.Core.Language.Lang.Ja or GVT.Core.Language.Lang.Ko;
-        if (Kana(speak)) return speak;
-        return speak == GVT.Core.Language.Lang.En && Kana(mate) ? mate : GVT.Core.Language.Lang.Zh;
+        static bool Own(string l) => l is GVT.Core.Language.Lang.Ja or GVT.Core.Language.Lang.Ko or GVT.Core.Language.Lang.Ru;
+        if (Own(speak)) return speak;
+        return speak == GVT.Core.Language.Lang.En && Own(mate) ? mate : GVT.Core.Language.Lang.Zh;
     }
 
     /// <summary>队友叫我时可能说的名字：游戏 ID 和英文简称；队友说别的语言时，还有那种语言的叫法。</summary>

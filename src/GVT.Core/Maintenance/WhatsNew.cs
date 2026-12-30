@@ -18,6 +18,12 @@ public static class WhatsNew
 
     private static IReadOnlyList<VersionHighlights> All => new VersionHighlights[]
     {
+        new(new Version(1, 1, 2), new Highlight[]
+        {
+            new("\uE774", T("支持俄语"), T("四个语种设置里都能选俄语，界面和游戏术语也有俄语")),
+            new("\uE720", T("同音字认得出游戏词"), T("游戏词被识别成同音的别的字时，翻译仍按游戏词理解")),
+            new("\uE8C1", T("翻译少出错"), T("动作、时间和游戏黑话翻得更准，没说的词不再自己补")),
+        }),
         new(new Version(1, 1, 1), new Highlight[]
         {
             new("\uE8BD", T("长句边听边出译文"), T("队友话还没说完，浮窗就先出译文；淡色部分可能还会变")),

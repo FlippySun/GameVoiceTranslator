@@ -499,12 +499,12 @@ public sealed partial class TranslationChannel
         bool english = main == Lang.En;
         if (string.IsNullOrWhiteSpace(forcedText) || IsNoise(forcedText))
             return (autoText, autoLanguage, english ? "keep:英文读法为空" : "keep:指定读法为空");
-        if (english ? forcedText.Any(LanguageText.IsEastAsian) : !Rules(main).Matches(forcedText))
+        if (english ? forcedText.Any(LanguageText.IsEastAsian) || LanguageText.HasCyrillic(forcedText) : !Rules(main).Matches(forcedText))
             return (autoText, autoLanguage, english ? "keep:英文读法是中文" : "keep:指定读法是别的语言");
         if (auto == null) return (forcedText, main, "other→" + main);
         if (usuallyOther) return (autoText, autoLanguage, auto == Lang.Zh ? "keep:这个队友常说中文" : "keep:这个队友常说这种话");
         if (english && !autoText.Any(char.IsAsciiLetter)
-            && (auto == Lang.Zh ? MeaningfulCjk(autoText) : autoText.Count(LanguageText.IsEastAsian)) <= 2)
+            && (auto == Lang.Zh ? MeaningfulCjk(autoText) : autoText.Count(c => LanguageText.IsEastAsian(c) || LanguageText.IsCyrillic(c))) <= 2)
             return (forcedText, main, "short→en");
         try
         {

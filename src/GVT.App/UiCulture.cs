@@ -24,6 +24,7 @@ internal static class UiCulture
     {
         "ja" => "ja-JP",
         "ko" => "ko-KR",
+        "ru" => "ru-RU",
         "en" => "en-US",
         _ => "zh-CN",
     });

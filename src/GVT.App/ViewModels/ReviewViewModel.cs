@@ -131,6 +131,7 @@ public sealed class ReviewWordItem : Observable
     {
         if (LanguageText.HasKana(word)) return Lang.Ja;
         if (LanguageText.HasHangul(word)) return Lang.Ko;
+        if (LanguageText.HasCyrillic(word)) return Lang.Ru;
         if (!word.Any(TextUtil.IsCjk)) return Lang.En;
         // 只有汉字：我或队友说日语时可能是日语
         return languages.Speak != Lang.Zh && languages.Mate != Lang.Zh && (languages.Speak == Lang.Ja || languages.Mate == Lang.Ja) ? Lang.Ja : Lang.Zh;

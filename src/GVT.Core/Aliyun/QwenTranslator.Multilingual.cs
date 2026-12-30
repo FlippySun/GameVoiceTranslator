@@ -11,7 +11,7 @@ public sealed partial class QwenTranslator
 {
     private static readonly Dictionary<string, string> Gamer = new()
     {
-        [Lang.En] = "native English-speaking", [Lang.Zh] = "Chinese", [Lang.Ja] = "Japanese", [Lang.Ko] = "Korean",
+        [Lang.En] = "native English-speaking", [Lang.Zh] = "Chinese", [Lang.Ja] = "Japanese", [Lang.Ko] = "Korean", [Lang.Ru] = "Russian",
     };
 
     /// <summary>目标语言该是什么说话风格（含几个范例）。</summary>
@@ -21,6 +21,7 @@ public sealed partial class QwenTranslator
         [Lang.Zh] = "- 说成国内年轻玩家开黑时的大白话：短句、用词像朋友之间说话，该省主语就省；原话有多冲就多冲，别自己加戏。不要书面语、不要翻译腔。范例语气：“车后面倒了一个”“快拉我！”“我先去舔一波”。",
         [Lang.Ja] = "- 日本の若いゲーマーがVCで話すようなタメ口にする：短く自然に、くだけた言い方で。敬語・書き言葉・翻訳調は使わない。ゲーム用語は日本のプレイヤーが実際に使う言い方（カタカナ語でよい）。口調の例：「トラックの後ろで一人ダウンしてる」「起こして！」「先に漁ってくる」。",
         [Lang.Ko] = "- 한국 젊은 게이머가 음성 채팅에서 쓰는 반말로: 짧고 자연스럽게. 존댓말, 문어체, 번역투 금지. 게임 용어는 한국 플레이어가 실제로 쓰는 말을 써. 말투 예: \"트럭 뒤에 한 명 기절\", \"나 살려줘!\", \"먼저 파밍하고 갈게\".",
+        [Lang.Ru] = "- Говори как молодые русские геймеры в голосовом чате: коротко, по-простому, на «ты». Без канцелярита, книжных оборотов и кальки с других языков. Игровые термины — те, что реально используют русские игроки. Примеры тона: «один за грузовиком, в нокдауне», «подними меня!», «я сначала залутаюсь и подойду».",
     };
 
     private static readonly Dictionary<string, string> OutputOnly = new()
@@ -28,7 +29,8 @@ public sealed partial class QwenTranslator
         [Lang.En] = "- Output English only: no Chinese characters, Japanese kana or Korean.",
         [Lang.Zh] = "- Output Simplified Chinese only (player names, weapon models and common abbreviations may stay in Latin letters).",
         [Lang.Ja] = "- Output natural Japanese only (kana and Japanese kanji; player names, weapon models and common abbreviations may stay in Latin letters). Never leave Chinese wording in the answer.",
-        [Lang.Ko] = "- Output Korean written in Hangul only (player names, weapon models and common abbreviations may stay in Latin letters).",
+        [Lang.Ko] = "- Output Korean written in Hangul only (player names, weapon models and common abbreviations may stay in Latin letters). Chinese nicknames are translated or spelled in Hangul, never left in Chinese characters.",
+        [Lang.Ru] = "- Output Russian written in Cyrillic only (player names, weapon models and common abbreviations may stay in Latin letters). Chinese nicknames are translated or spelled in Cyrillic, never left in Chinese characters.",
     };
 
     private static readonly Dictionary<string, string> SourceTone = new()
@@ -37,13 +39,15 @@ public sealed partial class QwenTranslator
         [Lang.Zh] = "- Chinese particles and fillers (啊 吧 呢 嘛 呃 喽 哈) are tone, not words: turn them into the target language's tone or drop them.",
         [Lang.Ja] = "- Japanese fillers and sentence endings (えっと, なんか, ね, よ, さ, じゃん) are tone, not words: carry the tone over or drop them.",
         [Lang.Ko] = "- Korean fillers (음, 그, 뭐, 있잖아) and endings are tone, not words: carry the tone over or drop them.",
+        [Lang.Ru] = "- Russian fillers (ну, э, короче, типа, как бы, блин) are tone, not words: carry the tone over or drop them.",
     };
 
     private static readonly Dictionary<string, string> SourceSlang = new()
     {
-        [Lang.Zh] = "- Chinese gamer slang: 吃 / 舔 / 舔包 / 摸 mean loot, never eat (only 吃饭 is food). 肥 = loaded with loot. 人机 = AI bots. 拉我 / 扶我 = revive me (not pull). 我去 + a place or action = I'm going (only a standalone 我去！ is an exclamation).",
+        [Lang.Zh] = "- Chinese gamer slang: 吃 / 舔 / 舔包 / 摸 mean loot, never eat (only 吃饭 is food). 肥 = loaded with loot. 人机 = AI bots. 拉我 / 扶我 = revive me (not pull). 我去 + a place or action = I'm going (only a standalone 我去！ is an exclamation). 寄了 / G了 = done for. 撞车 = queuing at the same moment to share a lobby. The Chinese is speech-to-text: when a word makes no sense, read it by its sound (景观 may be 军官, 房价 may be 放假).",
         [Lang.Ja] = "- Japanese gamer slang: 起こして = revive me. 漁る = loot. ワンパン = one shot away from dying. 詰める = push. 引く = fall back. ダウン = knocked but revivable; やった / キル = killed.",
         [Lang.Ko] = "- Korean gamer slang: 살려줘 = revive me. 파밍 = loot. 딸피 = very low health. 푸시 / 밀어 = push. 빼 = fall back. 기절 = knocked but revivable; 죽음 / 킬 = dead.",
+        [Lang.Ru] = "- Russian gamer slang: подними / реснуть = revive me. лутать = loot. ваншотный = one shot away from dying. пушим = push. отходим = fall back. нокнул / в ноке = downed but revivable; убил / минус = killed. эвак / эксфил = exfil.",
     };
 
     /// <summary>中英以外组合的提示词。</summary>
@@ -74,6 +78,8 @@ public sealed partial class QwenTranslator
           .AppendLine("- Misheard words: fix a word only when the intended word is obvious from the sentence and the game context; otherwise keep close to what is there and lower the confidence.")
           .AppendLine("- Do not add profanity or slurs that are not in the original; tone down extreme insults (slurs, insults about family).");
         var relevant = RelevantTerms(_glossary, direction, text);
+        if (SoundAlikeLine(direction) is { } alike) sb.AppendLine(alike);
+        if (SameSoundLine(text, direction) is { } same) sb.AppendLine(same);
         if (relevant.Count > 0)
             sb.AppendLine("Glossary (use only if the word appears): " + string.Join("; ", relevant.Select(t => $"{t.Source} => {t.Target}")));
         if (recentContext.Count > 0)
@@ -96,12 +102,31 @@ public sealed partial class QwenTranslator
             && !translation.Any(c => char.IsLetter(c) && c > 127);
     }
 
-    /// <summary>日语、韩语、中文目标的译文检查（原文里本来就有的字不算）。</summary>
+    /// <summary>韩语、俄语译文里不该有的汉字和假名：汉字就算原话里有也算（要保留原名的词除外），假名只算原话里没有的。</summary>
+    private static string Leftover(string translation, string source, IReadOnlySet<string>? keepWords)
+    {
+        var rest = keepWords == null ? translation : keepWords.Where(w => w.Any(LanguageText.IsHan)).Aggregate(translation, (t, w) => t.Replace(w, ""));
+        return new string(rest.Where(c => LanguageText.IsHan(c) || LanguageText.IsKana(c) && !source.Contains(c)).ToArray());
+    }
+
+    /// <summary>日语、韩语、俄语、中文目标的译文检查（原文里本来就有的字不算；韩语、俄语里的汉字例外，只放过要保留原名的词）。</summary>
     private static string? TargetProblem(string source, string translation, string target, IReadOnlySet<string>? keepWords = null)
     {
         bool Foreign(char c) => !source.Contains(c);
+        if (target != Lang.Ru && translation.Any(c => LanguageText.IsCyrillic(c) && Foreign(c)))
+            return "it contains Russian. Translate everything into the target language.";
         switch (target)
         {
+            case Lang.Ru:
+            {
+                if (translation.Any(c => (LanguageText.IsKana(c) || LanguageText.IsHangul(c)) && Foreign(c)))
+                    return "it contains Japanese or Korean. Output natural Russian only.";
+                var left = Leftover(translation, source, keepWords);
+                if (left.Length > 0)
+                    return $"it contains Chinese or Japanese characters ({left}). Replace them with their Russian meaning or spell them in Cyrillic. Output Russian only.";
+                return LanguageText.HasCyrillic(translation) || !translation.Any(char.IsLetter) || OnlyNames(translation, keepWords) ? null
+                    : "it is not in Russian. Output Russian in Cyrillic only.";
+            }
             case Lang.Ja:
                 if (translation.Any(c => LanguageText.IsHangul(c) && Foreign(c)))
                     return "it contains Korean. Output natural Japanese only.";
@@ -110,8 +135,10 @@ public sealed partial class QwenTranslator
                     return "it is still written in Chinese. Output natural Japanese only.";
                 return null;
             case Lang.Ko:
-                if (translation.Any(c => (LanguageText.IsHan(c) || LanguageText.IsKana(c)) && Foreign(c)))
-                    return "it contains Chinese or Japanese characters. Output Korean in Hangul only.";
+                var rest = Leftover(translation, source, keepWords);
+                // 点名是哪几个字，重翻时模型才会真的改（只说“有中文”它常原样再给一遍）
+                if (rest.Length > 0)
+                    return $"it contains Chinese or Japanese characters ({rest}). Replace them with their Korean meaning or spell them by sound in Hangul. Output Korean in Hangul only.";
                 return LanguageText.HasHangul(translation) || !translation.Any(char.IsLetter) || OnlyNames(translation, keepWords) ? null
                     : "it is not in Korean. Output Korean in Hangul only.";
             default:

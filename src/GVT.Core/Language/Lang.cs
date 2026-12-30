@@ -4,7 +4,7 @@ namespace GVT.Core.Language;
 /// 一种语言在整个软件里需要的东西。加一种语言：在 <see cref="Lang.All"/> 里加一条，
 /// 写一份 <see cref="LanguageRules"/>（语气词、半截话这些规则），再补音色（VoiceCatalog）和界面文字。
 /// </summary>
-/// <param name="Code">zh / en / ja / ko。识别、合成、设置文件里都用它。</param>
+/// <param name="Code">zh / en / ja / ko / ru。识别、合成、设置文件里都用它。</param>
 /// <param name="Name">中文里的叫法（中文 / 英文…），同时是界面多语言的 key。</param>
 /// <param name="NativeName">这种语言自己怎么叫自己（选语言的下拉框用）。</param>
 /// <param name="EnglishName">英文叫法：翻译提示词和部分合成接口用。</param>
@@ -15,7 +15,7 @@ public sealed record LanguageProfile(string Code, string Name, string NativeName
 
 public static class Lang
 {
-    public const string Zh = "zh", En = "en", Ja = "ja", Ko = "ko";
+    public const string Zh = "zh", En = "en", Ja = "ja", Ko = "ko", Ru = "ru";
 
     public static IReadOnlyList<LanguageProfile> All { get; } =
     [
@@ -23,6 +23,7 @@ public static class Lang
         new(En, "英文", "English", "English", "Maybe, ", "Hello.", "EN", new EnglishRules()),
         new(Ja, "日文", "日本語", "Japanese", "たぶん、", "こんにちは。", "日", new JapaneseRules()),
         new(Ko, "韩文", "한국어", "Korean", "아마, ", "안녕하세요.", "한", new KoreanRules()),
+        new(Ru, "俄文", "Русский", "Russian", "Кажется, ", "Привет.", "RU", new RussianRules()),
     ];
 
     public static bool IsSupported(string? code) => All.Any(p => p.Code == code);

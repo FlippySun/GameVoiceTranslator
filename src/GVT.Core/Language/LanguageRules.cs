@@ -146,7 +146,8 @@ public sealed class EnglishRules : LanguageRules
         return EndsWithSentenceMark(text) && Words(text) >= 2 && !EndsUnfinished(text.TrimEnd(SentenceEnds.ToCharArray()));
     }
 
-    public override bool Matches(string text) => !LanguageText.HasEastAsian(text) ? text.Any(char.IsLetter) : TextUtil.CjkRatio(text) < 0.1 && !LanguageText.HasKana(text) && !LanguageText.HasHangul(text);
+    public override bool Matches(string text) => LanguageText.CyrillicRatio(text) < 0.1
+        && (!LanguageText.HasEastAsian(text) ? text.Any(char.IsLetter) : TextUtil.CjkRatio(text) < 0.1 && !LanguageText.HasKana(text) && !LanguageText.HasHangul(text));
 
     public override int ContentLength(string text) => Words(text);
 
@@ -257,4 +258,52 @@ public sealed class KoreanRules : LanguageRules
     public override int ContentLength(string text) => text.Count(LanguageText.IsHangul);
 
     public override bool IsClearSentence(string text) => ContentLength(text) >= 6;
+}
+
+public sealed class RussianRules : LanguageRules
+{
+    private static readonly HashSet<string> Acks = new(StringComparer.Ordinal)
+    {
+        "да", "дада", "нет", "неа", "ага", "угу", "ок", "окей", "ok", "хорошо", "ладно", "понял", "поняла", "понятно", "ясно", "принял",
+        "спасибо", "пасиб", "норм", "нормально", "точно", "конечно", "супер", "отлично", "красава", "ну", "а", "э", "эм", "мм",
+    };
+
+    // 停在这些前置词、连词上基本是没说完
+    private static readonly HashSet<string> FunctionWords = new(StringComparer.Ordinal)
+    {
+        "в", "во", "на", "с", "со", "к", "ко", "у", "по", "за", "из", "от", "до", "для", "про", "под", "над", "при", "без",
+        "и", "а", "но", "или", "что", "чтобы", "если", "потому", "когда", "пока", "как", "мой", "моя", "твой", "этот",
+    };
+
+    private static IReadOnlyList<string> Words(string text) => Regex.Matches(text.ToLowerInvariant(), @"[\p{L}\d]+").Select(m => m.Value).ToList();
+
+    public override bool IsBackchannel(string text, IReadOnlySet<string>? keepSingleWords) => AllParts(text, Acks);
+
+    public override bool EndsUnfinished(string text)
+    {
+        var words = Words(text);
+        // “за” 单独出现在句尾也可能是“я за”（我赞成），两个词的不算
+        return words.Count > 0 && FunctionWords.Contains(words[^1]) && !(words is ["я", "за"]);
+    }
+
+    public override bool IsDanglingFragment(string text)
+    {
+        var t = text.TrimEnd();
+        if (t.EndsWith('?') || t.EndsWith('!')) return false;
+        return Words(text).Count is > 0 and <= 3 && EndsUnfinished(text);
+    }
+
+    public override bool IsTooShortToGuess(string text) => Words(text).Count <= 2;
+
+    public override bool IsCompleteSegment(string text)
+    {
+        text = text.Trim();
+        return EndsWithSentenceMark(text) && Words(text).Count >= 2 && !EndsUnfinished(text);
+    }
+
+    public override bool Matches(string text) => LanguageText.CyrillicRatio(text) >= 0.6;
+
+    public override int ContentLength(string text) => Words(text).Count;
+
+    public override bool IsClearSentence(string text) => Words(text).Count >= 3;
 }

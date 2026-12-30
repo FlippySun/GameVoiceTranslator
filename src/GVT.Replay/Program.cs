@@ -48,7 +48,9 @@ try
     switch (args[0])
     {
         case "lang-support":
-            return await LangSupport.RunAsync(cfg, SecretStore.GetApiKey()!, Opt("--out", "samples/lang-probe"), Flag("--preview"));
+            return await LangSupport.RunAsync(cfg, SecretStore.GetApiKey()!, Opt("--out", "samples/lang-probe"), Flag("--preview"), Opt("--lang", ""));
+        case "gen-lang" when args.Length >= 3:
+            return await GenLang.RunAsync(cfg, SecretStore.GetApiKey()!, args[1], args[2]);
         case "devices":
             Console.WriteLine("播放设备：");
             foreach (var d in DeviceCatalog.ListRender()) Console.WriteLine("  " + d);
@@ -224,6 +226,29 @@ try
                 Console.WriteLine(m);
             return 0;
         }
+        case "hear-cases":
+            if (Flag("--send")) return HearEval.SendCases(Opt("--logs", GVT.Core.Pipeline.Log.LogDirectory), Opt("--since", "00000000"), Opt("--out", "samples/hear-send/cases.tsv"));
+            return Flag("--forced")
+                ? HearEval.ForcedCases(Opt("--logs", GVT.Core.Pipeline.Log.LogDirectory), Opt("--since", "00000000"), Opt("--out", "samples/hear-forced/cases.tsv"))
+                : HearEval.Cases(Opt("--logs", GVT.Core.Pipeline.Log.LogDirectory), Opt("--since", "00000000"), int.Parse(Opt("--n", "300")), Opt("--out", "samples/hear-eval/cases.tsv"));
+        case "hear-run" when args.Length > 1:
+            return await HearEval.RunAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1], Opt("--only", ""));
+        case "hear-translate" when args.Length > 2:
+            return await HearEval.TranslateAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1], args[2]);
+        case "say" when args.Length > 3:
+        {
+            // say <from> <to> <文字> [前几句…]：按正式流程翻一句
+            var tr = new QwenTranslator(cfg.DashScope, SecretStore.GetApiKey()!, TermStore.LoadActive(cfg));
+            var r = await tr.TranslateAsync(args[3], new Direction(args[1], args[2]), args[4..], CancellationToken.None);
+            Console.WriteLine($"{args[3]} → {r.Text}");
+            return 0;
+        }
+        case "hear-mine" when args.Length > 1:
+            return await HearEval.MineAsync(cfg, TermStore.LoadActive(cfg), SecretStore.GetApiKey()!, args[1]);
+        case "hear-diff" when args.Length > 1:
+            return HearEval.Diff(args[1]);
+        case "hear-score" when args.Length > 1:
+            return await HearEval.ScoreAsync(cfg, SecretStore.GetApiKey()!, args[1]);
         case "lang-judge" when args.Length > 1:
             return await LangJudge.RunAsync(cfg, SecretStore.GetApiKey()!, args[1]);
         case "lang-cases":

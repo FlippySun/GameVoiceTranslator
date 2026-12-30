@@ -151,6 +151,9 @@ public class MultilingualTermTests : IDisposable
         var zhToKo = new Direction(Lang.Zh, Lang.Ko);
         Assert.Null(GVT.Core.Aliyun.QwenTranslator.Problem("AWP！", "AWP!", zhToKo));
         Assert.Null(GVT.Core.Aliyun.QwenTranslator.Problem("M4。", "M4", zhToKo));
+        // 原话里的中文词不能原样留在韩语里；要保留原名的队友名字除外
+        Assert.NotNull(GVT.Core.Aliyun.QwenTranslator.Problem("兄弟，我是寻宝鼠。", "형, 나 寻宝鼠이야.", zhToKo));
+        Assert.Null(GVT.Core.Aliyun.QwenTranslator.Problem("小明，快跑", "小明, 빨리 뛰어", zhToKo, new HashSet<string> { "小明" }));
         Assert.Null(GVT.Core.Aliyun.QwenTranslator.Problem("维克托", "Vector", zhToKo, new HashSet<string> { "Vector" }));
         // 整句没翻还是要重翻
         Assert.NotNull(GVT.Core.Aliyun.QwenTranslator.Problem("快跑", "Run now", zhToKo));
@@ -176,7 +179,7 @@ public class MultilingualTermTests : IDisposable
     public void Packs_NoJapaneseOrKoreanWordMeansTwoThings(string pack)
     {
         var g = new TermStore(_dir).Build(pack, "");
-        foreach (var lang in new[] { Lang.Ja, Lang.Ko })
+        foreach (var lang in new[] { Lang.Ja, Lang.Ko, Lang.Ru })
         {
             var conflicts = g.TermsFor(new Direction(lang, Lang.En))
                 .GroupBy(t => t.Source, StringComparer.OrdinalIgnoreCase)
@@ -197,7 +200,7 @@ public class MultilingualTermTests : IDisposable
             Assert.All(e.FormsIn(Lang.Ko), f => Assert.False(LanguageText.HasHan(f) || LanguageText.HasKana(f), $"{e.En}: {f}"));
             Assert.All(e.FormsIn(Lang.Ja), f => Assert.False(LanguageText.HasHangul(f), $"{e.En}: {f}"));
             // 一个字的别名会误匹配到别的词上
-            foreach (var lang in new[] { Lang.Ja, Lang.Ko })
+            foreach (var lang in new[] { Lang.Ja, Lang.Ko, Lang.Ru })
                 Assert.All(e.AliasesIn(lang), a => Assert.True(a.Trim().Length >= 2, $"{e.En}: {a}"));
         }
     }

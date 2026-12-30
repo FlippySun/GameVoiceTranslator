@@ -26,8 +26,8 @@ public sealed class TermRow
 
     public string Zh => Entry.KeepOriginal && Entry.Zh == Entry.En ? T("（保留原名）") : Entry.Zh;
     public string En => Entry.En;
-    /// <summary>日语、韩语叫法（有的话）。</summary>
-    public string OtherNames => string.Join(" · ", new[] { Lang.Ja, Lang.Ko }
+    /// <summary>日语、韩语、俄语叫法（有的话）。</summary>
+    public string OtherNames => string.Join(" · ", new[] { Lang.Ja, Lang.Ko, Lang.Ru }
         .Select(l => (Short: Lang.Get(l).Short, Name: Entry.NameIn(l), Aliases: Entry.AliasesIn(l)))
         .Where(x => x.Name.Length > 0 || x.Aliases.Count > 0)
         .Select(x => x.Short + " " + string.Join(" / ", new[] { x.Name }.Concat(x.Aliases).Where(n => n.Length > 0))));
@@ -260,7 +260,9 @@ public sealed partial class TermsViewModel : PageViewModel
     [ObservableProperty] private string _edKo = "";
     [ObservableProperty] private string _edJaAliases = "";
     [ObservableProperty] private string _edKoAliases = "";
-    /// <summary>展开日语、韩语叫法那一行。</summary>
+    [ObservableProperty] private string _edRu = "";
+    [ObservableProperty] private string _edRuAliases = "";
+    /// <summary>展开日语、韩语、俄语叫法那几行。</summary>
     [ObservableProperty] private bool _edShowOthers;
     [ObservableProperty] private CategoryChoice? _edCategory;
     [ObservableProperty] private bool _edKeep;
@@ -317,9 +319,11 @@ public sealed partial class TermsViewModel : PageViewModel
         EdKo = e.NameIn(Lang.Ko);
         EdJaAliases = string.Join(", ", e.AliasesIn(Lang.Ja));
         EdKoAliases = string.Join(", ", e.AliasesIn(Lang.Ko));
-        // 用到日语、韩语时默认展开；只玩中英时不占地方
+        EdRu = e.NameIn(Lang.Ru);
+        EdRuAliases = string.Join(", ", e.AliasesIn(Lang.Ru));
+        // 用到日语、韩语、俄语时默认展开；只玩中英时不占地方
         EdShowOthers = new[] { S.Config.Languages.Speak, S.Config.Languages.Send, S.Config.Languages.Mate, S.Config.Languages.Hear }
-            .Any(l => l is Lang.Ja or Lang.Ko);
+            .Any(l => l is Lang.Ja or Lang.Ko or Lang.Ru);
         var catKey = Categories.Contains(e.Category) ? e.Category! : "其他";
         EdCategory = EditorCategories.First(c => c.Key == catKey);
         EdKeep = e.KeepOriginal;
@@ -339,7 +343,7 @@ public sealed partial class TermsViewModel : PageViewModel
     {
         var en = EdEn.Trim();
         var zh = EdZh.Trim();
-        int others = (zh.Length > 0 ? 1 : 0) + (EdJa.Trim().Length > 0 ? 1 : 0) + (EdKo.Trim().Length > 0 ? 1 : 0);
+        int others = (zh.Length > 0 ? 1 : 0) + (EdJa.Trim().Length > 0 ? 1 : 0) + (EdKo.Trim().Length > 0 ? 1 : 0) + (EdRu.Trim().Length > 0 ? 1 : 0);
         // 不填英文时（例如队友说日语、我听中文），至少要有两种语言的叫法
         if (en.Length == 0 && (EdKeep || others < 2)) { EditorError = T("请填写英文说法"); return; }
         if (zh.Length == 0 && !EdKeep && others == 0) { EditorError = T("请填写中文说法，或者勾选“中文里保留英文原名”"); return; }
@@ -362,6 +366,7 @@ public sealed partial class TermsViewModel : PageViewModel
         };
         entry.SetNames(Lang.Ja, EdJa, SplitList(EdJaAliases));
         entry.SetNames(Lang.Ko, EdKo, SplitList(EdKoAliases));
+        entry.SetNames(Lang.Ru, EdRu, SplitList(EdRuAliases));
         S.Terms.UpsertMy(entry, _editingRow?.Kind == TermRow.RowKind.Mine ? _editingRow.My : null);
         EditorOpen = false;
         S.Shell.Toast(S.Shell.EngineRunning && entry.Hotword ? T("已保存。翻译立即生效，识别几秒后生效") : T("已保存到我的术语"));

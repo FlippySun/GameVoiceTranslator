@@ -98,6 +98,8 @@ public sealed partial class QwenTranslator : ITranslator
             var (c2, in2, out2) = await CompleteAsync(_cfg.LlmModel, LlmBody(messages), timeout.Token).ConfigureAwait(false);
             var (t2, conf2) = ParseJson(c2);
             var result = Finish(text, Clean(t2), conf2, direction, in1 + in2, out1 + out2, keep);
+            if (direction.To is Lang.Ko or Lang.Ru && result.Text.Any(LanguageText.IsHan))
+                result = await SpellOutHanAsync(result, direction.To, keep, timeout.Token).ConfigureAwait(false);
             // 重翻后还是多出了原句没有的词：照常播报，但标成“可能是……”
             if (result.Confidence == TranslationConfidence.High && InventedProblem(text, result.Text, direction) != null)
                 result = result with { Confidence = TranslationConfidence.Low };
@@ -108,6 +110,30 @@ public sealed partial class QwenTranslator : ITranslator
             // 平台审核拦截（多半是骂人的话）：不播报，也不当成故障
             return new TranslationResult("", 0, 0, TranslationConfidence.Blocked);
         }
+    }
+
+    /// <summary>
+    /// 韩语、俄语译文里还剩汉字时（模型把“寻宝鼠”这类外号当专名留着，让它重翻也原样给回来）：
+    /// 把那几个字单独翻过去再填回原处。要保留原名的队友名字不动。
+    /// </summary>
+    private async Task<TranslationResult> SpellOutHanAsync(TranslationResult result, string target, IReadOnlySet<string> keep, CancellationToken ct)
+    {
+        var text = result.Text;
+        int inTok = result.InputTokens, outTok = result.OutputTokens;
+        foreach (var run in System.Text.RegularExpressions.Regex.Matches(text, @"[\u3400-\u9FFF]+").Select(m => m.Value).Distinct().Where(r => !keep.Contains(r)).ToList())
+        {
+            var messages = new List<object>
+            {
+                new { role = "system", content = $"Write the Chinese word or nickname in natural {Lang.Get(target).EnglishName} (translate its meaning; spell it by sound only if it has none). Reply JSON only: {{\"t\": \"<{Lang.Get(target).EnglishName}>\"}}" },
+                new { role = "user", content = run },
+            };
+            var (content, i, o) = await CompleteAsync(_cfg.LlmModel, LlmBody(messages), ct).ConfigureAwait(false);
+            inTok += i;
+            outTok += o;
+            var spelled = Clean(ParseJson(content).Text);
+            if (Lang.Get(target).Rules.Matches(spelled) && !spelled.Any(LanguageText.IsHan)) text = text.Replace(run, " " + spelled);
+        }
+        return result with { Text = System.Text.RegularExpressions.Regex.Replace(text, @"\s{2,}", " ").Trim(), InputTokens = inTok, OutputTokens = outTok };
     }
 
     // 两种认错法都要说清：英文被认成中文多是“按读音硬凑”；中文走指定英文那一路，常常是被直接翻译成通顺的英文
@@ -143,9 +169,9 @@ public sealed partial class QwenTranslator : ITranslator
     {
         var problem = conf is TranslationConfidence.Garbled ? null : Problem(source, t, d, keep);
         if (problem == null) return new TranslationResult(t, inTok, outTok, conf);
-        if (d.To == Lang.En && t.Any(LanguageText.IsEastAsian))
+        if (d.To == Lang.En && t.Any(c => LanguageText.IsEastAsian(c) || LanguageText.IsCyrillic(c)))
         {
-            var stripped = System.Text.RegularExpressions.Regex.Replace(new string(t.Select(ch => LanguageText.IsEastAsian(ch) ? ' ' : ch).ToArray()), @"\s{2,}", " ").Trim(' ', ',', '，');
+            var stripped = System.Text.RegularExpressions.Regex.Replace(new string(t.Select(ch => LanguageText.IsEastAsian(ch) || LanguageText.IsCyrillic(ch) ? ' ' : ch).ToArray()), @"\s{2,}", " ").Trim(' ', ',', '，');
             // 去掉中文后句子断了（“short on the .”）就别发了，让用户再说一遍
             return stripped.Any(char.IsLetter) && !TranslationChannel.EndsWithFunctionWord(stripped)
                 ? new TranslationResult(stripped, inTok, outTok, TranslationConfidence.Low)
@@ -154,7 +180,8 @@ public sealed partial class QwenTranslator : ITranslator
         if (IsOnlyNumber(t)) return new TranslationResult("", inTok, outTok, TranslationConfidence.Garbled);
         // 重翻后还完全不是目标语言：念出来只会是怪话，当没听清
         if (d.To == Lang.Ko && !LanguageText.HasHangul(t) && t.Any(char.IsLetter) && !OnlyNames(t, keep) || d.To == Lang.Ja && LanguageText.HasHangul(t)
-            || d.To == Lang.Zh && d.From != Lang.En && (LanguageText.HasKana(t) || LanguageText.HasHangul(t)))
+            || d.To == Lang.Ru && !LanguageText.HasCyrillic(t) && t.Any(char.IsLetter) && !OnlyNames(t, keep)
+            || d.To == Lang.Zh && d.From != Lang.En && (LanguageText.HasKana(t) || LanguageText.HasHangul(t) || LanguageText.HasCyrillic(t)))
             return new TranslationResult("", inTok, outTok, TranslationConfidence.Garbled);
         return new TranslationResult(t, inTok, outTok, conf);
     }
@@ -183,7 +210,8 @@ public sealed partial class QwenTranslator : ITranslator
             // 原句里除了数字还有别的词，译文却只剩数字；或者凭空多出小数点、冒号（“301”→“301.201”，“oh four six”→“0.46”）
             var otherWords = System.Text.RegularExpressions.Regex.Matches(source, @"[A-Za-z']+").Count(m => !NumberWords.IsMatch(m.Value));
             bool sourceHasNumber = source.Any(char.IsDigit) || NumberWords.IsMatch(source) || source.Any(c => "零一二三四五六七八九十百千两".Contains(c))
-                || LanguageText.HasHangul(source) && System.Text.RegularExpressions.Regex.IsMatch(source, "하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|일|이|삼|사|오|육|칠|팔|구|십|백");
+                || LanguageText.HasHangul(source) && System.Text.RegularExpressions.Regex.IsMatch(source, "하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|일|이|삼|사|오|육|칠|팔|구|십|백")
+                || LanguageText.HasCyrillic(source) && System.Text.RegularExpressions.Regex.IsMatch(source.ToLowerInvariant(), @"\b(ноль|один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|двадцать|тридцать|сорок|пятьдесят|сто|тысяч)");
             var srcCore = source.TrimEnd('.', '!', '?', '。', '！', '？', '…', ' ');
             bool inventedPunct = translation.Count(c => c is '.' or ':') > srcCore.Count(c => c is '.' or ':');
             if (!sourceHasNumber || otherWords > 0 || inventedPunct)
@@ -191,7 +219,8 @@ public sealed partial class QwenTranslator : ITranslator
         }
         if (d.To == Lang.En)
             return translation.Any(TextUtil.IsCjk) ? "it still contains Chinese characters. Output natural English only."
-                : translation.Any(LanguageText.IsEastAsian) ? "it still contains Japanese or Korean. Output natural English only." : null;
+                : translation.Any(LanguageText.IsEastAsian) ? "it still contains Japanese or Korean. Output natural English only."
+                : LanguageText.HasCyrillic(translation) ? "it still contains Russian. Output natural English only." : null;
         if (d.To != Lang.Zh) return TargetProblem(source, translation, d.To, keepWords);
         if (TargetProblem(source, translation, Lang.Zh) is { } mixed) return mixed;
         var leftovers = System.Text.RegularExpressions.Regex.Matches(translation, @"[A-Za-z][A-Za-z']+")
@@ -318,6 +347,32 @@ public sealed partial class QwenTranslator : ITranslator
         };
     }
 
+    /// <summary>句子里和游戏词同音不同字的片段（拼音比对），单独点出来给模型。</summary>
+    private string? SameSoundLine(string text, Direction direction)
+    {
+        if (direction.From != Lang.Zh) return null;
+        var hot = _glossary.HotwordsFor(direction);
+        var terms = _glossary.TermsFor(direction).Where(t => hot.ContainsKey(t.Source)).ToList();
+        var found = SoundAlike.Find(text, terms.Select(t => t.Source));
+        return found.Count == 0 ? null
+            : "Sounds identical: " + string.Join("; ", found.Select(f => $"“{f.Heard}” is pronounced the same as the game word “{f.Word}” ({terms.First(t => t.Source == f.Word).Target})"))
+              + ". Speech recognition often writes the everyday characters instead of the game word; if the sentence fits the game word at least as well, translate the game word.";
+    }
+
+    /// <summary>
+    /// 我说中文时：识别常把游戏词写成同音字（嗅盐→秀颜、负鼠→附属），光看这句话里出现的术语对不上号，
+    /// 所以把热词那几十个游戏词整张给模型，只用来认同音错字。
+    /// </summary>
+    private string? SoundAlikeLine(Direction direction)
+    {
+        if (direction.From != Lang.Zh) return null;
+        var hot = _glossary.HotwordsFor(direction);
+        var words = _glossary.TermsFor(direction).Where(t => hot.ContainsKey(t.Source))
+            .DistinctBy(t => t.Target).Select(t => $"{t.Source} => {t.Target}").ToList();
+        return words.Count == 0 ? null
+            : "Team vocabulary (speech recognition often writes these with other characters that sound alike): " + string.Join("; ", words);
+    }
+
     internal (string System, string User) BuildLlmMessages(string text, Direction direction, IReadOnlyList<string> recentContext)
     {
         if (direction != Direction.ZhToEn && direction != Direction.EnToZh) return BuildGenericMessages(text, direction, recentContext);
@@ -364,20 +419,27 @@ public sealed partial class QwenTranslator : ITranslator
               .AppendLine("- 倒地/倒了 = downed (can be revived); 死/击杀 = dead/killed. 已经 = already, 还没 = not yet.")
               .AppendLine("- 拉我/扶我/救我 = revive me / pick me up. 跑/快跑/跑路 = run / get out of here (not exfil unless 撤离 is said).")
               .AppendLine("- 我去 + a place or action = I'm going (to ...). Only a standalone 我去！ is an exclamation.")
-              .AppendLine("- Gamer slang: 吃 / 舔 / 舔包 / 摸 (吃东西, 去吃, 把他吃了, 吃完) mean loot / grab the loot, never eat (only 吃饭 is real food). 肥 = loaded with loot. 人机 = AI bots.");
+              .AppendLine("- Gamer slang: 吃 / 舔 / 舔包 / 摸 (吃东西, 去吃, 把他吃了, 吃完) mean loot / grab the loot, never eat (only 吃饭 is real food). 肥 = loaded with loot. 人机 = AI bots.")
+              .AppendLine("- 寄了 / G了 = I'm cooked / we're done for (never write \"G\"). 被偷了 (a person) = got jumped / caught off guard, not sniped or robbed. 撞车 = two players queuing at the same moment to land in the same lobby. 贼 before an adjective = super.")
+              .AppendLine("- 他妈 is a swear word, never \"he\". When a dropped subject is about something that happened to the speaker (掉线了, 被打倒了), it is \"I\". Use the recent messages to tell who or what a sentence is about.");
+            sb.AppendLine("- Same-sounding mistakes: the Chinese is speech-to-text and often writes a word with other characters that sound alike (景观 for 军官, 房价 for 放假, 保险 for 好险, 快进 for 快捡). When a word makes no sense where it is, work out what was said from its pronunciation and the game context, and translate that. A sentence that already makes sense stays as written.");
         }
         else
         {
             sb.AppendLine("- down/downed = 倒地 (can be revived); dead/killed = 死了/击杀. already = 已经, not yet = 还没.")
+              .AppendLine("- Keep what kind of action or time it is: couldn't shoot him = 没法开枪打他 / 打不着, not 打不死; bombing run = 轰炸, strafing = 扫射; Christmas night = 圣诞节晚上, not 平安夜. Don't fill in a noun the speaker left out (a red one = 一个红的, not 红甲).")
+              .AppendLine("- Slang: baddies / bad guys = 敌人、对面 (not 怪). cat (a person) = 这家伙. \"on my X\" in a callout means an enemy is on or at my X. no bueno = 不妙.")
               .AppendLine("- Do not turn ordinary words into game jargon: only say 撤离 when the speaker clearly says exfil / extract.")
               .AppendLine("- Exclamations by meaning: \"Jesus\" / \"oh my god\" = 天哪 / 我的天; \"oh shit\" / \"what the fuck\" = 卧槽.");
         }
         sb.AppendLine("- If the message is an incomplete fragment, translate only the words that are there. Never invent the missing part or add a subject, place or action that was not said; a fragment that means nothing on its own is garbled.")
           .AppendLine(toEn
-              ? "  Example: 他们正要去 → They're heading to… (not 'heading to exfil')."
+              ? "  Example: 他们正要去 → They're heading to… (not 'heading to exfil'). 我又要当 → And now I gotta be the… (never guess what comes next)."
               : "  Example: \"They're headed to get.\" → 他们正要去拿…… (not 去撤离点). A sentence that is really cut off ends with ……; a complete sentence never does.");
         sb.AppendLine("- Misheard words: fix a word only when the intended word is obvious from the sentence and the game context; otherwise keep close to what is there and lower the confidence.")
           .AppendLine("- Do not add profanity or slurs that are not in the original; tone down extreme insults (slurs, insults about family).");
+        if (SoundAlikeLine(direction) is { } alike) sb.AppendLine(alike);
+        if (SameSoundLine(text, direction) is { } same) sb.AppendLine(same);
         if (relevant.Count > 0)
             sb.AppendLine("Glossary (use only if the word appears): " + string.Join("; ", relevant.Select(t => $"{t.Source} => {t.Target}{(toEn || t.Target.Any(TextUtil.IsCjk) ? "" : " (a name: keep it in English)")}")));
         if (recentContext.Count > 0)

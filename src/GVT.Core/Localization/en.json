@@ -1058,5 +1058,18 @@
   "队友长句边听边出译文": "Translate teammates' long sentences live",
   "队友一句话说了约 1 秒后，不等说完就先出译文：淡色部分可能还会变，说完后换成正式译文。语音播报不受影响；每句会多花一点翻译费用。": "About 1 second into a teammate's sentence, a translation appears before they finish. Faded text may still change; the final translation replaces it. Spoken playback is unaffected. Costs a little extra per long sentence.",
   "译音带上我的情绪": "Put my emotion into the translated voice",
-  "按你说的话和音量判断激动、生气、慌张、喊叫等情绪，让队友听到的声音也带上；平静的话不变。听不出只靠语气表达的讽刺或低落。只支持 qwen-audio 系列音色（含个人音色）。": "Detects excitement, anger, panic, shouting and more from your words and volume, and adds it to the voice your teammates hear. Calm speech is unchanged. Sarcasm or sadness carried only by tone is not detected. Works with qwen-audio voices only, including your own voice."
+  "按你说的话和音量判断激动、生气、慌张、喊叫等情绪，让队友听到的声音也带上；平静的话不变。听不出只靠语气表达的讽刺或低落。只支持 qwen-audio 系列音色（含个人音色）。": "Detects excitement, anger, panic, shouting and more from your words and volume, and adds it to the voice your teammates hear. Calm speech is unchanged. Sarcasm or sadness carried only by tone is not detected. Works with qwen-audio voices only, including your own voice.",
+  "俄文": "Russian",
+  "俄语男声": "Russian male",
+  "Veter（Ветер）": "Veter",
+  "俄语说法": "Russian wording",
+  "其他俄语说法": "Other Russian wordings",
+  "日语、韩语、俄语叫法": "Japanese, Korean and Russian names",
+  "适用于枪名、型号等专名：翻成中文时保留英文原名；日语、韩语、俄语没填叫法时也用英文。": "For proper names such as guns and models: keeps the English name in Chinese; also used for Japanese, Korean and Russian when no name is filled in.",
+  "支持俄语": "Russian support",
+  "四个语种设置里都能选俄语，界面和游戏术语也有俄语": "Russian can be picked in all four language settings, and the interface and game terms are in Russian too",
+  "同音字认得出游戏词": "Sound-alike game words",
+  "游戏词被识别成同音的别的字时，翻译仍按游戏词理解": "When a Chinese game word is recognized as other characters that sound the same, it is still translated as the game word",
+  "翻译少出错": "Fewer translation mistakes",
+  "动作、时间和游戏黑话翻得更准，没说的词不再自己补": "Actions, times and game slang are translated more accurately, and unsaid words are no longer filled in"
 }

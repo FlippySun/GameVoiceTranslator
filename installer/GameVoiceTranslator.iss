@@ -5,7 +5,7 @@
 #define AppName "游戏双译"
 #define AppExe "GameVoiceTranslator.exe"
 #ifndef AppVersion
-  #define AppVersion "1.1.1"
+  #define AppVersion "1.1.2"
 #endif
 
 [Setup]
@@ -40,11 +40,12 @@ ShowLanguageDialog=no
 LanguageDetectionMethod=uilanguage
 
 [Languages]
-; 按 Windows 界面语言自动选择，不弹语言选择框；中日韩以外用英文（第一项是匹配不到时的默认）
+; 按 Windows 界面语言自动选择，不弹语言选择框；中日韩俄以外用英文（第一项是匹配不到时的默认）
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "chs"; MessagesFile: "ChineseSimplified.isl"
 Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "ko"; MessagesFile: "compiler:Languages\Korean.isl"
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
 chs.ShortcutGroup=快捷方式：
@@ -63,6 +64,10 @@ ko.ShortcutGroup=바로 가기:
 ko.CreateDesktopIcon=바탕 화면 바로 가기 만들기
 ko.UninstallApp=Game Voice Translator 제거
 ko.LaunchApp=지금 Game Voice Translator 실행
+ru.ShortcutGroup=Ярлыки:
+ru.CreateDesktopIcon=Создать ярлык на рабочем столе
+ru.UninstallApp=Удалить Game Voice Translator
+ru.LaunchApp=Запустить Game Voice Translator
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:ShortcutGroup}"

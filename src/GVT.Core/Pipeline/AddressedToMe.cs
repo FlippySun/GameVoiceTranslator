@@ -49,6 +49,11 @@ public static partial class AddressedToMe
     [GeneratedRegex(@"너|니가|네가|누가|누구|혹시|있어[？?]|있냐|있니|괜찮|얘들아")]
     private static partial Regex KoreanAsking();
 
+    [GeneratedRegex(@"\b(помоги|помогите|подними|поднимите|прикрой|прикройте|подожди|подождите|жди|идите сюда|иди сюда|дай|дайте|кинь|киньте|скинь|скиньте|можешь|можете|сможешь|пожалуйста)\b")]
+    private static partial Regex RussianRequest();
+    [GeneratedRegex(@"\b(ты|тебя|тебе|вы|вас|вам|кто|у тебя|у вас|эй|ребят|ребята|пацаны|народ)\b")]
+    private static partial Regex RussianAsking();
+
     [GeneratedRegex(@"[^.?!。？！]+[.?!。？！]*")]
     private static partial Regex AnySentences();
 
@@ -76,6 +81,7 @@ public static partial class AddressedToMe
         {
             Lang.Zh => (ChineseRequest(), ChineseAsking()),
             Lang.Ja => (JapaneseRequest(), JapaneseAsking()),
+            Lang.Ru => (RussianRequest(), RussianAsking()),
             _ => (KoreanRequest(), KoreanAsking()),
         };
         foreach (Match m in AnySentences().Matches(text))

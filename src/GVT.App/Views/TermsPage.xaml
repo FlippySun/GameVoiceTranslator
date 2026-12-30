@@ -166,7 +166,7 @@
                             </StackPanel>
                         </Grid>
                         <CheckBox Style="{StaticResource Toggle}" Margin="0,12,0,0" IsChecked="{Binding EdShowOthers}">
-                            <TextBlock Text="{l:T '日语、韩语叫法'}" Foreground="{StaticResource B.Text}"/>
+                            <TextBlock Text="{l:T '日语、韩语、俄语叫法'}" Foreground="{StaticResource B.Text}"/>
                         </CheckBox>
                         <Grid Margin="0,8,0,0" Visibility="{Binding EdShowOthers, Converter={StaticResource Vis}}">
                             <Grid.ColumnDefinitions>
@@ -178,6 +178,18 @@
                                 <ColumnDefinition Width="14"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="1" Margin="0,8,0,0">
+                                <TextBlock Text="{l:T '俄语说法'}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding EdRu, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,8,0,0">
+                                <TextBlock Text="{l:T '其他俄语说法'}" Style="{StaticResource FieldLabel}"/>
+                                <TextBox Text="{Binding EdRuAliases, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="{l:T '日语说法'}" Style="{StaticResource FieldLabel}"/>
                                 <TextBox Text="{Binding EdJa, UpdateSourceTrigger=PropertyChanged}"/>
@@ -199,7 +211,7 @@
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdKeep}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{l:T '中文里保留英文原名'}" Foreground="{StaticResource B.Text}" VerticalAlignment="Center"/>
-                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '适用于枪名、型号等专名：翻成中文时保留英文原名；日语、韩语没填叫法时也用英文。'}"/>
+                                    <ContentControl Style="{StaticResource HelpTipSmall}" ToolTip="{l:T '适用于枪名、型号等专名：翻成中文时保留英文原名；日语、韩语、俄语没填叫法时也用英文。'}"/>
                                 </StackPanel>
                             </CheckBox>
                             <CheckBox Style="{StaticResource Toggle}" Margin="0,0,22,6" IsChecked="{Binding EdHotword}">

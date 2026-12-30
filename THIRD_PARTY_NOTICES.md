@@ -14,6 +14,7 @@
 | .NET 运行时（安装包内置） | 运行环境 | MIT | https://github.com/dotnet/runtime |
 | Inno Setup | 制作安装包（仅构建时使用） | Inno Setup License | https://jrsoftware.org/isinfo.php |
 | Inno Setup 简体中文语言文件（`installer/ChineseSimplified.isl`） | 安装界面中文 | 随 Inno Setup 分发 | https://github.com/jrsoftware/issrc |
+| ToolGood.Words.Pinyin 3.1.0.4 | 汉字转拼音（翻译时认出被识别成同音字的游戏词） | MIT，Copyright (c) 2020 ToolGood | https://github.com/toolgood/ToolGood.Words.Pinyin |
 
 ## 不随本项目分发的软件
 
