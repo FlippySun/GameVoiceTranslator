@@ -60,7 +60,7 @@ jobs:
         run: dotnet run --project src/GVT.Replay -c Release -- regress --env ci
       - name: 上传结果
         if: always() && steps.key.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: regress-results
           path: corpus/results/
